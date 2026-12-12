@@ -81,7 +81,7 @@ its sender can see that it did; residents find an open evacuation center with sp
 ## Evidence on Hand
 
 - Live demo: https://project-barangay.pages.dev (API on Render, database on Neon, Singapore).
-- Code: https://github.com/MightyLjay/Project-Barangay (public), CI green.
+- Code: https://github.com/MightyLjay/Barangay (public), CI green.
 - Tests: 118 API tests (Vitest); 10 end-to-end tests (Playwright), the resident and offline ones run again
   at phone size (14 runs).
 - Load test (development laptop, weakest setup): 5,000 phones reconnecting within 60 s, no errors, p95

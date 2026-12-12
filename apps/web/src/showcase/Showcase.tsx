@@ -27,7 +27,7 @@ import './showcase.css';
  * residents of a real municipality never see or download it.
  */
 
-const REPO_URL = 'https://github.com/MightyLjay/Project-Barangay';
+const REPO_URL = 'https://github.com/MightyLjay/Barangay';
 
 const SIGNALS = [1, 2, 3] as const;
 const READINGS = [1, 2, 3, 4, 5, 6] as const;

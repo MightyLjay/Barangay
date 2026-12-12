@@ -19,7 +19,7 @@ trap; both are fixed.
 **The public demo is live (2026-12-08):** web app at <https://project-barangay.pages.dev> (Cloudflare
 Pages), API at <https://barangay-demo-api.onrender.com> (Render free plan, Singapore, from `render.yaml`),
 database on Neon (Singapore, Postgres 18). The code is on GitHub
-([MightyLjay/Project-Barangay](https://github.com/MightyLjay/Project-Barangay); `main` was fast-forwarded to
+([MightyLjay/Barangay](https://github.com/MightyLjay/Barangay); `main` was fast-forwarded to
 `phase-1`, CI green; commits use the GitHub private email). Both hosts deploy `main` on every push. Checked
 on the live site: home with the demo strip, Request Help (saved, then sent as #1011), Try as admin and the
 dashboard, Try a text (`EVAC Bagong Silang` answered and sent), security headers, CORS for the Pages address
