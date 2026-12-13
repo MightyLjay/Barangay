@@ -30,5 +30,5 @@ services:
       # Asked for when the Blueprint is created; never stored in the repository.
       - key: DATABASE_URL # Neon connection string (Singapore)
         sync: false
-      - key: CORS_ORIGINS # the web app's address, e.g. https://project-barangay.pages.dev
+      - key: CORS_ORIGINS # the web app's address, e.g. https://barangay.pages.dev
         sync: false

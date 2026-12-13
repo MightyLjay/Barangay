@@ -16,7 +16,7 @@ with 40+ fixes (SMS parsing and merges, the staff list, erasure, the demo) — s
 Then a **go-live rehearsal**: a clean clone built exactly as Render and Cloudflare Pages will build it, run
 on the production Postgres driver, with web and API on different hosts. It found one crash and one cost
 trap; both are fixed.
-**The public demo is live (2026-12-08):** web app at <https://project-barangay.pages.dev> (Cloudflare
+**The public demo is live (2026-12-08):** web app at <https://barangay.pages.dev> (Cloudflare
 Pages), API at <https://barangay-demo-api.onrender.com> (Render free plan, Singapore, from `render.yaml`),
 database on Neon (Singapore, Postgres 18). The code is on GitHub
 ([MightyLjay/Barangay](https://github.com/MightyLjay/Barangay); `main` was fast-forwarded to

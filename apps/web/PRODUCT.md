@@ -44,7 +44,7 @@ its sender can see that it did; residents find an open evacuation center with sp
 
 - Residents use it in the worst conditions: rain, darkness, power cuts, crowded evacuation centers, one hand.
 - Staff work from a laptop in the municipal operations center and from phones in the field.
-- The public demo (https://project-barangay.pages.dev) shows a fictional "Demo Municipality" a few hours into
+- The public demo (https://barangay.pages.dev) shows a fictional "Demo Municipality" a few hours into
   a typhoon; its data resets daily at 3:00 AM Manila. "Try as admin" / "Try as responder" sign in with one
   click; "Try a text" runs a text message through the real SMS handling. Every screen carries an amber
   "Demo · fictional data" strip. The free API sleeps when idle and takes about a minute to wake.
@@ -80,7 +80,7 @@ its sender can see that it did; residents find an open evacuation center with sp
 
 ## Evidence on Hand
 
-- Live demo: https://project-barangay.pages.dev (API on Render, database on Neon, Singapore).
+- Live demo: https://barangay.pages.dev (API on Render, database on Neon, Singapore).
 - Code: https://github.com/MightyLjay/Barangay (public), CI green.
 - Tests: 118 API tests (Vitest); 10 end-to-end tests (Playwright), the resident and offline ones run again
   at phone size (14 runs).
