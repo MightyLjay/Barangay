@@ -319,7 +319,7 @@
     "hotlineLabel": "Pangalan",
     "hotlineLabelHint": "Halimbawa: MDRRMO Operations Center",
     "hotlineNumber": "Numero",
-    "hotlineNumberInvalid": "Mga digit, espasyo, +, - at bracket lang ang gamitin.",
+    "hotlineNumberInvalid": "Maglagay ng 3 digit o higit pa. Mga digit, espasyo, +, - at bracket lang ang puwede.",
     "wholeLgu": "Buong munisipyo",
     "sortOrder": "Pagkakasunod",
     "sortOrderHint": "Mauuna sa listahan ang mas mababang numero.",

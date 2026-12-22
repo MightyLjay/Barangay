@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
-import type { Hotline } from '@barangay/shared';
+import { HotlineNumberSchema, type Hotline } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
@@ -19,8 +19,6 @@ import {
   useFocusOnOpen,
   useServerData,
 } from '../ui';
-
-const NUMBER_PATTERN = /^[0-9+()\-\s]{3,24}$/;
 
 /** Numbers shown on the residents' Hotlines screen (saved on their phones for offline calling). */
 export default function ManageHotlines() {
@@ -127,7 +125,8 @@ function HotlineForm({
     event.preventDefault();
     const next: typeof errors = {};
     if (!label.trim()) next.label = t('manage.required');
-    if (!NUMBER_PATTERN.test(number.trim())) next.number = t('manage.hotlineNumberInvalid');
+    if (!HotlineNumberSchema.safeParse(number).success)
+      next.number = t('manage.hotlineNumberInvalid');
     const order = Number(sortOrder);
     if (!Number.isInteger(order) || order < 0) next.sort = t('centersAdmin.wholeNumber');
     setErrors(next);

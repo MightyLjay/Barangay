@@ -319,7 +319,7 @@
     "hotlineLabel": "Name",
     "hotlineLabelHint": "For example: MDRRMO Operations Center",
     "hotlineNumber": "Number",
-    "hotlineNumberInvalid": "Use digits, spaces, +, - and brackets only.",
+    "hotlineNumberInvalid": "Use at least 3 digits, and only digits, spaces, +, - and brackets.",
     "wholeLgu": "Whole municipality",
     "sortOrder": "Order",
     "sortOrderHint": "Lower numbers are listed first.",
