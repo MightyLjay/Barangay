@@ -3,13 +3,15 @@ import {
   isStaffOp,
   type CheckInInput,
   type CheckInStatus,
+  type HelpRequestCancel,
+  type HelpRequestInput,
   type HouseholdMember,
   type Language,
   type ResidentProfileInput,
 } from '@barangay/shared';
 import { apiFetch, ApiError } from './api';
-import { db, type DeliveryState, type LocalCheckIn, type LocalProfile } from './db';
-import { deviceHeader, ensureDevice } from './device';
+import { db, type DeliveryState, type LocalCheckIn, type LocalProfile, type OutboxOp } from './db';
+import { deviceHeader, ensureDevice, renewDevice, sentAs } from './device';
 import { enqueue, flushOutbox, onSettled, retrySoon, waitingOps } from './outbox';
 
 /**
@@ -80,6 +82,9 @@ async function queueProfile(profile: LocalProfile) {
   }
 }
 
+/** Set while erasing: nothing may register this phone again meanwhile. */
+let erasing = false;
+
 /**
  * The phone took a new identity because the server erased the old one (lib/help.ts): the profile
  * moves along. The server still has the household members' ids, nameless, under the old identity
@@ -97,6 +102,7 @@ export async function moveProfile(id: string): Promise<void> {
     const data = op.data as CheckInInput;
     if (data.memberId) op.data = { ...data, memberId: ids.get(data.memberId) ?? data.memberId };
   });
+  if (erasing) return; // the server must not get it back
   // Saved since then, and still waiting or refused with the old identity: it goes out again.
   const unsent = await db.outbox
     .where('type')
@@ -170,9 +176,6 @@ onSettled('resident.upsert', async (_op, result) => {
   if (result.status !== 'rejected') await db.profile.update('me', { registered: true });
 });
 
-/** Set while erasing: a refused check-in must not register this phone again meanwhile. */
-let erasing = false;
-
 onSettled('check_in.create', async (op, result) => {
   const data = op.data as CheckInInput;
   if (result.status === 'rejected' && result.reason === 'not_registered' && !erasing) {
@@ -225,7 +228,8 @@ async function hasUnsentHelp(): Promise<boolean> {
  * "Remove my information": erase it on the server (if it ever got there), then on this phone.
  * Needs signal — the server must confirm before we forget the device token.
  * Throws UnsentHelpError, with nothing removed, while a request for help can't be sent.
- * Help requests already received stay with responders, without the name and phone number.
+ * Help requests already received stay with responders, without the name and phone number. One made
+ * while this is under way (it can take many seconds) stays on the phone and is sent as usual.
  */
 export async function eraseMyData(): Promise<void> {
   erasing = true;
@@ -241,20 +245,52 @@ async function eraseEverywhere(): Promise<void> {
   // otherwise bring the name and phone number back on the server.
   await retrySoon(0);
   await flushOutbox().catch(() => {});
-  if (await hasUnsentHelp()) throw new UnsentHelpError('A request for help is not sent yet');
-  const headers = await deviceHeader();
-  if (headers['x-device-token']) {
-    try {
-      await apiFetch('/residents/me', { method: 'DELETE', headers });
-    } catch (error) {
-      // 401 = the server never got anything from this phone; nothing to erase there.
-      if (!(error instanceof ApiError && error.status === 401)) throw error;
-    }
-  }
-  const tables = [db.profile, db.checkIns, db.device, db.helpRequests, db.photos];
-  await db.transaction('rw', [...tables, db.outbox], async () => {
-    await Promise.all(tables.map((table) => table.clear()));
-    // The resident's unsent items go; a responder signed in on this phone keeps theirs.
-    await db.outbox.filter((op) => !isStaffOp(op.type)).delete();
+  const before = await db.transaction('r', [db.helpRequests, db.outbox], async () => {
+    if (await hasUnsentHelp()) throw new UnsentHelpError('A request for help is not sent yet');
+    return db.helpRequests.toCollection().primaryKeys();
   });
+  await forgetOnPhone(before, await eraseOnServer());
+}
+
+/** Returns the identity the server has erased, or nothing when it didn't know this phone. */
+async function eraseOnServer(): Promise<string | undefined> {
+  const headers = await deviceHeader();
+  if (!sentAs(headers)) return undefined;
+  try {
+    await apiFetch('/residents/me', { method: 'DELETE', headers });
+    return sentAs(headers);
+  } catch (error) {
+    // 401 = the server never got anything from this phone; nothing to erase there.
+    if (error instanceof ApiError && error.status === 401) return undefined;
+    throw error;
+  }
+}
+
+/** Removes everything but the requests for help that are not in `before`: made since then. */
+async function forgetOnPhone(before: string[], erasedId: string | undefined): Promise<void> {
+  const tables = [db.profile, db.checkIns, db.device, db.helpRequests, db.photos, db.outbox];
+  await db.transaction('rw', tables, async () => {
+    await Promise.all([db.profile.clear(), db.checkIns.clear()]);
+    await db.helpRequests.bulkDelete(before);
+    const kept = await db.helpRequests.toCollection().primaryKeys();
+    await db.photos.where('helpRequestId').noneOf(kept).delete();
+    // The resident's other unsent items go; a responder signed in on this phone keeps theirs.
+    await db.outbox
+      .filter((op) => !isStaffOp(op.type) && !kept.includes(helpRequestOf(op) ?? ''))
+      .delete();
+    if (kept.length === 0) {
+      await db.device.clear();
+    } else if ((await db.device.get('me'))?.id === erasedId) {
+      await renewDevice(); // the server takes nothing more from the old identity
+      const lostAt = Date.now(); // what it got before that belongs to the old one
+      await db.helpRequests.filter((request) => request.delivery === 'sent').modify({ lostAt });
+    }
+  });
+}
+
+/** The request for help that an op is about, if any. */
+function helpRequestOf(op: OutboxOp): string | undefined {
+  if (op.type === 'help_request.create') return (op.data as HelpRequestInput).id;
+  if (op.type === 'help_request.cancel') return (op.data as HelpRequestCancel).helpRequestId;
+  return undefined;
 }

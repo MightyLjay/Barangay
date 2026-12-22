@@ -156,7 +156,12 @@ onSettled('help_request.create', async (op, result, deviceId) => {
     void flushOutbox();
     return;
   }
-  if (result.status === 'rejected') {
+  if (result.reason === 'id_conflict') {
+    // Ids are made on this phone, so it did arrive before: just as "Remove my information" retired
+    // the identity it came from.
+    await db.helpRequests.update(id, { delivery: 'sent' });
+    await markLost([id]);
+  } else if (result.status === 'rejected') {
     await db.helpRequests.update(id, {
       delivery: 'rejected',
       reason: result.reason,

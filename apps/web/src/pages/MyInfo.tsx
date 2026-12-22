@@ -41,14 +41,13 @@ export function MyInfo() {
       </ResidentPage>
     );
   }
-  // After removal nothing is left; go home and say so (not to the registration screen).
-  if (!profile && !hasDevice) {
-    return removed ? (
-      <Navigate to={HOME_PATH} replace state={{ removed: true }} />
-    ) : (
-      <Navigate to="/setup?next=/me" replace />
-    );
+  const nothingHere = !profile && !hasDevice;
+  // After removal, go home and say so (not to the registration screen). Something may be left: a
+  // request for help made meanwhile.
+  if (removed && (nothingHere || !removing)) {
+    return <Navigate to={HOME_PATH} replace state={{ removed: true }} />;
   }
+  if (nothingHere) return <Navigate to="/setup?next=/me" replace />;
 
   async function remove() {
     setRemoving(true);
