@@ -121,12 +121,12 @@ Everything goes through the real API and a real PostgreSQL database. Nothing on 
 
 ## Tests
 
-| What                                          | How                                                                                                                                                                                                                                   |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **125 API tests** (Vitest)                    | The real Express app against an in-memory PostgreSQL (PGlite): sync, duplicates, status rules, roles, SMS parsing and replies, photo uploads, the demo reset.                                                                         |
-| **12 end-to-end tests, 16 runs** (Playwright) | A real browser against the production build: the full help loop from a resident to a responder and back, roles, SMS, alerts, Tagalog, **going offline** on a phone, a photo from phone to responder, and the demo's No signal switch. |
-| **Load test**                                 | 5,000 phones reconnecting within 60 seconds: p95 under 20 ms on a laptop, no errors ([results](docs/DEPLOYMENT.md#7-load-test-on-staging-never-on-production)).                                                                       |
-| **CI** (GitHub Actions)                       | Formatting, lint (Oxlint), type check, API tests, build and the end-to-end tests on every push to `main` and every pull request.                                                                                                      |
+| What                                          | How                                                                                                                                                                                                                                                                             |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **126 API tests** (Vitest)                    | The real Express app against an in-memory PostgreSQL (PGlite): sync, duplicates, status rules, roles, SMS parsing and replies, photo uploads, the demo reset.                                                                                                                   |
+| **14 end-to-end tests, 18 runs** (Playwright) | A real browser against the production build: the full help loop from a resident to a responder and back, roles, SMS, alerts, Tagalog, **going offline** on a phone, a photo from phone to responder, the demo's No signal switch, and a first visit while the server is asleep. |
+| **Load test**                                 | 5,000 phones reconnecting within 60 seconds: p95 under 20 ms on a laptop, no errors ([results](docs/DEPLOYMENT.md#7-load-test-on-staging-never-on-production)).                                                                                                                 |
+| **CI** (GitHub Actions)                       | Formatting, lint (Oxlint), type check, API tests, build and the end-to-end tests on every push to `main` and every pull request.                                                                                                                                                |
 
 ## Architecture
 
