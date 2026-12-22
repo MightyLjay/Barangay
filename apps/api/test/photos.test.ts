@@ -116,6 +116,26 @@ describe('photos on help requests', () => {
     expect((await getPhoto(id, admin)).status).toBe(200);
   });
 
+  it('a photo on a report merged into another request is announced there', async () => {
+    const device = newDevice();
+    const main = await makeRequest(newDevice());
+    const report = await makeRequest(device);
+    const plain = await makeRequest(newDevice());
+    expect((await upload(report, jpeg(), device)).status).toBe(204);
+    for (const id of [report, plain]) {
+      const merged = await app.call('POST', `/help-requests/${id}/merge`, {
+        token: admin,
+        body: { intoId: main },
+      });
+      expect(merged.status).toBe(200);
+    }
+    const detail = await app.call('GET', `/help-requests/${main}`, { token: admin });
+    expect(detail.body.duplicates).toMatchObject([
+      { id: report, hasPhoto: true },
+      { id: plain, hasPhoto: false },
+    ]);
+  });
+
   it('"remove my information" deletes the photos too', async () => {
     const device = newDevice();
     const id = await makeRequest(device);

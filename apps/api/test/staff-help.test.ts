@@ -344,7 +344,7 @@ describe('duplicates', () => {
       body: { intoId: main.id },
     });
     expect(merged.status).toBe(200);
-    expect(merged.body.duplicates).toEqual([{ id: dup.id, refCode: dup.ref }]);
+    expect(merged.body.duplicates).toEqual([{ id: dup.id, refCode: dup.ref, hasPhoto: false }]);
 
     // Can't merge into a request that is itself a duplicate.
     const third = await residentRequest();

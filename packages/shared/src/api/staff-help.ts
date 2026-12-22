@@ -69,8 +69,10 @@ export type HelpRequestEvent = z.infer<typeof HelpRequestEventSchema>;
 export const HelpRequestDetailSchema = z.object({
   request: StaffHelpRequestSchema,
   events: z.array(HelpRequestEventSchema),
-  /** Requests merged into this one. */
-  duplicates: z.array(z.object({ id: z.uuid(), refCode: z.number().int() })),
+  /** Requests merged into this one. A photo stays with the request it was sent with. */
+  duplicates: z.array(
+    z.object({ id: z.uuid(), refCode: z.number().int(), hasPhoto: z.boolean().default(false) }),
+  ),
 });
 export type HelpRequestDetail = z.infer<typeof HelpRequestDetailSchema>;
 

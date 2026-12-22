@@ -31,6 +31,11 @@ const CURSOR_OVERLAP_MS = 2 * 60_000;
 
 const assignee = alias(users, 'assignee');
 
+const hasPhoto = sql<boolean>`exists (
+  select 1 from ${helpRequestPhotos}
+  where ${helpRequestPhotos.helpRequestId} = ${helpRequests.id}
+)`;
+
 const listColumns = {
   row: helpRequests,
   assignedToName: assignee.name,
@@ -40,10 +45,7 @@ const listColumns = {
     where ${helpRequestEvents.helpRequestId} = ${helpRequests.id}
       and ${helpRequestEvents.kind} = 'cancel_requested'
   )`,
-  hasPhoto: sql<boolean>`exists (
-    select 1 from ${helpRequestPhotos}
-    where ${helpRequestPhotos.helpRequestId} = ${helpRequests.id}
-  )`,
+  hasPhoto,
 };
 
 function toStaffHelpRequest(r: {
@@ -240,7 +242,7 @@ export async function getHelpRequestDetail(
     .where(eq(helpRequestEvents.helpRequestId, id))
     .orderBy(helpRequestEvents.receivedAt);
   const duplicates = await db
-    .select({ id: helpRequests.id, refCode: helpRequests.refCode })
+    .select({ id: helpRequests.id, refCode: helpRequests.refCode, hasPhoto })
     .from(helpRequests)
     .where(eq(helpRequests.duplicateOf, id))
     .orderBy(helpRequests.refCode);

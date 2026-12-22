@@ -182,7 +182,8 @@ export type LocalPhoto = {
 export type StaffTimeline = {
   id: string;
   events: HelpRequestEvent[];
-  duplicates: { id: string; refCode: number }[];
+  /** `hasPhoto` is missing on rows saved by an older version of the app. */
+  duplicates: { id: string; refCode: number; hasPhoto?: boolean }[];
   fetchedAt: number;
 };
 

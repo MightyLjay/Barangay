@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
+  Camera,
   CircleCheck,
   Clock,
   Eye,
@@ -280,7 +281,7 @@ export function StaffRequestDetail() {
 
           {request.possibleDuplicateOf && request.possibleDuplicateRef && !request.duplicateOf && (
             <PossibleDuplicate
-              key={request.id}
+              key={`duplicate-${request.id}`}
               requestId={request.id}
               other={{ id: request.possibleDuplicateOf, ref: request.possibleDuplicateRef }}
               canMerge={canMerge}
@@ -309,9 +310,10 @@ export function StaffRequestDetail() {
 
           <StaffPhoto request={request} />
 
-          {/* Keyed: moving to another request must not bring along what was typed for this one. */}
+          {/* Keyed: moving to another request must not bring along what was typed for this one. Each
+              key in this column is its own: with two the same, React keeps old copies on screen. */}
           {!request.duplicateOf && (
-            <CloseAndNotes key={request.id} requestId={request.id} open={open} />
+            <CloseAndNotes key={`notes-${request.id}`} requestId={request.id} open={open} />
           )}
         </div>
 
@@ -331,6 +333,12 @@ export function StaffRequestDetail() {
                       className="flex min-h-11 items-center rounded-md border border-rule bg-white px-3 text-base font-semibold text-sea"
                     >
                       #{d.refCode}
+                      {d.hasPhoto && (
+                        <span className="ml-2 flex items-center gap-1 text-sm font-medium text-ink-soft">
+                          <Camera aria-hidden className="size-4" />
+                          {t('staff.flagPhoto')}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 ))}
