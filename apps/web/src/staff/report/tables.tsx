@@ -146,7 +146,9 @@ export function Centers({ centers }: { centers: Facility[] }) {
                 <span className="flex items-baseline gap-2 tabular-nums">
                   {f.capacity != null
                     ? `${formatCount(f.headcount ?? 0, lang)} / ${formatCount(f.capacity, lang)}`
-                    : '—'}
+                    : f.headcount != null
+                      ? t('staff.people', { count: f.headcount })
+                      : '—'}
                   <FacilityStatusFlag status={status} />
                 </span>
                 {f.capacity != null && f.capacity > 0 && (
@@ -161,7 +163,9 @@ export function Centers({ centers }: { centers: Facility[] }) {
                 {short.length > 0 ? (
                   <SupplyList supplies={short} />
                 ) : (
-                  <span className="text-sm text-chart-2">{t('report.suppliesOk')}</span>
+                  <span className="text-sm text-chart-2">
+                    {f.supplies?.length ? t('report.suppliesOk') : t('report.suppliesNone')}
+                  </span>
                 )}
               </span>
             </li>

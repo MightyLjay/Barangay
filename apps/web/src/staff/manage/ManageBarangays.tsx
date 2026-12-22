@@ -1,25 +1,27 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Pencil, Plus, Save, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
 import type { Barangay } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
-import { createBarangay, fetchBarangays, updateBarangay } from '../../lib/admin';
+import { createBarangay, fetchBarangays, onlyChanges, updateBarangay } from '../../lib/admin';
 import {
   Field,
+  LoadProblem,
   PageTitle,
   card,
+  focusFirstError,
   linkButton,
   primaryButton,
   secondaryButton,
   useErrorMessage,
+  useFocusOnOpen,
   useServerData,
 } from '../ui';
 
 /** Barangays covered by this LGU. Archived ones disappear from residents' lists but keep history. */
 export default function ManageBarangays() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const list = useServerData(fetchBarangays, []);
   const [editing, setEditing] = useState<Barangay | 'new' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -44,11 +46,7 @@ export default function ManageBarangays() {
           {notice}
         </Alert>
       )}
-      {list.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(list.error)}
-        </Alert>
-      )}
+      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
 
       {editing !== null && (
         <BarangayForm
@@ -111,6 +109,7 @@ function BarangayForm({
 }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
+  const form = useFocusOnOpen();
   const [name, setName] = useState(barangay?.name ?? '');
   const [psgc, setPsgc] = useState(barangay?.psgcCode ?? '');
   const [lat, setLat] = useState(barangay?.centerLat?.toString() ?? '');
@@ -120,7 +119,7 @@ function BarangayForm({
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next: typeof errors = {};
     if (!name.trim()) next.name = t('manage.required');
@@ -135,7 +134,7 @@ function BarangayForm({
     )
       next.lat = t('centersAdmin.badCoordinates');
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
 
     const input = {
       name: name.trim(),
@@ -146,8 +145,12 @@ function BarangayForm({
     setBusy(true);
     setFailure(null);
     try {
-      if (barangay) await updateBarangay(barangay.id, { ...input, archived });
-      else await createBarangay(input);
+      if (barangay) {
+        const changes = onlyChanges({ ...input, archived }, barangay);
+        if (changes) await updateBarangay(barangay.id, changes);
+      } else {
+        await createBarangay(input);
+      }
       onSaved();
     } catch (err) {
       setFailure(errorMessage(err));
@@ -157,7 +160,7 @@ function BarangayForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
+    <form ref={form} onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
       <h3 className="text-lg font-bold text-chart">
         {barangay ? barangay.name : t('manage.addBarangay')}
       </h3>

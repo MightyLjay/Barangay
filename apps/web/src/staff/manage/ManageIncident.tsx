@@ -1,15 +1,24 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Save, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Info, Save } from 'lucide-react';
 import { INCIDENT_TYPES, WIND_SIGNALS, type Incident, type IncidentType } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
-import { closeIncident, createIncident, fetchIncidents, updateIncident } from '../../lib/admin';
+import {
+  closeIncident,
+  createIncident,
+  fetchIncidents,
+  onlyChanges,
+  updateIncident,
+} from '../../lib/admin';
+import { ApiError } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import {
   Field,
+  LoadProblem,
   PageTitle,
   card,
+  focusFirstError,
   primaryButton,
   secondaryButton,
   useErrorMessage,
@@ -24,9 +33,9 @@ import {
 export default function ManageIncident() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const errorMessage = useErrorMessage();
   const list = useServerData(fetchIncidents, []);
   const [notice, setNotice] = useState<string | null>(null);
+  const [taken, setTaken] = useState(false);
   const active = list.data?.find((i) => i.status === 'active') ?? null;
   const past = (list.data ?? []).filter((i) => i.status === 'closed');
 
@@ -42,17 +51,19 @@ export default function ManageIncident() {
           {notice}
         </Alert>
       )}
-      {list.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(list.error)}
+      {taken && active && (
+        <Alert tone="info" icon={Info}>
+          {t('manage.incidentTaken')}
         </Alert>
       )}
+      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
       {list.data &&
         (active ? (
           <ActiveIncident
             key={active.id}
             incident={active}
             onSaved={(message) => {
+              setTaken(false);
               setNotice(message);
               void list.reload();
             }}
@@ -61,6 +72,10 @@ export default function ManageIncident() {
           <NewIncident
             onSaved={(message) => {
               setNotice(message);
+              void list.reload();
+            }}
+            onTaken={() => {
+              setTaken(true);
               void list.reload();
             }}
           />
@@ -152,7 +167,14 @@ function IncidentFields({
   );
 }
 
-function NewIncident({ onSaved }: { onSaved: (message: string) => void }) {
+function NewIncident({
+  onSaved,
+  onTaken,
+}: {
+  onSaved: (message: string) => void;
+  /** Another admin declared one first. */
+  onTaken: () => void;
+}) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
   const [name, setName] = useState('');
@@ -162,9 +184,12 @@ function NewIncident({ onSaved }: { onSaved: (message: string) => void }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) return setError(t('manage.required'));
+    if (!name.trim()) {
+      setError(t('manage.required'));
+      return focusFirstError(event.currentTarget);
+    }
     setError(undefined);
     setBusy(true);
     setFailure(null);
@@ -177,6 +202,7 @@ function NewIncident({ onSaved }: { onSaved: (message: string) => void }) {
       onSaved(t('manage.incidentStarted'));
     } catch (err) {
       setFailure(errorMessage(err));
+      if (err instanceof ApiError && err.code === 'incident_active') onTaken();
     } finally {
       setBusy(false);
     }
@@ -212,6 +238,8 @@ function ActiveIncident({
 }) {
   const { t, i18n } = useTranslation();
   const errorMessage = useErrorMessage();
+  /** What the server had when this form was filled in: only differences from it are sent. */
+  const [saved, setSaved] = useState(incident);
   const [name, setName] = useState(incident.name);
   const [type, setType] = useState<IncidentType>(incident.type);
   const [signal, setSignal] = useState<number | null>(incident.windSignal);
@@ -234,19 +262,25 @@ function ActiveIncident({
     }
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) return setError(t('manage.required'));
+    if (!name.trim()) {
+      setError(t('manage.required'));
+      return focusFirstError(event.currentTarget);
+    }
     setError(undefined);
-    void run(
-      () =>
-        updateIncident(incident.id, {
-          name: name.trim(),
-          type,
-          windSignal: type === 'typhoon' ? signal : null,
-        }),
-      t('manage.saved'),
+    const changes = onlyChanges(
+      { name: name.trim(), type, windSignal: type === 'typhoon' ? signal : null },
+      saved,
     );
+    void run(async () => {
+      if (!changes) return;
+      const next = await updateIncident(incident.id, changes);
+      setSaved(next);
+      setName(next.name);
+      setType(next.type);
+      setSignal(next.windSignal);
+    }, t('manage.saved'));
   }
 
   return (

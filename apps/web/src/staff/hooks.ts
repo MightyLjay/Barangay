@@ -1,10 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { HelpRequestInput, StaffEventInput } from '@barangay/shared';
+import { useMemo } from 'react';
+import type { Facility, HelpRequestInput, StaffEventInput } from '@barangay/shared';
 import { db, type OutboxOp } from '../lib/db';
 
 export function useStaffSession() {
   const result = useLiveQuery(async () => ({ session: await db.staffSession.get('me') }));
   return { loaded: result !== undefined, session: result?.session };
+}
+
+/** The centers in use that this person looks after: their own barangays', or all for an admin. */
+export function useMyCenters(facilities: Facility[] | undefined): Facility[] {
+  const { session } = useStaffSession();
+  return useMemo(() => {
+    const scope = session?.user.role === 'admin' ? null : (session?.user.barangayIds ?? []);
+    return (facilities ?? []).filter(
+      (f) =>
+        !f.archived && (scope === null || (f.barangayId !== null && scope.includes(f.barangayId))),
+    );
+  }, [facilities, session]);
 }
 
 export function useStaffRequests() {

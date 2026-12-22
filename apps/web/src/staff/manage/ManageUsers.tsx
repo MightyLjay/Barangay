@@ -1,20 +1,23 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Pencil, Plus, Save, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
 import { STAFF_ROLES, type StaffRole, type StaffUser } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
-import { createUser, fetchUsers, updateUser } from '../../lib/admin';
+import { createUser, fetchUsers, onlyChanges, updateUser } from '../../lib/admin';
 import { useStaffSession } from '../hooks';
 import {
   Field,
+  LoadProblem,
   PageTitle,
   card,
+  focusFirstError,
   linkButton,
   primaryButton,
   secondaryButton,
   useErrorMessage,
+  useFocusOnOpen,
   useServerData,
 } from '../ui';
 
@@ -23,7 +26,6 @@ const MIN_PASSWORD = 10;
 /** Who can sign in. Accounts are never deleted (the audit log points at them) — only deactivated. */
 export default function ManageUsers() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const { barangays } = useReference();
   const list = useServerData(fetchUsers, []);
   const [editing, setEditing] = useState<StaffUser | 'new' | null>(null);
@@ -57,11 +59,7 @@ export default function ManageUsers() {
           {notice}
         </Alert>
       )}
-      {list.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(list.error)}
-        </Alert>
-      )}
+      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
 
       {editing !== null && (
         <UserForm
@@ -123,6 +121,7 @@ function UserForm({
 }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
+  const form = useFocusOnOpen();
   const { session } = useStaffSession();
   const { barangays } = useReference();
   const [name, setName] = useState(user?.name ?? '');
@@ -140,7 +139,7 @@ function UserForm({
     setBarangayIds((current) => (on ? [...current, id] : current.filter((x) => x !== id)));
   }
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next: typeof errors = {};
     if (!name.trim()) next.name = t('manage.required');
@@ -148,19 +147,16 @@ function UserForm({
     if ((!user || password) && password.length < MIN_PASSWORD)
       next.password = t('manage.passwordShort', { count: MIN_PASSWORD });
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
 
     setBusy(true);
     setFailure(null);
     try {
       if (user) {
-        await updateUser(user.id, {
-          name: name.trim(),
-          role,
-          barangayIds,
-          isActive,
-          ...(password ? { password } : {}),
-        });
+        const changes = onlyChanges({ name: name.trim(), role, barangayIds, isActive }, user);
+        if (changes || password) {
+          await updateUser(user.id, { ...changes, ...(password ? { password } : {}) });
+        }
         onSaved(password ? t('manage.passwordChanged') : t('manage.saved'));
       } else {
         await createUser({ name: name.trim(), email: email.trim(), password, role, barangayIds });
@@ -174,7 +170,7 @@ function UserForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
+    <form ref={form} onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
       <h3 className="text-lg font-bold text-chart">{user ? user.name : t('manage.addUser')}</h3>
       <Field label={t('manage.userName')} error={errors.name}>
         <input

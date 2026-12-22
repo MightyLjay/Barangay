@@ -31,8 +31,10 @@ import { formatCount, formatDateTime, formatPeso } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import {
   Field,
+  LoadProblem,
   PageTitle,
   card,
+  focusFirstError,
   linkButton,
   primaryButton,
   secondaryButton,
@@ -48,7 +50,6 @@ import {
  */
 export default function StaffAlerts() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const { session } = useStaffSession();
   const isAdmin = session?.user.role === 'admin';
   const list = useServerData(fetchBroadcasts, []);
@@ -103,9 +104,7 @@ export default function StaffAlerts() {
           {t('alertsAdmin.sentTitle')}
         </h3>
         {list.error != null && (
-          <Alert tone="warning" icon={TriangleAlert}>
-            {errorMessage(list.error)}
-          </Alert>
+          <LoadProblem error={list.error} onRetry={() => void list.reload()} />
         )}
         {list.data && items.length === 0 && (
           <p className="text-base text-chart-2">{t('alertsAdmin.none')}</p>
@@ -177,7 +176,7 @@ function Compose({
     setReview(null);
   }
 
-  async function check(event: FormEvent) {
+  async function check(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next: typeof errors = {};
     if (!draft.bodyEn.trim()) next.bodyEn = t('manage.required');
@@ -185,7 +184,7 @@ function Compose({
       next.barangays = t('alertsAdmin.pickBarangay');
     }
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
     const input: BroadcastInput = {
       bodyEn: draft.bodyEn.trim(),
       bodyTl: draft.bodyTl.trim() || null,
@@ -286,6 +285,7 @@ function Compose({
                   <input
                     type="checkbox"
                     checked={draft.barangayIds.includes(barangay.id)}
+                    aria-invalid={Boolean(errors.barangays)}
                     onChange={(e) =>
                       change({
                         barangayIds: e.target.checked

@@ -12,7 +12,7 @@ import { formatPhone } from '../lib/format';
 import type { SendAgain } from './request/RefusedLog';
 import type { FromText } from './texts/StaffTexts';
 import { useStaffSession } from './hooks';
-import { useRefusal } from './ui';
+import { focusFirstError, useRefusal } from './ui';
 
 type Errors = Partial<Record<'type' | 'barangayId' | 'phone', string>>;
 
@@ -65,7 +65,7 @@ export function StaffNewRequest() {
   const chosen = allowed.some((b) => b.id === barangayId) ? barangayId : '';
   const brgy = chosen === '' && allowed.length === 1 ? allowed[0]!.id : chosen;
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next: Errors = {};
     if (!type) next.type = t('help.typeRequired');
@@ -73,7 +73,9 @@ export function StaffNewRequest() {
     const normalizedPhone = phone.trim() ? normalizePhMobile(phone) : null;
     if (phone.trim() && !normalizedPhone) next.phone = t('profile.phoneInvalid');
     setErrors(next);
-    if (Object.keys(next).length > 0 || !type || brgy === '') return;
+    if (Object.keys(next).length > 0 || !type || brgy === '') {
+      return focusFirstError(event.currentTarget, next.type ? 'input[name="type"]' : undefined);
+    }
 
     setBusy(true);
     try {

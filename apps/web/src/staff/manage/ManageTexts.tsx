@@ -23,6 +23,7 @@ import { useReference } from '../../hooks/useReference';
 import { fetchSmsLog, simulateSms } from '../../lib/admin';
 import { formatDateTime, formatPhone } from '../../lib/format';
 import {
+  LoadProblem,
   Field,
   PageTitle,
   card,
@@ -102,11 +103,7 @@ export default function ManageTexts() {
         }}
       />
 
-      {log.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(log.error)}
-        </Alert>
-      )}
+      {log.error != null && <LoadProblem error={log.error} onRetry={() => void log.reload()} />}
       {log.data && items.length === 0 && (
         <p className="text-base text-chart-2">{t('texts.noneYet')}</p>
       )}

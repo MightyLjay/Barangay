@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { FileBarChart, RefreshCw, TriangleAlert, WifiOff } from 'lucide-react';
+import { FileBarChart, RefreshCw, WifiOff } from 'lucide-react';
 import { SEA_BUTTON } from '../../components/ResidentPage';
 import { WindSignalTag } from '../../components/WindSignal';
 import { OPEN_HELP_STATUSES, effectiveFacilityStatus } from '@barangay/shared';
@@ -12,8 +12,8 @@ import { useNow, useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime, formatElapsed, formatRelativeTime } from '../../lib/format';
 import { refreshStaffList } from '../../lib/staff';
-import { useStaffRequests, useStaffSession } from '../hooks';
-import { useErrorMessage, usePolling, useServerData } from '../ui';
+import { useMyCenters, useStaffRequests } from '../hooks';
+import { LoadProblem, usePolling, useServerData } from '../ui';
 import type { MapPin } from './DashboardMap';
 import { SectionHead, KpiRow, Attention } from './figures';
 import { StatusSplit, ByNeed, MapLegend, BarangayTable, CenterList } from './tables';
@@ -33,8 +33,6 @@ export default function StaffDashboard() {
   const lang = i18n.language;
   const navigate = useNavigate();
   const online = useConnectivity();
-  const errorMessage = useErrorMessage();
-  const { session } = useStaffSession();
   const { barangays } = useReference();
   const requests = useStaffRequests();
   useNow(POLL_MS);
@@ -55,14 +53,7 @@ export default function StaffDashboard() {
     if (online) void refreshStaffList().catch(() => {});
   }, [online]);
 
-  // Responders see the centers of their own barangays; admins see every center.
-  const centers = useMemo(() => {
-    const scope = session?.user.role === 'admin' ? null : (session?.user.barangayIds ?? []);
-    return (facilities.data ?? []).filter(
-      (f) =>
-        !f.archived && (scope === null || (f.barangayId !== null && scope.includes(f.barangayId))),
-    );
-  }, [facilities.data, session]);
+  const centers = useMyCenters(facilities.data);
   const openRequests = useMemo(
     () => requests.filter((r) => r.duplicateOf === null && OPEN.includes(r.status)),
     [requests],
@@ -100,11 +91,16 @@ export default function StaffDashboard() {
                 id="dashboard-title"
                 className="font-display text-[1.75rem] leading-none text-balance uppercase sm:text-3xl lg:text-[2.5rem]"
               >
-                {/* The screen's name for screen readers; the band shows the incident. */}
-                <span className="sr-only">{t('dashboard.title')}: </span>
-                {data?.incident
-                  ? `${t(`incident.type.${data.incident.type}`)}: ${data.incident.name}`
-                  : t('dashboard.noIncidentTitle')}
+                {/* The band shows the incident; the screen's name is for screen readers, and for
+                    everyone while the answer is still out. */}
+                <span className={data ? 'sr-only' : undefined}>
+                  {t('dashboard.title')}
+                  {data && ': '}
+                </span>
+                {data &&
+                  (data.incident
+                    ? `${t(`incident.type.${data.incident.type}`)}: ${data.incident.name}`
+                    : t('dashboard.noIncidentTitle'))}
               </h2>
               <p className="mt-1.5 text-base text-sea-ink tabular-nums lg:mt-2">
                 {data?.incident
@@ -179,9 +175,7 @@ export default function StaffDashboard() {
           </Alert>
         )}
         {online && summary.error != null && (
-          <Alert tone="warning" icon={TriangleAlert}>
-            {errorMessage(summary.error)}
-          </Alert>
+          <LoadProblem error={summary.error} onRetry={refreshAll} />
         )}
         {!data && summary.loading && (
           <p className="text-base text-chart-2">{t('dashboard.loading')}</p>

@@ -1,19 +1,22 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Pencil, Plus, Save, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
 import type { Hotline } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
-import { createHotline, fetchHotlines, updateHotline } from '../../lib/admin';
+import { createHotline, fetchHotlines, onlyChanges, updateHotline } from '../../lib/admin';
 import {
   Field,
+  LoadProblem,
   PageTitle,
   card,
+  focusFirstError,
   linkButton,
   primaryButton,
   secondaryButton,
   useErrorMessage,
+  useFocusOnOpen,
   useServerData,
 } from '../ui';
 
@@ -22,7 +25,6 @@ const NUMBER_PATTERN = /^[0-9+()\-\s]{3,24}$/;
 /** Numbers shown on the residents' Hotlines screen (saved on their phones for offline calling). */
 export default function ManageHotlines() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const { barangays } = useReference();
   const list = useServerData(fetchHotlines, []);
   const [editing, setEditing] = useState<Hotline | 'new' | null>(null);
@@ -50,11 +52,7 @@ export default function ManageHotlines() {
           {notice}
         </Alert>
       )}
-      {list.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(list.error)}
-        </Alert>
-      )}
+      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
 
       {editing !== null && (
         <HotlineForm
@@ -114,6 +112,7 @@ function HotlineForm({
 }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
+  const form = useFocusOnOpen();
   const { barangays } = useReference();
   const [label, setLabel] = useState(hotline?.label ?? '');
   const [number, setNumber] = useState(hotline?.number ?? '');
@@ -124,7 +123,7 @@ function HotlineForm({
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next: typeof errors = {};
     if (!label.trim()) next.label = t('manage.required');
@@ -132,7 +131,7 @@ function HotlineForm({
     const order = Number(sortOrder);
     if (!Number.isInteger(order) || order < 0) next.sort = t('centersAdmin.wholeNumber');
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
 
     const input = {
       label: label.trim(),
@@ -143,8 +142,12 @@ function HotlineForm({
     setBusy(true);
     setFailure(null);
     try {
-      if (hotline) await updateHotline(hotline.id, { ...input, archived });
-      else await createHotline(input);
+      if (hotline) {
+        const changes = onlyChanges({ ...input, archived }, hotline);
+        if (changes) await updateHotline(hotline.id, changes);
+      } else {
+        await createHotline(input);
+      }
       onSaved();
     } catch (err) {
       setFailure(errorMessage(err));
@@ -154,7 +157,7 @@ function HotlineForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
+    <form ref={form} onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
       <h3 className="text-lg font-bold text-chart">
         {hotline ? hotline.label : t('manage.addHotline')}
       </h3>
