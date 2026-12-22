@@ -22,10 +22,10 @@ export function DemoBanner({ width }: { width: string }) {
         <div
           className={`mx-auto flex w-full items-center gap-x-3 px-4 py-1.5 sm:gap-x-4 lg:px-8 ${width}`}
         >
-          {/* Phones: a short sentence beside the switch (the 911 strip below already says
+          {/* Phones: a short sentence that runs on from the flag, beside the switch (the 911 strip below already says
               "call 911"), so Request Help stays on the first screen. */}
-          <p className="flex min-w-0 flex-1 items-baseline gap-2.5 text-sm">
-            <span className="shrink-0 rounded-[3px] bg-signal-amber px-1.5 py-0.5 font-display text-sm leading-none tracking-[0.08em] uppercase">
+          <p className="min-w-0 flex-1 text-sm max-sm:leading-snug sm:flex sm:items-baseline sm:gap-2.5">
+            <span className="mr-2 inline-block shrink-0 rounded-[3px] bg-signal-amber px-1.5 py-0.5 font-display text-sm leading-none tracking-[0.08em] uppercase sm:mr-0">
               {t('demo.label')}
             </span>
             <span className="text-chart-2 sm:hidden">{t('demo.bannerShort')}</span>

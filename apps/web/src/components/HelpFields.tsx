@@ -48,13 +48,14 @@ export function HelpTypePicker({
           const selected = value === option;
           const wide = option === 'other' ? 'min-[360px]:col-span-2' : '';
           if (bulletin) {
-            // Bulletin: white tiles with an icon box; the chosen one takes Request Help's red.
+            // Bulletin: white tiles with an icon box; the chosen one takes Request Help's red. On
+            // phones the icon sits above the words: beside it, "Matutuluyan" doesn't fit.
             return (
               <label
                 key={option}
-                className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-md border-2 bg-white px-3 py-2 transition-colors duration-150 ease-out has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-chart ${
+                className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-md border-2 bg-white px-3 py-2.5 transition-colors duration-150 ease-out has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-chart ${
                   selected ? 'border-help' : 'border-rule hover:border-chart-2'
-                } ${wide}`}
+                } ${wide || 'max-sm:flex-col max-sm:items-start max-sm:gap-2'}`}
               >
                 <input
                   type="radio"

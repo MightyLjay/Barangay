@@ -85,9 +85,9 @@ function ResidentFrame() {
         <header className="bg-chart text-white">
           <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2.5 lg:px-8 lg:py-3">
             <Link to={HOME_PATH} className="flex min-w-0 items-center gap-3 rounded-sm py-1">
-              <img src="/logo.svg" alt="" className="size-9 shrink-0" />
+              <img src="/logo.svg" alt="" className="size-9 shrink-0 max-[339px]:hidden" />
               <span className="flex min-w-0 items-center gap-3">
-                <h1 className="truncate font-display text-base leading-none tracking-[0.03em] uppercase sm:text-2xl">
+                <h1 className="w-min font-display text-base leading-none tracking-[0.03em] uppercase min-[400px]:w-auto min-[400px]:truncate sm:text-2xl">
                   {t('app.name')}
                 </h1>
                 <span className="hidden truncate border-l border-white/25 pl-3 text-base text-chart-soft sm:block">
@@ -184,9 +184,9 @@ function StaffFrame({ pathname }: { pathname: string }) {
           {/* The masthead always spans the site's full width, even above the narrow sign-in form. */}
           <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2.5 lg:px-8 lg:py-3">
             <Link to="/staff" className="flex min-w-0 items-center gap-3 rounded-sm py-1">
-              <img src="/logo.svg" alt="" className="size-9 shrink-0" />
+              <img src="/logo.svg" alt="" className="size-9 shrink-0 max-[339px]:hidden" />
               <span className="flex min-w-0 items-center gap-3">
-                <h1 className="truncate font-display text-base leading-none tracking-[0.03em] uppercase sm:text-2xl">
+                <h1 className="w-min font-display text-base leading-none tracking-[0.03em] uppercase min-[400px]:w-auto min-[400px]:truncate sm:text-2xl">
                   {t('app.name')}
                 </h1>
                 <span className="hidden truncate border-l border-white/25 pl-3 text-base text-chart-soft sm:block">
