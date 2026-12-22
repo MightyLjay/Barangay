@@ -357,4 +357,25 @@ test.describe('resident', () => {
     await page.goto('/centers');
     await expect(page.getByText('None listed here yet.')).toBeVisible();
   });
+
+  test('a barangay the LGU has archived must be chosen again', async ({ page }) => {
+    await registerResident(page, uniqueTag('Archived'), 'Poblacion');
+    await editBootstrap(page, (data) => ({
+      ...data,
+      barangays: data.barangays.filter((b) => b.name !== 'Poblacion'),
+    }));
+    await page.goto('/centers');
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await expect(page.getByRole('option', { name: 'Poblacion' })).toHaveCount(0);
+
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByLabel('Barangay')).toBeFocused();
+    await expect(page).toHaveURL(/\/help$/);
+
+    await page.goto('/me');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByLabel('Barangay')).toBeFocused();
+  });
 });
