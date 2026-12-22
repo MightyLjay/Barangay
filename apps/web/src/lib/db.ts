@@ -136,6 +136,8 @@ export type LocalHelpRequest = {
   resolvedAt: string | null;
   /** Server time of the last change we know about. */
   updatedAt: string | null;
+  /** When this phone learned (ms) that the server no longer links the request to it. */
+  lostAt?: number;
   /** Sent again once under a new identity (see help.ts). */
   retried?: boolean;
   /** The person asked to cancel; waiting for the server. */

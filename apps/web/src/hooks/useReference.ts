@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../lib/db';
+import { db, type MetaRecord } from '../lib/db';
+import { refreshReference } from '../lib/sync';
 
 /**
  * Reference data saved on the phone. Re-renders automatically when a sync replaces it.
@@ -23,6 +24,25 @@ export function useReference() {
     facilities: data?.facilities ?? [],
     hotlines: data?.hotlines ?? [],
   };
+}
+
+/**
+ * The Refresh button. `failed` lasts only as long as the information it failed to replace: when a
+ * newer copy arrives by itself, "could not update" is no longer true.
+ */
+export function useRefresh(meta: MetaRecord | undefined) {
+  const fetchedAt = meta?.fetchedAt ?? 0;
+  const [busy, setBusy] = useState(false);
+  const [failedOn, setFailedOn] = useState<number | null>(null);
+
+  async function refresh() {
+    setBusy(true);
+    const result = await refreshReference({ force: true });
+    setFailedOn(result === 'failed' ? fetchedAt : null);
+    setBusy(false);
+  }
+
+  return { refresh, busy, failed: failedOn === fetchedAt };
 }
 
 /** The current time, updated every `intervalMs` — keeps "5 minutes ago" labels honest. */

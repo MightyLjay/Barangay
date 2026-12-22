@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   addPhoto,
   chooseNeed,
+  editBootstrap,
   fillStorage,
   refuseOps,
   registerResident,
@@ -23,6 +24,20 @@ test.describe('resident', () => {
 
     await page.goto('/hotlines');
     await expect(page.getByRole('link', { name: /911/ }).first()).toBeVisible();
+  });
+
+  test('registering takes the person to the first field that needs fixing', async ({ page }) => {
+    await page.goto('/setup');
+    await page.getByLabel('I have read this and I agree').check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Mobile number').fill('12345');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByLabel('Your name')).toBeFocused();
+    await expect(page.getByText('Enter your name')).toBeInViewport();
+    await page.getByLabel('Your name').fill('Maria');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByLabel('Mobile number')).toBeFocused();
   });
 
   test('registers once, then marks the household safe', async ({ page }) => {
@@ -157,10 +172,10 @@ test.describe('resident', () => {
   test('a refused request stays in sight on Home, with other ways to get help', async ({
     page,
   }) => {
-    await page.route('**/api/v1/bootstrap', async (route) => {
-      const data = await (await route.fetch()).json();
-      await route.fulfill({ json: { ...data, org: { ...data.org, smsNumber: '09170000000' } } });
-    });
+    await editBootstrap(page, (data) => ({
+      ...data,
+      org: { ...data.org, smsNumber: '09170000000' },
+    }));
     await refuseOps(page, 'invalid');
     await page.goto('/help');
     await chooseNeed(page, 'Rescue');
@@ -176,6 +191,27 @@ test.describe('resident', () => {
     await page.goto('/help');
     await chooseNeed(page, 'Rescue');
     await expect(page.getByText('You already asked for Rescue')).toBeHidden();
+  });
+
+  test('a request from before the server forgot this phone is not shown as still open', async ({
+    page,
+  }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Shelter');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+    // As after the demo's nightly reset.
+    await page.route('**/api/v1/sync/pull*', (route) =>
+      route.fulfill({ status: 401, json: { error: 'unknown_device', message: 'Unknown' } }),
+    );
+    await page.getByRole('button', { name: 'Check for updates' }).click();
+    await expect(page.getByText('This phone can no longer follow this request')).toBeVisible();
+    await expect(page.getByText('If you still need help, send a new request')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'We no longer need help' })).toBeHidden();
+    await expect(page.getByText('waiting on this now')).toBeHidden();
+    await page.goto('/help');
+    await expect(page.getByText('You have a request for help that is still open.')).toBeHidden();
   });
 
   test('says when the server did not accept a changed profile', async ({ page }) => {
@@ -298,5 +334,27 @@ test.describe('resident', () => {
     expect((await erased).ok()).toBe(true);
     await expect(page.getByText('Your information has been removed.')).toBeVisible();
     await expect(page.getByRole('link', { name: /^Your request/ })).toBeHidden();
+  });
+
+  test('"Could not update" goes away when a later update works by itself', async ({ page }) => {
+    await page.clock.install();
+    for (const path of ['/centers', '/']) {
+      await page.goto(path);
+      const refresh = page.getByRole('button', { name: 'Refresh' });
+      await expect(refresh).toBeVisible();
+      await page.route('**/api/v1/bootstrap', (route) => route.abort());
+      await refresh.click();
+      const failed = page.getByText('Could not update. Showing saved information.');
+      await expect(failed).toBeVisible();
+      await page.unroute('**/api/v1/bootstrap');
+      await page.clock.fastForward('06:00'); // the app checks again every few minutes
+      await expect(failed).toBeHidden();
+    }
+  });
+
+  test('says so when the LGU has listed no centers yet', async ({ page }) => {
+    await editBootstrap(page, (data) => ({ ...data, facilities: [] }));
+    await page.goto('/centers');
+    await expect(page.getByText('None listed here yet.')).toBeVisible();
   });
 });

@@ -48,7 +48,13 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
     const normalizedPhone = phone.trim() ? normalizePhMobile(phone) : null;
     if (phone.trim() && !normalizedPhone) next.phone = t('profile.phoneInvalid');
     setErrors(next);
-    if (Object.keys(next).length > 0 || barangayId === '') return;
+    if (Object.keys(next).length > 0 || barangayId === '') {
+      // Move to the first problem once the messages are on screen.
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
+      return;
+    }
 
     setBusy(true);
     setNotSaved(false);

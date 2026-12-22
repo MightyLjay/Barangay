@@ -445,7 +445,7 @@
     "noSms": "Sa app lamang: walang text message na ipapadala.",
     "textEn": "English na text, eksakto kung paano ito matatanggap",
     "textTl": "Tagalog na text, eksakto kung paano ito matatanggap",
-    "textSize_one": "{{length}} na titik · 1 SMS",
+    "textSize_one": "{{length}} na titik · {{count}} SMS bawat isa",
     "textSize_other": "{{length}} na titik · {{count}} SMS bawat isa. Maaaring dumating nang hati-hati ang mahahabang text sa lumang cellphone.",
     "changed": "May ilang titik na pinalitan para maipadala bilang karaniwang SMS (curly quotes, accent, emoji).",
     "total_one": "{{formatted}} SMS lahat",

@@ -86,12 +86,24 @@ function scheduleRetry(at: number) {
 }
 
 let sending: Promise<void> | null = null;
+let askedAgain = false;
 
-/** Sends every photo whose request has arrived. Concurrent calls share the pass in progress. */
+/**
+ * Sends every photo whose request has arrived. Concurrent calls share the pass in progress, which
+ * then looks once more: another request may have arrived during a slow upload.
+ */
 export function sendPhotos(): Promise<void> {
-  sending ??= doSend().finally(() => {
-    sending = null;
-  });
+  askedAgain = true;
+  sending ??= (async () => {
+    try {
+      while (askedAgain) {
+        askedAgain = false;
+        await doSend();
+      }
+    } finally {
+      sending = null;
+    }
+  })();
   return sending;
 }
 
