@@ -24,6 +24,7 @@ import { fetchDetail, sendStaffEvent } from '../lib/staff';
 import { useStaffOutbox, useStaffRequest, useStaffSession, useStaffTimeline } from './hooks';
 import { CloseAndNotes } from './request/CloseAndNotes';
 import { PossibleDuplicate } from './request/PossibleDuplicate';
+import { RefusedUpdate } from './request/RefusedUpdate';
 import { staffSteps } from './request/steps';
 import { Timeline } from './request/Timeline';
 import { StaffPhoto } from './StaffPhoto';
@@ -252,9 +253,7 @@ export function StaffRequestDetail() {
             </Alert>
           )}
           {refused.map((op) => (
-            <Alert key={op.opId} tone="warning" icon={TriangleAlert}>
-              {t('staff.rejectedUpdate', { reason: op.reason ?? '—' })}
-            </Alert>
+            <RefusedUpdate key={op.opId} op={op} refCode={request.refCode} />
           ))}
           {request.cancelRequested && open && (
             <Alert tone="warning" icon={TriangleAlert}>

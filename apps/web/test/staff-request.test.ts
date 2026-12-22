@@ -1,8 +1,10 @@
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StaffEventInput } from '@barangay/shared';
+import type { StaffEventInput, StaffHelpRequest } from '@barangay/shared';
+import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
 import { StaffRequestDetail } from '../src/staff/StaffRequestDetail';
+import { StaffRequests } from '../src/staff/StaffRequests';
 import { button, field, fill, openScreens, pageText, request, signedIn, until } from './screen';
 import { noSignal, stubServer } from './server';
 
@@ -16,8 +18,21 @@ const statuses = async () =>
 beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   stubServer(noSignal);
+  reportReachable(true);
   await signedIn();
 });
+
+/** A server that is reachable, but has nothing to say about the rest. */
+const busy = () => ({ status: 500 });
+
+/** Opens a request someone is already looking at. */
+async function opened(changes: Partial<StaffHelpRequest> = {}) {
+  const help = request({ status: 'acknowledged', ...changes });
+  await db.staffRequests.put(help);
+  openScreens(screens, `/staff/requests/${help.id}`);
+  await until(() => button('Close without help'));
+  return help;
+}
 
 describe('a request’s page', () => {
   it('takes a double tap on a status as one step', async () => {
@@ -55,5 +70,43 @@ describe('a request’s page', () => {
     await until(() => expect(pageText()).toContain(`#${merged.refCode}`));
     await until(() => button('Close without help'));
     expect(field('Add a note').value).toBe('');
+  });
+
+  it('explains a refused update in words, until it is read', async () => {
+    const help = request({ status: 'acknowledged' });
+    await db.staffRequests.put(help);
+    await db.outbox.put({
+      opId: 'refused-1',
+      type: 'help_request.event',
+      data: {
+        id: crypto.randomUUID(),
+        helpRequestId: help.id,
+        kind: 'note',
+        toStatus: null,
+        note: 'Two more on the roof',
+        at: new Date().toISOString(),
+      },
+      createdAt: 1,
+      state: 'rejected',
+      attempts: 0,
+      nextAttemptAt: 0,
+      reason: 'out_of_scope',
+    });
+    const { router } = openScreens(
+      { ...screens, '/staff': createElement(StaffRequests) },
+      `/staff/requests/${help.id}`,
+    );
+    const why = 'Your account does not cover that barangay.';
+    await until(() => expect(pageText()).toContain(why));
+    expect(pageText()).toContain('Two more on the roof');
+    expect(pageText()).not.toContain('out_of_scope');
+
+    await router.navigate('/staff');
+    await until(() =>
+      expect(pageText()).toContain(`#${help.refCode}: An update was not accepted.`),
+    );
+    button('OK, got it').click();
+    await until(() => expect(pageText()).not.toContain(why));
+    expect(await db.outbox.count()).toBe(0);
   });
 });

@@ -48,7 +48,7 @@
     "assigned": "Assigned: {{name}}",
     "pendingLog": "Logged on this phone — not sent yet",
     "pendingUpdate": "Your update is saved on this phone — not sent yet",
-    "rejectedUpdate": "An update was not accepted: {{reason}}",
+    "rejectedUpdate": "An update was not accepted. {{reason}}",
     "status": {
       "new": "New",
       "acknowledged": "Acknowledged",
@@ -167,7 +167,11 @@
       "too_large": "The notes are too long to send. Shorten them.",
       "other": "The server did not accept it ({{reason}})."
     },
-    "loadFailed": "Could not load this."
+    "loadFailed": "Could not load this.",
+    "gotIt": "OK, got it",
+    "closeReasonMissing": "Write why it is closed.",
+    "mergeClosed": "#{{ref}} is already closed and this request is still open, so it can't be merged. Open #{{ref}} to check.",
+    "mergeMoved": "#{{ref}} was itself merged into another request. Open #{{ref}} to see which one."
   },
   "dashboard": {
     "title": "Dashboard",

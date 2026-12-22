@@ -48,7 +48,7 @@
     "assigned": "Naka-assign: {{name}}",
     "pendingLog": "Naitala sa teleponong ito — hindi pa naipapadala",
     "pendingUpdate": "Naka-save sa teleponong ito ang update mo — hindi pa naipapadala",
-    "rejectedUpdate": "Hindi tinanggap ang isang update: {{reason}}",
+    "rejectedUpdate": "Hindi tinanggap ang isang update. {{reason}}",
     "status": {
       "new": "Bago",
       "acknowledged": "Nakita na",
@@ -167,7 +167,11 @@
       "too_large": "Masyadong mahaba ang tala para maipadala. Paikliin ito.",
       "other": "Hindi ito tinanggap ng server ({{reason}})."
     },
-    "loadFailed": "Hindi ito ma-load."
+    "loadFailed": "Hindi ito ma-load.",
+    "gotIt": "OK, nakuha ko",
+    "closeReasonMissing": "Isulat kung bakit isasara.",
+    "mergeClosed": "Sarado na ang #{{ref}} at bukas pa ang request na ito, kaya hindi puwedeng pagsamahin. Buksan ang #{{ref}} para suriin.",
+    "mergeMoved": "Isinama na sa ibang request ang #{{ref}}. Buksan ang #{{ref}} para makita kung alin."
   },
   "dashboard": {
     "title": "Dashboard",

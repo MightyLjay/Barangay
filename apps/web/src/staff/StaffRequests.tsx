@@ -30,8 +30,8 @@ import { formatElapsed, formatRelativeTime } from '../lib/format';
 import { refreshStaffList, signOut } from '../lib/staff';
 import { useStaffOutbox, useStaffRequests, useStaffSession } from './hooks';
 import { RefusedLog } from './request/RefusedLog';
+import { RefusedUpdate } from './request/RefusedUpdate';
 import { STATUS_RANK, StatusBadge, effectiveStatus } from './StatusBadge';
-import { useRefusal } from './ui';
 
 const POLL_MS = 30_000;
 
@@ -48,7 +48,6 @@ export function StaffRequests() {
   const { session } = useStaffSession();
   const requests = useStaffRequests();
   const outbox = useStaffOutbox();
-  const refusal = useRefusal();
   const { barangays } = useReference();
   const online = useConnectivity();
   useNow(30_000); // keeps "waiting 12 min" current
@@ -229,9 +228,11 @@ export function StaffRequests() {
         <RefusedLog key={op.opId} op={op} barangay={barangayName(op.data.barangayId)} />
       ))}
       {refusedEvents.map((op) => (
-        <Alert key={op.opId} tone="warning" icon={TriangleAlert}>
-          {t('staff.rejectedUpdate', { reason: refusal(op.reason) })}
-        </Alert>
+        <RefusedUpdate
+          key={op.opId}
+          op={op}
+          refCode={requests.find((r) => r.id === op.data.helpRequestId)?.refCode}
+        />
       ))}
 
       <p className="-mb-2 flex items-center gap-2 text-sm text-chart-2">
