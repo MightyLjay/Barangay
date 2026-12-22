@@ -45,17 +45,19 @@ const ENDED_SHOWN_MS = 24 * 3_600_000;
 
 /**
  * What Home shows, newest first: the active requests, and refused or lost ones for a day or until
- * a newer request got through. Without them a request refused after the person left its screen
- * would just disappear, as if help were coming.
+ * a request made after that news got through. Without them a request refused after the person left
+ * its screen would just disappear, as if help were coming.
  */
 export function requestsForHome(all: LocalHelpRequest[], now = Date.now()): LocalHelpRequest[] {
   return all
-    .filter(
-      (request) =>
-        isActive(request) ||
-        (now - (request.refusedAt ?? request.lostAt ?? 0) < ENDED_SHOWN_MS &&
-          !all.some((r) => r.delivery === 'sent' && r.createdAt > request.createdAt)),
-    )
+    .filter((request) => {
+      if (isActive(request)) return true;
+      const heardAt = request.refusedAt ?? request.lostAt ?? 0;
+      return (
+        now - heardAt < ENDED_SHOWN_MS &&
+        !all.some((r) => r.delivery === 'sent' && r.createdAt > heardAt)
+      );
+    })
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 

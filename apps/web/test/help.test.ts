@@ -156,11 +156,14 @@ describe('a refused request', () => {
     expect(await onHome(Date.now() + 25 * HOUR)).toEqual([]);
   });
 
-  it('leaves the home screen once a newer request got through', async () => {
+  it('leaves the home screen once a request made after the refusal got through', async () => {
     stubServer(refuse('invalid'));
     const refused = await createHelpRequest(FORM);
     await flushOutbox();
-    await db.helpRequests.update(refused, { createdAt: Date.now() - HOUR });
+    await db.helpRequests.update(refused, {
+      createdAt: Date.now() - HOUR,
+      refusedAt: Date.now() - HOUR,
+    });
     stubServer(noSignal);
     const second = await createHelpRequest(FORM);
     await flushOutbox();
@@ -169,6 +172,27 @@ describe('a refused request', () => {
     await retrySoon(0);
     await flushOutbox();
     expect(await onHome()).toEqual([second]);
+  });
+});
+
+describe('two requests made with no signal, the first one refused', () => {
+  it('keeps the refused one on the home screen: they cannot have seen it yet', async () => {
+    stubServer(noSignal);
+    const refused = await createHelpRequest(FORM);
+    await db.helpRequests.update(refused, { createdAt: Date.now() - 60_000 });
+    const second = await createHelpRequest({ ...FORM, type: 'medical' });
+    await flushOutbox();
+    stubServer((_path, body) => {
+      const answer = accept((body as { ops: SentOp[] }).ops);
+      const { opId } = answer.results[0]!;
+      answer.results[0] = { opId, status: 'rejected', reason: 'invalid' };
+      return { body: answer };
+    });
+    await retrySoon(0);
+    await flushOutbox();
+    expect(await get(refused)).toMatchObject({ delivery: 'rejected' });
+    expect(await get(second)).toMatchObject({ delivery: 'sent' });
+    expect(await onHome()).toEqual([second, refused]);
   });
 });
 
