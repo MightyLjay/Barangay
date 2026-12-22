@@ -100,7 +100,6 @@ export function HelpStatus() {
 
   async function cancel(requestId: string) {
     setConfirming(false);
-    setNotSaved(false);
     try {
       await cancelHelpRequest(requestId);
     } catch (error) {
@@ -270,7 +269,7 @@ export function HelpStatus() {
 
           {canCancel && (
             <section className="flex flex-col gap-3">
-              {notSaved && !confirming && (
+              {notSaved && (
                 <div role="alert">
                   <FieldError>{t('common.notSaved')}</FieldError>
                 </div>
@@ -298,7 +297,10 @@ export function HelpStatus() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => setConfirming(true)}
+                  onClick={() => {
+                    setConfirming(true);
+                    setNotSaved(false);
+                  }}
                   className={`${BUTTON_OUTLINE} self-start border-rule`}
                 >
                   <XCircle aria-hidden="true" className="size-5" />

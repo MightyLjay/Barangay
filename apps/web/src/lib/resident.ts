@@ -281,9 +281,9 @@ async function forgetOnPhone(before: string[], erasedId: string | undefined): Pr
     if (kept.length === 0) {
       await db.device.clear();
     } else if ((await db.device.get('me'))?.id === erasedId) {
-      await renewDevice(); // the server takes nothing more from the old identity
-      const lostAt = Date.now(); // what it got before that belongs to the old one
-      await db.helpRequests.filter((request) => request.delivery === 'sent').modify({ lostAt });
+      // The server takes nothing more from the old identity. What it got just before belongs to
+      // that one, which the next status update finds out (pullUpdates).
+      await renewDevice();
     }
   });
 }

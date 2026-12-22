@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/lib/db';
-import { cancelHelpRequest, createHelpRequest, type HelpForm } from '../src/lib/help';
+import { cancelHelpRequest, createHelpRequest, pullUpdates, type HelpForm } from '../src/lib/help';
 import { flushOutbox, retrySoon } from '../src/lib/outbox';
 import {
   eraseMyData,
@@ -338,7 +338,23 @@ describe('asking for help while "Remove my information" is under way', () => {
       },
     });
     await expectOnly(id, older);
+    await pullUpdates();
     expect((await get(id)).lostAt).toBeGreaterThan(0);
+  });
+
+  it('unless they had cancelled it by then: that is how it ended', async () => {
+    const { server, older } = await registered();
+    let id = '';
+    await removeWhile(server, {
+      beforeErased: async () => {
+        id = await createHelpRequest(FORM);
+        await cancelHelpRequest(id);
+        await vi.waitFor(async () => expect(await get(id)).toMatchObject({ status: 'cancelled' }));
+      },
+    });
+    await expectOnly(id, older);
+    await pullUpdates();
+    expect((await get(id)).lostAt).toBeUndefined();
   });
 
   it('the same when only the answer to it was lost: it is not called refused', async () => {

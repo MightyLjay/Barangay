@@ -301,6 +301,13 @@ describe('when the server no longer knows this phone', () => {
       expect((await get(newer)).lostAt).toBeUndefined();
     });
 
+    it('and so does cancelling it, at once', async () => {
+      const { older } = await rebuilt();
+      await cancelHelpRequest(older);
+      await flushOutbox();
+      await vi.waitFor(async () => expect((await get(older)).lostAt).toBeGreaterThan(0));
+    });
+
     it('so does an app that stayed open, within the hour', async () => {
       const { older, newer } = await rebuilt();
       vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61 * 60_000);

@@ -79,11 +79,13 @@ describe('"Remove my information"', () => {
   }
 
   it('sends a waiting request for help first, whatever its wait', async () => {
-    await waitingRequest();
+    const helpRequestId = await waitingRequest();
+    await db.photos.put({ helpRequestId, state: 'sent' } as never);
     const calls = stubServer(taken);
     await eraseMyData();
     expect(calls.map((call) => call.path)).toEqual(['/sync/push', '/residents/me']);
     expect(await db.helpRequests.count()).toBe(0);
+    expect(await db.photos.count()).toBe(0);
     expect(await db.device.count()).toBe(0);
   });
 
