@@ -299,6 +299,38 @@ describe('a request that left the responder’s list', () => {
 });
 
 describe('the form for a phoned-in request', () => {
+  it('leaves someone alone who went on while a request from a text was saving', async () => {
+    const fromText = { id: 'text-1', phone: '+639175550123', body: 'baha na po dito' };
+    const calls = stubServer(() => ({ body: {} }));
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    const reply = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      if (!url.endsWith('/sync/push')) return reply(url, init);
+      await answered;
+      return new Response(JSON.stringify(accept(opsOf({ body: JSON.parse(init.body as string) }))));
+    });
+    const { router } = openScreens(
+      { ...screens, '/staff/requests/:id': createElement('p', null, 'another request') },
+      { pathname: '/staff/new', state: { fromText } },
+    );
+    await until(() => expect(field('Barangay').querySelectorAll('option').length).toBe(3));
+    field(/^Rescue/).click();
+    fill(field('Barangay'), '1');
+    await until(() => expect(field('Barangay').value).toBe('1'));
+    button('Save request').click();
+    await until(async () => expect(await db.outbox.count()).toBe(1));
+
+    await router.navigate('/staff/requests/other');
+    await until(() => expect(pageText()).toContain('another request'));
+    answer();
+    await until(async () => expect(await db.outbox.count()).toBe(0));
+    // The text it came from is still marked as dealt with.
+    await until(() => expect(calls.map((call) => call.path)).toContain('/sms/text-1/handled'));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(router.state.location.pathname).toBe('/staff/requests/other');
+  });
+
   it('goes to the first thing that is missing', async () => {
     openScreens(screens, '/staff/new');
     await until(() => expect(field('Barangay').querySelectorAll('option').length).toBe(3));
