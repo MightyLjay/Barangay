@@ -120,6 +120,27 @@ test.describe('resident', () => {
     await expect(page.getByText('You already asked for Rescue')).toBeHidden();
   });
 
+  test('a double tap on Send makes one request', async ({ page }) => {
+    let requests = 0;
+    page.on('request', (request) => {
+      if (!request.url().endsWith('/sync/push')) return;
+      const { ops } = request.postDataJSON() as { ops: { type: string }[] };
+      requests += ops.filter((op) => op.type === 'help_request.create').length;
+    });
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    // Both taps before the screen can redraw, as on a slow phone.
+    await page.getByRole('button', { name: 'Send request for help' }).evaluate((send) => {
+      (send as HTMLButtonElement).click();
+      (send as HTMLButtonElement).click();
+    });
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('link', { name: 'Back' }).click();
+    await expect(page.getByRole('link', { name: /^Your request: Rescue/ })).toHaveCount(1);
+    expect(requests).toBe(1);
+  });
+
   test('says so at once when the phone has no room to save the request', async ({ page }) => {
     await page.goto('/help');
     await chooseNeed(page, 'Rescue');

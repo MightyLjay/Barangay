@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -66,6 +66,8 @@ export function RequestHelp() {
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [notSaved, setNotSaved] = useState(false);
+  // `busy` shows on screen only after a redraw; on a slow phone a second tap can come before it.
+  const sending = useRef(false);
 
   if (!loaded) return null;
   if (noStorage) {
@@ -106,6 +108,7 @@ export function RequestHelp() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (sending.current) return;
     const next: Errors = {};
     if (!type) next.type = t('help.typeRequired');
     if (brgy === '') next.barangayId = t('help.barangayRequired');
@@ -121,6 +124,7 @@ export function RequestHelp() {
       return;
     }
 
+    sending.current = true;
     setBusy(true);
     setNotSaved(false);
     const found = location.kind === 'found' ? location.position : null;
@@ -144,11 +148,12 @@ export function RequestHelp() {
         photoLost = true;
         return createHelpRequest(form);
       });
+      // The button stays off: this screen is about to go.
       navigate(`/help/${id}`, { replace: true, state: { photoLost } });
     } catch (error) {
       console.error('Request for help not saved', error);
       setNotSaved(true);
-    } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
