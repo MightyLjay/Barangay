@@ -72,6 +72,43 @@ describe('a request’s page', () => {
     expect(field('Add a note').value).toBe('');
   });
 
+  it('says that a reason is missing, and forgets it when closing is cancelled', async () => {
+    const help = await opened();
+    button('Close without help').click();
+    await until(() => button('Close request'));
+    button('Close request').click();
+    await until(() => expect(pageText()).toContain('Write why it is closed.'));
+    expect(await statuses()).toEqual([]);
+
+    fill(field(/Why is it closed/), 'False alarm');
+    button('Cancel').click();
+    await until(() => button('Close without help'));
+    button('Close without help').click();
+    await until(() => expect(field(/Why is it closed/).value).toBe(''));
+    expect(pageText()).not.toContain('Write why it is closed.');
+
+    fill(field(/Why is it closed/), 'Found by the family');
+    await until(() => expect(field(/Why is it closed/).value).toBe('Found by the family'));
+    button('Close request').click();
+    await until(async () => expect(await statuses()).toEqual(['cancelled']));
+    expect((await db.outbox.toArray())[0]!.data).toMatchObject({
+      helpRequestId: help.id,
+      note: 'Found by the family',
+    });
+  });
+
+  it('saves a note once on a double click', async () => {
+    await opened();
+    fill(field('Add a note'), 'Ladder needed');
+    await until(() => expect(button('Save note').disabled).toBe(false));
+    const save = button('Save note');
+    save.click();
+    save.click();
+    await until(() => expect(pageText()).toContain('Note saved.'));
+    await wait(100);
+    expect(await db.outbox.count()).toBe(1);
+  });
+
   it('explains a refused update in words, until it is read', async () => {
     const help = request({ status: 'acknowledged' });
     await db.staffRequests.put(help);
