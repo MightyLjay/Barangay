@@ -7,11 +7,11 @@ import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
-import { formatDateTime } from '../../lib/format';
-import { useStaffSession } from '../hooks';
+import { useMyCenters, useStaffSession } from '../hooks';
 import { LoadProblem, PageTitle, primaryButton, useServerData } from '../ui';
 import { Figures, PerHour, AckTimes } from './charts';
 import { ByBarangay, ByNeed, Centers } from './tables';
+import { reportDateTime } from './time';
 
 /**
  * The situation report: one page an LGU can print or forward after (or during) an incident.
@@ -29,7 +29,9 @@ export default function StaffReport() {
   const incidents = useServerData(fetchIncidents, []);
   const summary = useServerData(() => fetchSummary(incidentId || undefined), [incidentId]);
   const facilities = useServerData(fetchFacilities, []);
+  const centers = useMyCenters(facilities.data);
   const data = summary.data;
+  const past = (incidents.data ?? []).filter((i) => i.status === 'closed');
   function loadAll() {
     for (const part of [incidents, summary, facilities]) void part.reload();
   }
@@ -57,7 +59,7 @@ export default function StaffReport() {
         />
       </div>
 
-      {(incidents.data ?? []).length > 1 && (
+      {past.length > 0 && (
         <label className="flex flex-col gap-1 sm:w-80 print:hidden">
           <span className="text-sm font-semibold">{t('dashboard.showIncident')}</span>
           <select
@@ -66,13 +68,11 @@ export default function StaffReport() {
             className={inputClass}
           >
             <option value="">{t('dashboard.currentIncident')}</option>
-            {(incidents.data ?? [])
-              .filter((i) => i.status === 'closed')
-              .map((incident) => (
-                <option key={incident.id} value={incident.id}>
-                  {incident.name} ({formatDateTime(incident.startedAt, lang)})
-                </option>
-              ))}
+            {past.map((incident) => (
+              <option key={incident.id} value={incident.id}>
+                {incident.name} ({reportDateTime(incident.startedAt, lang)})
+              </option>
+            ))}
           </select>
         </label>
       )}
@@ -104,14 +104,14 @@ export default function StaffReport() {
             </h3>
             <p className="text-base text-chart-2 tabular-nums">
               {t('report.period', {
-                from: formatDateTime(data.from, lang),
+                from: reportDateTime(data.from, lang),
                 to: data.incident?.closedAt
-                  ? formatDateTime(data.incident.closedAt, lang)
+                  ? reportDateTime(data.incident.closedAt, lang)
                   : t('report.now'),
               })}{' '}
               ·{' '}
               {t('report.asOf', {
-                time: formatDateTime(data.generatedAt, lang),
+                time: reportDateTime(data.generatedAt, lang),
                 name: session?.user.name ?? '',
               })}
             </p>
@@ -131,7 +131,7 @@ export default function StaffReport() {
             {data.report && <ByNeed needs={data.report.needs} />}
           </div>
 
-          <Centers centers={(facilities.data ?? []).filter((f) => !f.archived)} />
+          <Centers centers={centers} />
 
           <p className="border-t border-rule pt-3 text-sm text-chart-2">{t('report.footer')}</p>
         </article>

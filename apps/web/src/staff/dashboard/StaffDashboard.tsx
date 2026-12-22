@@ -12,7 +12,7 @@ import { useNow, useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime, formatElapsed, formatRelativeTime } from '../../lib/format';
 import { refreshStaffList } from '../../lib/staff';
-import { useStaffRequests, useStaffSession } from '../hooks';
+import { useMyCenters, useStaffRequests } from '../hooks';
 import { LoadProblem, usePolling, useServerData } from '../ui';
 import type { MapPin } from './DashboardMap';
 import { SectionHead, KpiRow, Attention } from './figures';
@@ -33,7 +33,6 @@ export default function StaffDashboard() {
   const lang = i18n.language;
   const navigate = useNavigate();
   const online = useConnectivity();
-  const { session } = useStaffSession();
   const { barangays } = useReference();
   const requests = useStaffRequests();
   useNow(POLL_MS);
@@ -54,14 +53,7 @@ export default function StaffDashboard() {
     if (online) void refreshStaffList().catch(() => {});
   }, [online]);
 
-  // Responders see the centers of their own barangays; admins see every center.
-  const centers = useMemo(() => {
-    const scope = session?.user.role === 'admin' ? null : (session?.user.barangayIds ?? []);
-    return (facilities.data ?? []).filter(
-      (f) =>
-        !f.archived && (scope === null || (f.barangayId !== null && scope.includes(f.barangayId))),
-    );
-  }, [facilities.data, session]);
+  const centers = useMyCenters(facilities.data);
   const openRequests = useMemo(
     () => requests.filter((r) => r.duplicateOf === null && OPEN.includes(r.status)),
     [requests],

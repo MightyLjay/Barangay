@@ -515,7 +515,8 @@
     "colNeed": "Kailangan",
     "centersTitle": "Mga center at relief point",
     "suppliesOk": "Supply: walang paubos o ubos",
-    "footer": "Ginawa ng Project Barangay mula sa live na database. Isang beses lang binibilang ang mga request na pinagsama bilang duplicate. Binibilang ang mga tao ayon sa huli nilang check-in."
+    "footer": "Ginawa ng Project Barangay mula sa live na database. Isang beses lang binibilang ang mga request na pinagsama bilang duplicate. Binibilang ang mga tao ayon sa huli nilang check-in.",
+    "suppliesNone": "Supply: walang nakatala"
   },
   "thread": {
     "title": "Mga text message",

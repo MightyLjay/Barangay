@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { OPEN_HELP_STATUSES, type DashboardReport, type DashboardSummary } from '@barangay/shared';
 import { LABEL } from '../../components/bulletin';
 import { formatCount } from '../../lib/format';
+import { reportHour } from './time';
 
 export function Head({ id, title, note }: { id: string; title: string; note?: string }) {
   return (
@@ -90,11 +91,6 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
   const line = items
     .map((b, i) => `${i === 0 ? 'M' : 'L'}${left + i * colW + colW / 2},${y(b.open)}`)
     .join(' ');
-  const timeLabel = (iso: string) =>
-    new Intl.DateTimeFormat(lang === 'tl' ? 'fil-PH' : 'en-PH', {
-      hour: 'numeric',
-      ...(hours >= 12 ? { day: 'numeric', month: 'short' } : {}),
-    }).format(new Date(iso));
 
   return (
     <section aria-labelledby="per-hour" className="flex flex-col gap-3">
@@ -171,7 +167,7 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
               textAnchor="middle"
               className="fill-chart-2 text-[11px] tabular-nums"
             >
-              {timeLabel(b.from)}
+              {reportHour(b.from, lang, hours >= 12)}
             </text>
           ) : null,
         )}

@@ -1,8 +1,13 @@
 import { createElement } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DashboardSummary, Incident } from '@barangay/shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  SUPPLY_ITEMS,
+  type DashboardSummary,
+  type Facility,
+  type Incident,
+} from '@barangay/shared';
 import StaffReport from '../src/staff/report/StaffReport';
-import { openScreens, pageText, signedIn, until } from './screen';
+import { RESPONDER_USER, field, openScreens, pageText, signedIn, until } from './screen';
 import { noSignal, stubServer } from './server';
 
 const storm: Incident = {
@@ -47,21 +52,42 @@ const summary: DashboardSummary = {
   generatedAt: '2026-12-22T01:00:00.000Z',
 };
 
+afterEach(() => void vi.unstubAllEnvs());
 beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   await signedIn();
 });
 
-function openReport(data: DashboardSummary = summary) {
+function openReport(data: DashboardSummary = summary, facilities: Facility[] = []) {
   stubServer((path) => {
     if (path.startsWith('/dashboard/summary')) return { body: data };
     if (path === '/incidents') return { body: [storm] };
-    if (path === '/facilities') return { body: [] };
+    if (path === '/facilities') return { body: facilities };
     return noSignal();
   });
   openScreens({ '/': createElement(StaffReport) }, '/');
   return until(() => expect(pageText()).toContain('Typhoon Ofel'));
 }
+const center = (id: number, changes: Partial<Facility>): Facility => ({
+  id,
+  kind: 'evacuation_center',
+  name: `Center ${id}`,
+  barangayId: 1,
+  landmark: null,
+  lat: null,
+  lng: null,
+  capacity: null,
+  headcount: null,
+  status: 'open',
+  scheduleText: null,
+  availableItemsText: null,
+  supplies: [],
+  contactPhone: null,
+  version: 1,
+  updatedAt: storm.startedAt,
+  archived: false,
+  ...changes,
+});
 const section = (name: string) =>
   document.getElementById(name)!.closest('section')!.textContent!.replace(/\s+/g, ' ');
 
@@ -75,5 +101,41 @@ describe('the situation report', () => {
     expect(section('ack-times')).toContain('Not yet seen1');
     expect(section('per-hour')).toContain('9 requests in this period; at most 7 in one period.');
     expect(section('per-hour')).toContain('Requests per hour');
+  });
+
+  it('can be opened for the only emergency after it is closed', async () => {
+    await openReport();
+    await until(() => expect(field(/^Show/).textContent).toContain('Typhoon Ofel'));
+  });
+
+  it("lists only a responder's own centers, like the total above them", async () => {
+    await signedIn(RESPONDER_USER);
+    await openReport(summary, [center(1, {}), center(2, { barangayId: 2 })]);
+    await until(() => expect(section('report-centers')).toContain('Center 1'));
+    expect(section('report-centers')).not.toContain('Center 2');
+  });
+
+  it('shows the people in a center without a known capacity', async () => {
+    await openReport(summary, [center(1, { headcount: 60 })]);
+    await until(() => expect(section('report-centers')).toContain('60 people'));
+  });
+
+  it('does not say supplies are fine when nobody recorded any', async () => {
+    await openReport(summary, [
+      center(1, {}),
+      center(2, { supplies: [{ item: SUPPLY_ITEMS[0], level: 'plenty' }] }),
+    ]);
+    await until(() => expect(section('report-centers')).toContain('Center 2'));
+    expect(section('report-centers')).toMatch(
+      /Center 1.*Supplies: nothing recorded.*Center 2.*Supplies: none low or out/,
+    );
+  });
+
+  it('prints Philippine time, whatever the clock of the computer is set to', async () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    expect(new Date(storm.startedAt).getHours()).toBe(20);
+    await openReport();
+    expect(pageText()).toContain('Nov 1, 2026, 8:00 AM to Nov 1, 2026, 11:00 AM');
+    expect(section('per-hour')).toContain('8 AM');
   });
 });
