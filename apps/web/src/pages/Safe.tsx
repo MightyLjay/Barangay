@@ -21,6 +21,7 @@ import {
   useFieldStyles,
 } from '../components/Field';
 import { ResidentPage } from '../components/ResidentPage';
+import { StorageProblem } from '../components/StorageProblem';
 import { useProfile } from '../hooks/useProfile';
 import { useNow, useReference } from '../hooks/useReference';
 import { useConnectivity } from '../hooks/useConnectivity';
@@ -53,7 +54,7 @@ function useLatestGroup(): LocalCheckIn[] | undefined {
 export function Safe() {
   const { t, i18n } = useTranslation();
   const styles = useFieldStyles();
-  const { loaded, profile } = useProfile();
+  const { loaded, profile, noStorage } = useProfile();
   const { meta, facilities, barangays } = useReference();
   const online = useConnectivity();
   const latest = useLatestGroup();
@@ -79,6 +80,13 @@ export function Safe() {
   );
 
   if (!loaded) return null;
+  if (noStorage) {
+    return (
+      <ResidentPage title={t('home.imSafe')}>
+        <StorageProblem />
+      </ResidentPage>
+    );
+  }
   if (!profile) return <Navigate to="/setup?next=/safe" replace />;
 
   const people: (SafePerson & { key: string; label: string })[] = [
@@ -111,6 +119,9 @@ export function Safe() {
       });
       setJustSent(true);
       window.scrollTo({ top: 0 });
+    } catch (error) {
+      console.error('Check-in not saved', error);
+      setError(t('common.notSaved'));
     } finally {
       setBusy(false);
     }

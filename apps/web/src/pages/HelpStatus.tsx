@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -19,6 +19,7 @@ import { LABEL } from '../components/bulletin';
 import { BUTTON_INK, BUTTON_OUTLINE, LINK_SEA } from '../components/Field';
 import { RequestTrack, type TrackState, type TrackStep } from '../components/RequestTrack';
 import { ResidentPage } from '../components/ResidentPage';
+import { StorageProblem } from '../components/StorageProblem';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { useHelpRequest } from '../hooks/useHelpRequests';
 import { useNow, useReference } from '../hooks/useReference';
@@ -43,7 +44,8 @@ const SMS_FALLBACK_AFTER_MS = 60_000;
 export function HelpStatus() {
   const { t, i18n } = useTranslation();
   const { id } = useParams();
-  const { loaded, request } = useHelpRequest(id);
+  const { loaded, request, noStorage } = useHelpRequest(id);
+  const photoLost = (useLocation().state as { photoLost?: boolean } | null)?.photoLost;
   const { meta, barangays } = useReference();
   const online = useConnectivity();
   const now = useNow(15_000);
@@ -65,7 +67,7 @@ export function HelpStatus() {
   if (!request) {
     return (
       <ResidentPage title={t('help.statusTitle')}>
-        <p className="text-base">{t('help.notFound')}</p>
+        {noStorage ? <StorageProblem /> : <p className="text-base">{t('help.notFound')}</p>}
       </ResidentPage>
     );
   }
@@ -190,6 +192,12 @@ export function HelpStatus() {
               {showSms && <p className="text-sm text-chart-2">{t('help.bySmsHint')}</p>}
               {showSmsPreview && <SmsPreview body={smsBody} />}
             </section>
+          )}
+
+          {photoLost && (
+            <Alert tone="warning" icon={CircleAlert}>
+              {t('help.photoState.rejected')}
+            </Alert>
           )}
 
           {request.cancelRefused && (

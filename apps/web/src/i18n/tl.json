@@ -50,6 +50,8 @@
   "common": {
     "back": "Bumalik",
     "refresh": "I-refresh",
+    "noStorage": "Puno o naka-block ang storage ng teleponong ito, kaya walang mase-save o maipapadala ang app. Magbakante ng espasyo at buksan ulit ang app. Sa emergency, tumawag sa 911.",
+    "notSaved": "Hindi na-save o naipadala: puno o naka-block ang storage ng teleponong ito. Magbakante ng espasyo at subukan ulit.",
     "call": "Tumawag"
   },
   "notFound": {
@@ -285,6 +287,7 @@
     "privacy": "Ibabahagi lang sa mga responder ng {{org}} para matulungan ka.",
     "privacyLink": "Abiso sa privacy",
     "send": "Ipadala ang paghingi ng tulong",
+    "notSaved": "Hindi na-save o naipadala ang request mo: puno o naka-block ang storage ng teleponong ito. Tumawag na sa 911 o sa inyong barangay.",
     "statusTitle": "Ang request mo para sa tulong",
     "notFound": "Wala sa teleponong ito ang request na ito.",
     "ref": "Ref. #{{ref}}",

@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { FileText, Trash2 } from 'lucide-react';
 import { BUTTON_INK, BUTTON_OUTLINE, FieldError, LINK_SEA } from '../components/Field';
 import { ResidentPage } from '../components/ResidentPage';
+import { StorageProblem } from '../components/StorageProblem';
 import { ProfileForm } from '../components/ProfileForm';
 import { DeliveryStatus } from '../components/DeliveryStatus';
 import { useProfile } from '../hooks/useProfile';
@@ -17,7 +18,7 @@ import { eraseMyData, saveProfile } from '../lib/resident';
 /** View and change the profile and household; remove everything (Data Privacy Act). */
 export function MyInfo() {
   const { t } = useTranslation();
-  const { loaded, profile } = useProfile();
+  const { loaded, profile, noStorage } = useProfile();
   const { barangays } = useReference();
   const online = useConnectivity();
   const [saved, setSaved] = useState(false);
@@ -35,6 +36,13 @@ export function MyInfo() {
   );
 
   if (!loaded) return null;
+  if (noStorage) {
+    return (
+      <ResidentPage title={t('nav.myInfo')}>
+        <StorageProblem />
+      </ResidentPage>
+    );
+  }
   // After removal the profile disappears; go home and say so (not to the registration screen).
   if (!profile) {
     return removed ? (

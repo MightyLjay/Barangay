@@ -50,6 +50,8 @@
   "common": {
     "back": "Back",
     "refresh": "Refresh",
+    "noStorage": "This phone's storage is full or blocked, so the app cannot save or send anything. Free up some space and open the app again. In an emergency, call 911.",
+    "notSaved": "Not saved or sent: this phone's storage is full or blocked. Free up some space and try again.",
     "call": "Call"
   },
   "notFound": {
@@ -285,6 +287,7 @@
     "privacy": "Shared only with responders of {{org}} to help you.",
     "privacyLink": "Privacy notice",
     "send": "Send request for help",
+    "notSaved": "Your request was not saved or sent: this phone's storage is full or blocked. Call 911 or your barangay now.",
     "statusTitle": "Your request for help",
     "notFound": "This request is not on this phone.",
     "ref": "Ref. #{{ref}}",

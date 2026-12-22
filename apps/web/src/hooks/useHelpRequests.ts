@@ -17,11 +17,22 @@ export function useHomeHelpRequests() {
   return useLiveQuery(async () => requestsForHome(await db.helpRequests.toArray())) ?? [];
 }
 
-/** One request, or null once loaded if it isn't on this phone. */
+/**
+ * One request, or null once loaded if it isn't on this phone. `noStorage`: the phone's storage
+ * can't be read at all.
+ */
 export function useHelpRequest(id: string | undefined) {
-  const result = useLiveQuery(
-    async () => ({ request: id ? ((await db.helpRequests.get(id)) ?? null) : null }),
-    [id],
-  );
-  return { loaded: result !== undefined, request: result?.request ?? null };
+  const result = useLiveQuery(async () => {
+    try {
+      const request = id ? ((await db.helpRequests.get(id)) ?? null) : null;
+      return { request, noStorage: false };
+    } catch {
+      return { request: null, noStorage: true };
+    }
+  }, [id]);
+  return {
+    loaded: result !== undefined,
+    request: result?.request ?? null,
+    noStorage: result?.noStorage ?? false,
+  };
 }

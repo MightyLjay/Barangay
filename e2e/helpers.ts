@@ -1,3 +1,5 @@
+// The functions passed to evaluate() run in the page, so they need the browser's types.
+/// <reference lib="dom" />
 import { expect, type Page } from '@playwright/test';
 import { ADMIN, RESPONDER } from './accounts';
 
@@ -34,6 +36,32 @@ export async function refuseOps(page: Page, reason: string) {
     const results = ops.map(({ opId }) => ({ opId, status: 'rejected', reason }));
     await route.fulfill({ json: { results, serverTime: new Date().toISOString() } });
   });
+}
+
+/** From now on the phone has no room left in these parts of its storage (until a reload). */
+export async function fillStorage(page: Page, stores: string[]) {
+  await page.evaluate((full) => {
+    const { put, add } = IDBObjectStore.prototype;
+    const unlessFull = (write: typeof put) =>
+      function (this: IDBObjectStore, ...args: Parameters<typeof put>) {
+        if (full.includes(this.name)) throw new DOMException('Full', 'QuotaExceededError');
+        return write.apply(this, args);
+      };
+    IDBObjectStore.prototype.put = unlessFull(put);
+    IDBObjectStore.prototype.add = unlessFull(add);
+  }, stores);
+}
+
+/** Adds a (tiny) photo to the open request form. */
+export async function addPhoto(page: Page) {
+  const png =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'flood.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  });
+  await expect(page.getByText(/^Photo added/)).toBeVisible();
 }
 
 /** Signs in on the staff screens and waits for the request list. */

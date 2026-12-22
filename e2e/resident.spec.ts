@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { chooseNeed, refuseOps, registerResident, signInStaff, uniqueTag } from './helpers';
+import {
+  addPhoto,
+  chooseNeed,
+  fillStorage,
+  refuseOps,
+  registerResident,
+  signInStaff,
+  uniqueTag,
+} from './helpers';
 
 test.describe('resident', () => {
   test('home, centers and hotlines show the LGU data from the server', async ({ page }) => {
@@ -110,6 +118,56 @@ test.describe('resident', () => {
     await page.goto('/help');
     await chooseNeed(page, 'Rescue');
     await expect(page.getByText('You already asked for Rescue')).toBeHidden();
+  });
+
+  test('says so at once when the phone has no room to save the request', async ({ page }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await fillStorage(page, ['helpRequests']);
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    const problem = page.getByRole('alert');
+    await expect(problem).toContainText('Your request was not saved or sent');
+    await expect(problem.getByRole('link', { name: /911/ })).toHaveAttribute('href', 'tel:911');
+    await expect(page.getByRole('button', { name: 'Send request for help' })).toBeEnabled();
+  });
+
+  test('sends the request without its photo when only the photo does not fit', async ({ page }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await addPhoto(page);
+    await fillStorage(page, ['photos']);
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('The photo could not be sent.')).toBeVisible();
+  });
+
+  test('explains itself instead of an empty screen when storage is blocked', async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException('Internal error opening backing store', 'UnknownError');
+      };
+    });
+    for (const path of ['/help', '/safe', '/me', '/setup', '/help/1']) {
+      await page.goto(path);
+      const problem = page.getByRole('main').getByRole('alert');
+      await expect(problem).toContainText('cannot save or send anything');
+      await expect(problem.getByRole('link', { name: /911/ })).toBeVisible();
+    }
+  });
+
+  test('says so when a profile or a check-in cannot be saved', async ({ page }) => {
+    await registerResident(page, uniqueTag('Full Phone'));
+    for (const [path, button] of [
+      ['/safe', 'Send: we are safe'],
+      ['/me', 'Save'],
+    ] as const) {
+      await page.goto(path);
+      await fillStorage(page, ['profile', 'checkIns']);
+      await page.getByRole('button', { name: button, exact: true }).click();
+      await expect(page.getByRole('alert')).toContainText('Not saved or sent');
+    }
   });
 
   test('removes everything they gave, on the phone and on the server', async ({ page }) => {
