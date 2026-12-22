@@ -148,6 +148,24 @@
       "en_route": "On the way",
       "resolved": "Resolved",
       "cancelled": "Closed"
+    },
+    "refusedLog": {
+      "title": "Not sent. Nobody else can see this request.",
+      "editing": "This request was not sent. Correct it and save it again.",
+      "edit": "Edit and send again",
+      "discard": "Discard",
+      "discardConfirm": "Delete it from this phone? There is no other copy.",
+      "discardYes": "Yes, delete it"
+    },
+    "refused": {
+      "unknown_barangay": "That barangay is no longer on the list.",
+      "out_of_scope": "Your account does not cover that barangay.",
+      "not_found": "The request is no longer there, or it is outside your barangays.",
+      "reason_required": "Closing without help needs a reason.",
+      "conflict": "Someone else changed the request at the same moment. Check it and try again.",
+      "invalid": "Something in it was not filled in correctly.",
+      "too_large": "The notes are too long to send. Shorten them.",
+      "other": "The server did not accept it ({{reason}})."
     }
   },
   "dashboard": {

@@ -115,6 +115,11 @@ async function discardStaffOps() {
   await db.outbox.filter((op) => isStaffOp(op.type)).delete();
 }
 
+/** Drops one refused update or request, when the person says so. */
+export async function discardStaffOp(opId: string) {
+  await db.outbox.delete(opId);
+}
+
 /** Unsent responder updates (they need a signed-in responder to go out). */
 export async function pendingStaffOps() {
   return db.outbox
@@ -256,13 +261,37 @@ export async function sendStaffEvent(
   void flushOutbox();
 }
 
-/** A request taken by radio, phone or in person. Queued like everything else. */
-export async function logRequest(input: Omit<HelpRequestInput, 'id' | 'at'>): Promise<string> {
+/**
+ * A request taken by radio, phone or in person. Queued like everything else. `again` is the
+ * refused one this corrects: it goes when the new one is safely saved, and its time is kept.
+ */
+export async function logRequest(
+  input: Omit<HelpRequestInput, 'id' | 'at'>,
+  again?: { opId: string; data: HelpRequestInput },
+): Promise<string> {
   const id = crypto.randomUUID();
-  const data: HelpRequestInput = { ...input, id, at: new Date().toISOString() };
-  await db.transaction('rw', [db.outbox], () => enqueue('help_request.log', data));
+  const data: HelpRequestInput = {
+    ...input,
+    id,
+    at: again?.data.at ?? new Date().toISOString(),
+  };
+  await db.transaction('rw', [db.outbox], async () => {
+    await enqueue('help_request.log', data);
+    if (again) await db.outbox.delete(again.opId);
+  });
   void flushOutbox();
   return id;
+}
+
+/** Sends what is waiting, then says whether the server refused this logged request. */
+export async function logWasRefused(requestId: string): Promise<boolean> {
+  await flushOutbox();
+  const refused = await db.outbox
+    .where('state')
+    .equals('rejected')
+    .filter((op) => (op.data as HelpRequestInput).id === requestId)
+    .count();
+  return refused > 0;
 }
 
 /** Online only: merging needs the server's current view of both requests. */
