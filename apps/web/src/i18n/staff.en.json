@@ -257,7 +257,8 @@
     "archiveHint": "Hidden from residents. Past check-ins and requests still point to it.",
     "conflictMerged": "Someone else changed this center at the same time. Your changes are kept and theirs are filled in for the other fields — check and save again.",
     "suppliesHint": "How much is left of each, as residents will see it. Leave an item at Not stocked if this place does not give it out.",
-    "notStocked": "Not stocked"
+    "notStocked": "Not stocked",
+    "noAnswer": "The server did not answer. The number may already have changed: check it before you press again."
   },
   "manage": {
     "title": "Settings",
@@ -469,7 +470,8 @@
     "withdrawConfirm": "Take this alert off residents’ screens? Text messages not sent yet will be cancelled. Those already sent cannot be recalled: if the alert was wrong, send a correction.",
     "withdrawYes": "Withdraw alert",
     "keep": "Keep it",
-    "withdrawDone": "Alert withdrawn."
+    "withdrawDone": "Alert withdrawn.",
+    "noAnswer": "The server did not answer. The alert may already be out: look under Sent alerts. You can press Send again, it goes out only once."
   },
   "report": {
     "open": "Situation report",
@@ -532,6 +534,7 @@
       "sent": "Sent",
       "failed": "Not sent",
       "received": "Received"
-    }
+    },
+    "noAnswer": "The server did not answer. The text may already be on its way: check the messages above before you send it again."
   }
 }

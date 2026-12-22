@@ -10,11 +10,12 @@ import {
   type BroadcastPreview,
   type SmsTextPreview,
 } from '@barangay/shared';
-import type { BroadcastInputSchema, UiLanguage } from '@barangay/shared';
+import type { BroadcastInputSchema, SendBroadcastSchema, UiLanguage } from '@barangay/shared';
 import type { z } from 'zod';
 import type { AppContext } from '../context';
 import type { Db, Tx } from '../db/client';
 import {
+  auditLogs,
   barangays,
   broadcasts,
   incidents,
@@ -128,6 +129,29 @@ export async function previewBroadcast(ctx: AppContext, orgId: number, input: In
   return (await compute(ctx, ctx.db, orgId, input)).preview;
 }
 
+const SEND_AGAIN_MS = 24 * 3_600_000;
+
+/**
+ * The alert an earlier try with this `sendId` sent, if any. The activity log written with every
+ * alert remembers the id; the lock makes a second try wait until the first is saved.
+ */
+async function sentBefore(tx: Tx, orgId: number, sendId: string): Promise<number | null> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${sendId}, 0))`);
+  const [entry] = await tx
+    .select({ broadcastId: auditLogs.entityId })
+    .from(auditLogs)
+    .where(
+      and(
+        eq(auditLogs.orgId, orgId),
+        gte(auditLogs.createdAt, new Date(Date.now() - SEND_AGAIN_MS)),
+        eq(auditLogs.action, 'broadcast.send'),
+        sql`${auditLogs.after} ->> 'sendId' = ${sendId}`,
+      ),
+    )
+    .limit(1);
+  return entry ? Number(entry.broadcastId) : null;
+}
+
 /**
  * Sends an alert: saved (and shown in the app from the next `/bootstrap`), and — if asked — one
  * queued SMS per number through the bulk provider. The recipient list is worked out again here,
@@ -136,10 +160,12 @@ export async function previewBroadcast(ctx: AppContext, orgId: number, input: In
 export async function sendBroadcast(
   ctx: AppContext,
   staff: { id: string; orgId: number },
-  input: Input,
+  input: z.output<typeof SendBroadcastSchema>,
   audit: (tx: Tx, entry: { broadcastId: number; preview: BroadcastPreview }) => Promise<void>,
 ): Promise<number> {
   return ctx.db.transaction(async (tx) => {
+    const earlier = input.sendId ? await sentBefore(tx, staff.orgId, input.sendId) : null;
+    if (earlier !== null) return earlier;
     const { preview, list } = await compute(ctx, tx, staff.orgId, input);
     const [incident] = await tx
       .select({ id: incidents.id })

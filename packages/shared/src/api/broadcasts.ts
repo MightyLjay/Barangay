@@ -32,6 +32,13 @@ export const BroadcastInputSchema = z.object({
 });
 export type BroadcastInput = z.input<typeof BroadcastInputSchema>;
 
+/**
+ * `POST /broadcasts`. The browser makes `sendId` when the preview is shown, so pressing Send again
+ * after a lost answer returns the alert that already went out instead of texting everyone twice.
+ */
+export const SendBroadcastSchema = BroadcastInputSchema.extend({ sendId: z.uuid().optional() });
+export type SendBroadcastInput = z.input<typeof SendBroadcastSchema>;
+
 /** One language's SMS exactly as it will be sent, and what it costs. */
 export const SmsTextPreviewSchema = z.object({
   text: z.string(),

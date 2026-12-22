@@ -217,6 +217,29 @@ describe('broadcasts', () => {
     expect(rows.every((row) => row.status === 'failed')).toBe(true);
   });
 
+  it('goes out once when the answer was lost and the admin presses Send again', async () => {
+    const body = {
+      bodyEn: 'Relief at the covered court, 2 PM.',
+      targetBarangayIds: [],
+      sendSms: true,
+      sendId: crypto.randomUUID(),
+    };
+    // Two tries at the same moment, then a later one.
+    const [first, second] = await Promise.all([send(body), send(body)]);
+    const third = await send(body);
+    expect(first.body.id).toEqual(expect.any(Number));
+    expect([second.body.id, third.body.id]).toEqual([first.body.id, first.body.id]);
+    const texts = await t.db
+      .select({ phone: smsMessages.phone })
+      .from(smsMessages)
+      .where(eq(smsMessages.body, `Demo Municipality: ${body.bodyEn}`));
+    expect(texts).toHaveLength(first.body.recipientCount);
+
+    // The same words checked and sent anew are a new alert.
+    const repeat = await send({ ...body, sendId: crypto.randomUUID() });
+    expect(repeat.body.id).not.toBe(first.body.id);
+  });
+
   it('can go to the app only, without texts', async () => {
     const res = await send({
       bodyEn: 'Relief at 2 PM, bring ID',

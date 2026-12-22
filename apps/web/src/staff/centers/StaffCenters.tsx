@@ -15,7 +15,7 @@ import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
 import { changeHeadcount, fetchFacilities, updateFacility } from '../../lib/admin';
-import { ApiError } from '../../lib/api';
+import { ApiError, NetworkError } from '../../lib/api';
 import { formatCount, formatRelativeTime } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import { PageTitle, card, linkButton, primaryButton, useErrorMessage, useServerData } from '../ui';
@@ -117,7 +117,7 @@ export default function StaffCenters() {
               barangayName={barangayName(facility.barangayId)}
               editable={canEdit(facility) && online}
               onChange={replace}
-              onConflict={() => void list.reload()}
+              onStale={() => void list.reload()}
             />
           </li>
         ))}
@@ -131,13 +131,14 @@ function CenterCard({
   barangayName,
   editable,
   onChange,
-  onConflict,
+  onStale,
 }: {
   facility: Facility;
   barangayName: string;
   editable: boolean;
   onChange: (facility: Facility) => void;
-  onConflict: () => void;
+  /** The card may show an old copy: fetch the centers again. */
+  onStale: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -150,18 +151,22 @@ function CenterCard({
   const amount = Number.parseInt(people, 10);
   const validAmount = Number.isInteger(amount) && amount > 0 && amount <= 10_000;
 
-  async function run(action: () => Promise<Facility>) {
+  async function run(action: () => Promise<Facility>, noAnswer?: string) {
     setBusy(true);
     setError(null);
     try {
       onChange(await action());
     } catch (err) {
-      setError(errorMessage(err));
-      if (err instanceof ApiError && err.code === 'version_conflict') onConflict();
+      const lost = err instanceof NetworkError;
+      setError((lost && noAnswer) || errorMessage(err));
+      if (lost || (err instanceof ApiError && err.code === 'version_conflict')) onStale();
     } finally {
       setBusy(false);
     }
   }
+  /** Adding again would count people twice if only the answer was lost, so say so. */
+  const count = (delta: number) =>
+    void run(() => changeHeadcount(facility.id, delta), t('centersAdmin.noAnswer'));
 
   return (
     <article className={`${card} flex h-full flex-col gap-3`}>
@@ -221,7 +226,7 @@ function CenterCard({
               <button
                 type="button"
                 disabled={busy || !validAmount}
-                onClick={() => void run(() => changeHeadcount(facility.id, amount))}
+                onClick={() => count(amount)}
                 className="flex min-h-12 items-center gap-2 rounded-md bg-chart px-4 text-base font-bold text-white hover:bg-chart-2 disabled:opacity-60"
               >
                 <Plus aria-hidden="true" className="size-5" />
@@ -230,7 +235,7 @@ function CenterCard({
               <button
                 type="button"
                 disabled={busy || !validAmount}
-                onClick={() => void run(() => changeHeadcount(facility.id, -amount))}
+                onClick={() => count(-amount)}
                 className="flex min-h-12 items-center gap-2 rounded-md border-2 border-chart bg-white px-4 text-base font-bold text-chart hover:bg-paper disabled:opacity-60"
               >
                 <Minus aria-hidden="true" className="size-5" />

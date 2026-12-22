@@ -4,7 +4,7 @@ import { MessageSquareText, Send } from 'lucide-react';
 import { STAFF_TEXT_MAX, type HelpRequestTextsResponse, type SmsMessage } from '@barangay/shared';
 import { inputClass } from '../components/formStyles';
 import { FieldError } from '../components/Field';
-import { ApiError } from '../lib/api';
+import { ApiError, NetworkError } from '../lib/api';
 import { intlLocale } from '../lib/format';
 import { fetchTexts, sendText } from '../lib/staff';
 import { useErrorMessage } from './ui';
@@ -49,11 +49,17 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
       setData(await sendText(requestId, text));
       setBody('');
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.code === 'too_many_texts'
-          ? t('thread.tooMany')
-          : errorMessage(err),
-      );
+      if (err instanceof NetworkError) {
+        // Only the answer may be lost: show the conversation again before anyone sends it twice.
+        setError(t('thread.noAnswer'));
+        load();
+      } else {
+        setError(
+          err instanceof ApiError && err.code === 'too_many_texts'
+            ? t('thread.tooMany')
+            : errorMessage(err),
+        );
+      }
     } finally {
       setBusy(false);
     }
