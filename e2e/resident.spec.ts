@@ -39,6 +39,27 @@ test.describe('resident', () => {
     await expect(page.getByRole('heading', { name: 'Ano ang kailangan mo?' })).toBeVisible();
   });
 
+  test('keeps the barangay chosen by hand while the phone looks for its location', async ({
+    page,
+  }) => {
+    // The phone answers only when the test says so; the spot is nearest to another barangay.
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (found) => {
+        addEventListener('position-found', () =>
+          found({
+            coords: { latitude: 14.5995, longitude: 120.9842, accuracy: 20 },
+          } as GeolocationPosition),
+        );
+      };
+    });
+    await page.goto('/help');
+    await page.getByRole('button', { name: 'Add my location (GPS)' }).click();
+    await page.getByLabel('Barangay').selectOption({ label: 'Santa Cruz' });
+    await page.evaluate(() => dispatchEvent(new Event('position-found')));
+    await expect(page.getByText('Location added')).toBeVisible();
+    await expect(page.getByLabel('Barangay').locator('option:checked')).toHaveText('Santa Cruz');
+  });
+
   test('cancels a request they no longer need, and responders see it closed', async ({
     page,
     browser,

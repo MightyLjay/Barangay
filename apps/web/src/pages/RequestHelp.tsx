@@ -67,17 +67,16 @@ export function RequestHelp() {
     try {
       const position = await getPosition();
       setLocation({ kind: 'found', position });
-      // No barangay chosen yet: suggest the nearest one. The person can still change it.
-      if (brgy === '') {
-        const nearest = activeBarangays
-          .filter((b) => b.centerLat !== null && b.centerLng !== null)
-          .map((b) => ({
-            id: b.id,
-            km: distanceKm(position, { lat: b.centerLat!, lng: b.centerLng! }),
-          }))
-          .sort((a, b) => a.km - b.km)[0];
-        if (nearest) setBarangayId(nearest.id);
-      }
+      // No barangay chosen yet: suggest the nearest one. The person can still change it. Asked
+      // again here, not when the button was pressed: they may have chosen one while it searched.
+      const nearest = activeBarangays
+        .filter((b) => b.centerLat !== null && b.centerLng !== null)
+        .map((b) => ({
+          id: b.id,
+          km: distanceKm(position, { lat: b.centerLat!, lng: b.centerLng! }),
+        }))
+        .sort((a, b) => a.km - b.km)[0];
+      if (nearest) setBarangayId((chosen) => (chosen ?? profile?.barangayId) || nearest.id);
     } catch {
       setLocation({ kind: 'failed' });
     }
