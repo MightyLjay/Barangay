@@ -210,7 +210,10 @@ export async function sendBroadcast(
   });
 }
 
-/** Alerts residents' phones get with `/bootstrap`: recent, not withdrawn, newest first. */
+/**
+ * Alerts residents' phones get with `/bootstrap`: recent, not withdrawn, newest first. The newest
+ * few for each barangay and for everyone, so a busy barangay can't push out the others' alerts.
+ */
 export async function recentAlerts(db: Db, orgId: number): Promise<Alert[]> {
   const rows = await db
     .select()
@@ -222,9 +225,16 @@ export async function recentAlerts(db: Db, orgId: number): Promise<Alert[]> {
         gte(broadcasts.createdAt, new Date(Date.now() - ALERT_VISIBLE_HOURS * 3_600_000)),
       ),
     )
-    .orderBy(desc(broadcasts.createdAt))
-    .limit(ALERTS_IN_BOOTSTRAP);
-  return rows.map(toAlert);
+    .orderBy(desc(broadcasts.createdAt));
+  const kept = new Map<number | 'everyone', number>();
+  return rows
+    .filter(({ targetBarangayIds: ids }) => {
+      const places = ids.length > 0 ? ids : (['everyone'] as const);
+      const keep = places.some((place) => (kept.get(place) ?? 0) < ALERTS_IN_BOOTSTRAP);
+      if (keep) for (const place of places) kept.set(place, (kept.get(place) ?? 0) + 1);
+      return keep;
+    })
+    .map(toAlert);
 }
 
 function toAlert(row: typeof broadcasts.$inferSelect): Alert {

@@ -269,3 +269,22 @@ describe('broadcasts', () => {
     expect(all.body.recipients).toBe(5);
   });
 });
+
+describe('alerts on residents’ phones', () => {
+  it('busy barangays do not push out the alerts of a quiet one, or those for everyone', async () => {
+    const alert = (bodyEn: string, targetBarangayIds: number[]) =>
+      send({ bodyEn, targetBarangayIds, sendSms: false });
+    await alert('Everyone: boil your water', []);
+    await alert('Poblacion: the bridge is closed', [brgy.Poblacion!]);
+    for (let i = 1; i <= 6; i++) await alert(`San Isidro ${i}`, [brgy['San Isidro']!]);
+
+    const { alerts } = (await t.call('GET', '/bootstrap')).body as { alerts: { bodyEn: string }[] };
+    const texts = alerts.map((a) => a.bodyEn);
+    expect(texts).toContain('Everyone: boil your water');
+    expect(texts).toContain('Poblacion: the bridge is closed');
+    // Still the newest 5 for one barangay, newest first.
+    expect(texts.filter((text) => text.startsWith('San Isidro'))).toEqual(
+      [6, 5, 4, 3, 2].map((i) => `San Isidro ${i}`),
+    );
+  });
+});

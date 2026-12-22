@@ -95,6 +95,19 @@ describe.each([
   });
 });
 
+it('a hotline number without digits is not saved', async () => {
+  const calls = stubServer((path) => (path === '/hotlines' ? { body: [] } : noSignal()));
+  openScreens({ '/': createElement(ManageHotlines) }, '/');
+  await until(() => button('Add hotline'));
+  button('Add hotline').click();
+  await until(() => field('Number'));
+  fill(field('Name'), 'MDRRMO');
+  fill(field('Number'), '---');
+  button('Save').click();
+  await until(() => expect(document.activeElement).toBe(field('Number')));
+  expect(calls.filter((call) => call.body)).toEqual([]);
+});
+
 describe('two admins editing at once', () => {
   /** Answers a save with what the server would have after it. */
   const saves = (path: string, list: object[]) =>

@@ -5,6 +5,7 @@ import type { StaffHelpRequest } from '@barangay/shared';
 import { usePhotoUrl } from '../components/Photo';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { fetchPhoto } from '../lib/staff';
+import { secondaryButton } from './ui';
 
 /** What the last fetch brought, for which request. */
 type Loaded = { id: string; bytes: ArrayBuffer | null };
@@ -20,6 +21,7 @@ export function StaffPhoto({ request }: { request: StaffHelpRequest }) {
   const current = loaded?.id === request.id ? loaded : null;
   const url = usePhotoUrl(current?.bytes);
   const have = Boolean(current?.bytes);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     if (!request.hasPhoto || !online || have) return;
@@ -31,7 +33,9 @@ export function StaffPhoto({ request }: { request: StaffHelpRequest }) {
         if (!controller.signal.aborted) setLoaded({ id: request.id, bytes: null });
       });
     return () => controller.abort();
-  }, [request.id, request.hasPhoto, online, have]);
+    // `tries`: "Try again" was pressed.
+    // eslint-disable-next-line react/exhaustive-effect-dependencies
+  }, [request.id, request.hasPhoto, online, have, tries]);
 
   if (!request.hasPhoto) return null;
 
@@ -52,10 +56,22 @@ export function StaffPhoto({ request }: { request: StaffHelpRequest }) {
         ? [CircleAlert, t('staff.photoFailed'), false]
         : [LoaderCircle, t('staff.photoLoading'), true];
     body = (
-      <p className="flex items-center gap-2 rounded-md border border-rule bg-white px-4 py-6 text-base text-chart-2">
+      <div className="flex items-center gap-2 rounded-md border border-rule bg-white px-4 py-6 text-base text-chart-2">
         <Icon aria-hidden="true" className={`size-5 ${spin ? 'motion-safe:animate-spin' : ''}`} />
         {text}
-      </p>
+        {online && current && (
+          <button
+            type="button"
+            onClick={() => {
+              setLoaded(null);
+              setTries((n) => n + 1);
+            }}
+            className={`${secondaryButton} ml-auto min-h-11 px-3`}
+          >
+            {t('pwa.tryAgain')}
+          </button>
+        )}
+      </div>
     );
   }
 

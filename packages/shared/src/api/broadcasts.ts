@@ -11,7 +11,7 @@ import { z } from 'zod';
 export const BROADCAST_MAX_LENGTH = 450;
 /** How long an alert stays on residents' home screens. */
 export const ALERT_VISIBLE_HOURS = 72;
-/** Most alerts sent to phones in `/bootstrap`. */
+/** Most alerts sent to phones in `/bootstrap`: this many per barangay, and for everyone. */
 export const ALERTS_IN_BOOTSTRAP = 5;
 
 const body = z.string().trim().min(1).max(BROADCAST_MAX_LENGTH);

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { inputClass } from '../../components/formStyles';
 import { sendStaffEvent } from '../../lib/staff';
-import { primaryButton, secondaryButton } from '../ui';
+import { Field, primaryButton, secondaryButton } from '../ui';
 
 /** Closing a request without resolving it (a reason is required), and notes. Both work offline. */
 export function CloseAndNotes({ requestId, open }: { requestId: string; open: boolean }) {
@@ -12,13 +12,34 @@ export function CloseAndNotes({ requestId, open }: { requestId: string; open: bo
   const [reasonError, setReasonError] = useState(false);
   const [note, setNote] = useState('');
   const [noteSaved, setNoteSaved] = useState(false);
+  const reasonBox = useRef<HTMLTextAreaElement>(null);
+  /** A double click must not save the same thing twice. */
+  const saving = useRef(false);
 
-  async function closeRequest() {
-    if (!reason.trim()) return setReasonError(true);
-    await sendStaffEvent(requestId, { toStatus: 'cancelled' }, reason.trim());
+  async function once(save: () => Promise<void>) {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await save();
+    } finally {
+      saving.current = false;
+    }
+  }
+
+  function stopClosing() {
     setClosing(false);
     setReason('');
     setReasonError(false);
+  }
+
+  async function closeRequest() {
+    if (!reason.trim()) {
+      setReasonError(true);
+      reasonBox.current?.focus();
+      return;
+    }
+    await sendStaffEvent(requestId, { toStatus: 'cancelled' }, reason.trim());
+    stopClosing();
   }
 
   async function saveNote() {
@@ -33,29 +54,35 @@ export function CloseAndNotes({ requestId, open }: { requestId: string; open: bo
       {open ? (
         closing ? (
           <div className="flex flex-col gap-2 rounded-md border border-rule bg-white p-3">
-            <label className="flex flex-col gap-1 text-base font-semibold">
-              {t('staff.closeReason')}
-              <span className="text-sm font-normal text-chart-2">{t('staff.closeReasonHint')}</span>
+            <Field
+              label={t('staff.closeReason')}
+              hint={t('staff.closeReasonHint')}
+              error={reasonError ? t('staff.closeReasonMissing') : undefined}
+            >
               <textarea
+                ref={reasonBox}
                 value={reason}
-                onChange={(e) => setReason(e.target.value)}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  setReasonError(false);
+                }}
                 maxLength={500}
                 rows={2}
                 aria-invalid={reasonError}
                 className={`${inputClass} py-2`}
               />
-            </label>
+            </Field>
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => void closeRequest()}
+                onClick={() => void once(closeRequest)}
                 className={`${primaryButton} flex-1`}
               >
                 {t('staff.closeConfirm')}
               </button>
               <button
                 type="button"
-                onClick={() => setClosing(false)}
+                onClick={stopClosing}
                 className={`${secondaryButton} flex-1 border-rule`}
               >
                 {t('staff.cancel')}
@@ -92,7 +119,7 @@ export function CloseAndNotes({ requestId, open }: { requestId: string; open: bo
       <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={() => void saveNote()}
+          onClick={() => void once(saveNote)}
           disabled={!note.trim()}
           className={secondaryButton}
         >

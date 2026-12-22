@@ -182,7 +182,8 @@ export function effectiveFacilityStatus(
 export const HotlineNumberSchema = z
   .string()
   .trim()
-  .regex(/^[0-9+()\-\s]{3,24}$/, 'Use digits, spaces, +, - and brackets only');
+  .regex(/^[0-9+()\-\s]{3,24}$/, 'Use digits, spaces, +, - and brackets only')
+  .regex(/(\d\D*){3}/, 'Use at least 3 digits');
 
 export const HotlineSchema = z.object({
   id: z.number().int(),

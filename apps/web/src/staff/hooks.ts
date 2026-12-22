@@ -1,6 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo } from 'react';
-import type { Facility, HelpRequestInput, StaffEventInput } from '@barangay/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Barangay, Facility, HelpRequestInput, StaffEventInput } from '@barangay/shared';
+import { useConnectivity } from '../hooks/useConnectivity';
+import { useReference } from '../hooks/useReference';
 import { db, type OutboxOp } from '../lib/db';
 
 export function useStaffSession() {
@@ -18,6 +21,30 @@ export function useMyCenters(facilities: Facility[] | undefined): Facility[] {
         !f.archived && (scope === null || (f.barangayId !== null && scope.includes(f.barangayId))),
     );
   }, [facilities, session]);
+}
+
+/**
+ * Names for the barangays in `ids`. The list saved on the phone leaves archived ones out, but their
+ * requests can still be open: the server is asked for those names.
+ */
+export function useBarangayName(ids: (number | null)[]): (id: number | null) => string {
+  const { t } = useTranslation();
+  const { loaded, barangays } = useReference();
+  const online = useConnectivity();
+  const [all, setAll] = useState<Barangay[]>([]);
+  const names = new Map([...all, ...barangays].map((b) => [b.id, b.name]));
+  const missing = loaded && ids.some((id) => id !== null && !names.has(id));
+  useEffect(() => {
+    if (!missing || !online) return;
+    // Loaded only when it is needed: the list opens without the admin's code.
+    void import('../lib/admin')
+      .then(({ fetchBarangays }) => fetchBarangays())
+      .then(setAll, () => {});
+  }, [missing, online]);
+  return (id) => {
+    if (id === null) return t('staff.noBarangay');
+    return names.get(id) ?? (loaded ? t('staff.barangayGone') : '…');
+  };
 }
 
 export function useStaffRequests() {

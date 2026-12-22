@@ -69,7 +69,8 @@ export default function DashboardMap(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const markers = useRef<L.LayerGroup | null>(null);
-  const fitted = useRef(false);
+  /** What the view was last fitted to. The requests come last, and may be slower than the centers. */
+  const fitted = useRef<'nothing' | 'centers' | 'requests'>('nothing');
   // The newest props for the map's event handlers, updated after each render.
   const latest = useRef(props);
   useLayoutEffect(() => {
@@ -89,7 +90,7 @@ export default function DashboardMap(props: Props) {
     return () => {
       instance.remove();
       map.current = null;
-      fitted.current = false;
+      fitted.current = 'nothing';
     };
   }, []);
 
@@ -143,13 +144,11 @@ export default function DashboardMap(props: Props) {
       points.push([pin.lat, pin.lng]);
     }
 
-    if (!fitted.current) {
-      if (points.length > 0) {
-        instance.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: 16 });
-      } else {
-        instance.setView(latest.current.fallbackCenter, 14);
-      }
-      fitted.current = true;
+    if (points.length === 0) {
+      if (fitted.current === 'nothing') instance.setView(latest.current.fallbackCenter, 14);
+    } else if (fitted.current === 'nothing' || (fitted.current === 'centers' && pins.length > 0)) {
+      instance.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: 16 });
+      fitted.current = pins.length > 0 ? 'requests' : 'centers';
     }
     // `key` is the pins' content: redraw when a pin changes, not on every new array.
     // eslint-disable-next-line react/exhaustive-effect-dependencies
@@ -162,6 +161,10 @@ export default function DashboardMap(props: Props) {
       ref={container}
       role="region"
       aria-label={props.label}
+      // Someone is looking around: the view is theirs from now on.
+      onPointerDown={() => {
+        fitted.current = 'requests';
+      }}
       className="isolate h-[26rem] w-full overflow-hidden rounded-md border border-rule"
     />
   );

@@ -3,8 +3,9 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { CopyPlus } from 'lucide-react';
 import { FieldError } from '../../components/Field';
+import { ApiError } from '../../lib/api';
 import { markNotDuplicate, mergeInto } from '../../lib/staff';
-import { primaryButton, secondaryButton } from '../ui';
+import { primaryButton, secondaryButton, useErrorMessage } from '../ui';
 
 /**
  * "This may be the same emergency as #1002": a person decides, never the app. Merging needs the
@@ -20,6 +21,7 @@ export function PossibleDuplicate({
   canMerge: boolean;
 }) {
   const { t } = useTranslation();
+  const errorMessage = useErrorMessage();
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -28,8 +30,15 @@ export function PossibleDuplicate({
     setActionError(null);
     try {
       await action();
-    } catch {
-      setActionError(t('staff.actionFailed'));
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : undefined;
+      setActionError(
+        code === 'target_closed'
+          ? t('staff.mergeClosed', { ref: other.ref })
+          : code === 'target_is_duplicate'
+            ? t('staff.mergeMoved', { ref: other.ref })
+            : errorMessage(err),
+      );
     } finally {
       setBusy(false);
     }

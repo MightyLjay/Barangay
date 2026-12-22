@@ -12,7 +12,7 @@ import { useNow, useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime, formatElapsed, formatRelativeTime } from '../../lib/format';
 import { refreshStaffList } from '../../lib/staff';
-import { useMyCenters, useStaffRequests } from '../hooks';
+import { useBarangayName, useMyCenters, useStaffRequests } from '../hooks';
 import { LoadProblem, usePolling, useServerData } from '../ui';
 import type { MapPin } from './DashboardMap';
 import { SectionHead, KpiRow, Attention } from './figures';
@@ -53,6 +53,7 @@ export default function StaffDashboard() {
     if (online) void refreshStaffList().catch(() => {});
   }, [online]);
 
+  const data = summary.data;
   const centers = useMyCenters(facilities.data);
   const openRequests = useMemo(
     () => requests.filter((r) => r.duplicateOf === null && OPEN.includes(r.status)),
@@ -67,8 +68,10 @@ export default function StaffDashboard() {
   );
   const noGps = openRequests.length - pins.length;
 
-  const barangayName = (id: number | null) =>
-    barangays.find((b) => b.id === id)?.name ?? t('staff.noBarangay');
+  const barangayName = useBarangayName([
+    ...openRequests.map((r) => r.barangayId),
+    ...(data?.barangays ?? []).map((row) => row.barangayId),
+  ]);
   const withCenter = barangays.filter((b) => b.centerLat != null && b.centerLng != null);
   const fallbackCenter: [number, number] = withCenter.length
     ? [
@@ -77,7 +80,6 @@ export default function StaffDashboard() {
       ]
     : [12.8797, 121.774]; // the Philippines
 
-  const data = summary.data;
   const otherIncidents = (incidents.data ?? []).filter((i) => i.status === 'closed');
 
   return (

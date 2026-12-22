@@ -231,6 +231,14 @@ describe('barangays, hotlines and organization', () => {
     expect(res.status).toBe(409);
   });
 
+  it.each(['---', '( ) +', '9 1'])('refuses "%s", a hotline nobody can call', async (number) => {
+    const res = await app.call('POST', '/hotlines', {
+      token: adminToken,
+      body: { label: 'X', number },
+    });
+    expect(res.status).toBe(400);
+  });
+
   it('adds a hotline that residents receive', async () => {
     const res = await app.call('POST', '/hotlines', {
       token: adminToken,

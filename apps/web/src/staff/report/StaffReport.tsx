@@ -7,7 +7,7 @@ import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
-import { useMyCenters, useStaffSession } from '../hooks';
+import { useBarangayName, useMyCenters, useStaffSession } from '../hooks';
 import { LoadProblem, PageTitle, primaryButton, useServerData } from '../ui';
 import { Figures, PerHour, AckTimes } from './charts';
 import { ByBarangay, ByNeed, Centers } from './tables';
@@ -23,7 +23,7 @@ export default function StaffReport() {
   const lang = i18n.language;
   const online = useConnectivity();
   const { session } = useStaffSession();
-  const { meta, barangays } = useReference();
+  const { meta } = useReference();
 
   const [incidentId, setIncidentId] = useState<number | ''>('');
   const incidents = useServerData(fetchIncidents, []);
@@ -36,8 +36,7 @@ export default function StaffReport() {
     for (const part of [incidents, summary, facilities]) void part.reload();
   }
 
-  const barangayName = (id: number | null) =>
-    barangays.find((b) => b.id === id)?.name ?? t('staff.noBarangay');
+  const barangayName = useBarangayName((data?.barangays ?? []).map((row) => row.barangayId));
 
   return (
     <div className="flex flex-col gap-8 print:gap-5">
