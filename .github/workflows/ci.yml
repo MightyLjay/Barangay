@@ -1,4 +1,4 @@
-# Every push and pull request: the same checks you can run locally (README → Checks).
+# Every push and pull request: the same checks you can run locally (README → Tests).
 name: CI
 
 on:

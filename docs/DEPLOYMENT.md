@@ -119,7 +119,7 @@ npm run db:setup -w @barangay/api -- --slug san-isidro --name "Municipality of S
 Remove-Item Env:DATABASE_URL
 ```
 
-- `--slug`: short name, lowercase letters, digits and dashes. It never changes; the API's
+- `--slug`: short name, lowercase letters, digits and dashes (not `demo`: that is the public demo). It never changes; the API's
   `DEFAULT_ORG_SLUG` must be the same.
 - `--type ngo` for an NGO (default `lgu`).
 - It prints a generated password **once**. Store it in a password manager. The admin can add
@@ -153,6 +153,7 @@ Settings (environment variables). `apps/api/.env.example` describes each one.
 | `SMS_WEBHOOK_SIGNING_KEY` (or `SMS_WEBHOOK_TOKEN`)             | Required with a real SMS provider                                                             |
 | `SMS_GATEWAY_LOGIN`, `SMS_GATEWAY_PASSWORD`, `SMS_GATEWAY_URL` | From the gateway app                                                                          |
 | `SEMAPHORE_API_KEY`, `SEMAPHORE_SENDER_NAME`                   | From Semaphore (the sender name must be registered with them)                                 |
+| `SMS_REPLY_LIMIT_PER_HOUR`                                     | Most automatic replies to one number in an hour (default 10), so a loop can't use up the load |
 | `SMS_COST_PER_SEGMENT`                                         | Your price per text segment, for the cost shown before an alert is sent                       |
 
 Do **not** set the `SEED_*` variables in production; they are for demo data only.
@@ -205,7 +206,7 @@ removes these checks entirely. Mind `TRUST_PROXY` if that adds a proxy.
 ## 5. Check the deployment
 
 - [ ] `https://<api>/api/v1/health` answers `{"ok":true,…}`.
-- [ ] The web app opens; after a few seconds it says "Ready to use even without internet".
+- [ ] The web app opens; after a few seconds it says "Saved on this phone. The app now works without internet.".
 - [ ] Phone in airplane mode → reload: the app still opens; I'm Safe and Request Help are saved
       and sent when the signal returns.
 - [ ] Admin signs in at `/staff`, fills in Settings (organization, SMS number, Data Protection

@@ -293,7 +293,7 @@ This file covers the **visual design only**. The product and system design (role
 schema, API, SMS commands, offline sync) is `docs/DESIGN.md` at the repository root, a different document.
 Product context for interface work is `apps/web/PRODUCT.md`.
 
-**Where this system applies today.** Two surfaces are drawn in this world, each with its own files:
+**Where this system applies.** Every screen, in four groups, each with its own files:
 
 - **The portfolio page** (public demo only, at `/` with `VITE_SHOWCASE=true`): `src/showcase/Showcase.tsx`,
   `TrackChart.tsx`, `StageInset.tsx`, styled by `src/showcase/showcase.css` and `src/showcase/fonts.css`
@@ -316,9 +316,8 @@ Product context for interface work is `apps/web/PRODUCT.md`.
 - **The staff and admin screens** (part 4, 2026-12-10): the same frame and tokens (`StaffFrame` in
   `Layout.tsx`, primitives in `src/staff/ui.tsx`), laid out as working screens; see "Staff Screens" below.
 
-Until part 4, the staff/admin screens (`StaffFrame`) kept the older formal navy look (`ink` #0f2747, `surface`, `line`, `muted`, `info`, `safe` in `index.css`; `docs/DESIGN.md`
-§9) until part 4. Shared components ask `BulletinContext` which frame they are in, so no screen mixes the two
-looks. Until a screen's content has moved, do not describe it as following this file.
+The older navy look is gone from every screen. Both frames set `BulletinContext`; shared components still
+ask it, because the notice shown while a page loads can appear outside a frame.
 
 ## Overview
 
@@ -785,8 +784,6 @@ page keeps its once-only track plotting.
   headings, labels, stamps and big figures.
 - **Do** use the `.bulletin` focus ring on resident screens (3px `ink` outline, 2px offset, 2px white halo),
   and a white outline where the focused thing sits on the sea.
-- **Do** ask `BulletinContext` in shared components, so a resident screen gets the bulletin look and a
-  staff screen keeps the navy one.
 
 ### Don't:
 
@@ -795,7 +792,6 @@ page keeps its once-only track plotting.
 - **Don't** use amber as a section background, a notice wash or a general accent; it marks the one chosen or
   full item (and, in the app, the DEMO flag).
 - **Don't** animate anything on load on a resident screen; the plotting motion belongs to the portfolio.
-- **Don't** mix the bulletin look and the staff navy look on one screen.
 - **Don't** add section numbers: they read as the same numbering as "Signal No. 1–3".
 - **Don't** put a small uppercase label above a headline as an eyebrow; the Label style is for column heads,
   data labels and stamps.

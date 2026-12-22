@@ -59,7 +59,7 @@ its sender can see that it did; residents find an open evacuation center with sp
 - Every UI string lives in `src/i18n/en.json` (source of truth) and `tl.json`; staff screens use
   `staff.en.json` / `staff.tl.json`, loaded only with the staff code.
 - Content Security Policy forbids inline styles and inline scripts (`vite.config.ts` writes `dist/_headers`).
-- Small payloads for 2G: resident JavaScript is about 195 KB gzipped; staff code and the map load separately
+- Small payloads for 2G: resident JavaScript is about 210 KB gzipped; staff code and the map load separately
   and are not precached.
 - Never reload the page automatically (a resident may be filling in a help request).
 - A help request's status only moves forward. Domain strings (roles, statuses, types) come from
@@ -75,13 +75,12 @@ its sender can see that it did; residents find an open evacuation center with sp
 - **The house logo stays:** a house mark with a red base line (`public/` icons and the masthead). Never a
   red cross.
 - Not binding for the redesign (decided on 2026-12-08): navy as the main color and
-  the formal government-portal tone. `docs/DESIGN.md` §9 still describes that look until a new
-  visual system replaces it.
+  the formal government-portal tone. `apps/web/DESIGN.md` is the system that replaced it.
 
 ## Evidence on Hand
 
 - Live demo: https://barangay.pages.dev (API on Render, database on Neon, Singapore).
-- Code: https://github.com/MightyLjay/Barangay (public), CI green.
+- Code: https://github.com/MightyLjay/Barangay (public).
 - Tests: 118 API tests (Vitest); 10 end-to-end tests (Playwright), the resident and offline ones run again
   at phone size (14 runs).
 - Load test (development laptop, weakest setup): 5,000 phones reconnecting within 60 s, no errors, p95

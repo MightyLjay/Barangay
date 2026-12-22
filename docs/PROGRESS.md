@@ -67,13 +67,15 @@ The steps and the full checklist are in [DEPLOYMENT.md](DEPLOYMENT.md).
 ## Not built
 
 - Push notifications to responders (the list asks every 30 seconds while it is open), sharing a responder's location.
-- Reopening a closed request, undoing a merge.
+- Reopening a closed request, undoing a merge. Following a merged request moves the main one's note, not its
+  status: whether it should also become "on the way" is an open question (AUDIT.md).
 - CSV exports, charts per incident, staff changing their own password.
 - Alert templates, scheduled alerts, alerts and replies in Bisaya.
 - Offline map packs, full relief inventory (counts), phone number verification: [Phase 2](DESIGN.md#3-roadmap).
 
 ## Worth knowing
 
-- `npm audit`: 4 moderate findings, all in tools used only while building. Production dependencies: 0.
+- `npm audit`: 8 moderate findings, all in tools used only while developing and building. Production
+  dependencies: 0.
 - The residents' JavaScript is about 210 KB gzipped. Dexie and Zod are a good part of it; `zod/mini` is the next
   thing to try if it has to shrink.

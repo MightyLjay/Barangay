@@ -74,7 +74,7 @@ future paying customers.
 
 - **Incidents** — everything operational belongs to an incident (e.g. "Typhoon X, Nov 2026").
 - **Staff-entered requests** (radio, phone call, walk-in) with `source = staff`.
-- **Short reference codes** (#4821) per incident for humans; UUIDs for machines.
+- **Short reference codes** (#4821) for humans, never used twice; UUIDs for machines.
 - **Assignment** — responder claims a request so two teams don't go to the same house.
 - **Unparsed SMS inbox** — every text that isn't understood still reaches a human.
 - **Offline hotlines page.**
@@ -112,7 +112,7 @@ chosen on the phone, made small there and sent after the request itself.
 ### Phase 2 — "Multiple barangays, real operations"
 
 Push notifications · more photo uses (several per request, photos from responders) · offline map pack (PMTiles) · relief inventory · Bisaya UI ·
-phone verification (OTP) · duplicate-merge tool · vulnerable-persons registry · DSWD-style CSV exports ·
+phone verification (OTP) · vulnerable-persons registry · DSWD-style CSV exports ·
 retention/anonymization jobs · live family-status links · PostGIS.
 
 ### Phase 3 — "Product"
@@ -128,7 +128,8 @@ PAGASA/NDRRMC feed integration.
 Principles:
 
 - **Client-generated UUIDs** for anything a phone creates → retries are idempotent.
-- **Every operational row has `org_id` and `incident_id`.**
+- **Every operational row has `org_id`.** Check-ins, help requests and alerts also have `incident_id`, which is
+  empty when no emergency was declared yet.
 - **Minimal PII.** Residents never need email/password; phone is optional.
 
 ```
@@ -136,25 +137,27 @@ organizations       id, slug, name, type(lgu|ngo), sms_number?, privacy_contact?
 barangays           id, org_id→, name, psgc_code, center_lat, center_lng
 users  (staff)      id, org_id→, name, email, password_hash, role(admin|responder), is_active
 user_barangays      user_id→, barangay_id→                    -- responder coverage
+staff_sessions      id, user_id→, token_hash, expires_at      -- signed-in staff; the token itself is not stored
 incidents           id, org_id→, name, type, status(active|closed), wind_signal?(1–5, PAGASA, relayed
                     by the LGU), started_at, closed_at
 
 residents           id(uuid), org_id→, barangay_id→, display_name, phone?, language,
-                    device_token_hash, consent_version, consent_at, verified_at?, sms_opt_out
+                    device_token_hash?, consent_version?, consent_at?, sms_alerts, sms_opt_out
 household_members   id(uuid), resident_id→, name, age_group(child|adult|senior)
 
-check_ins           id(uuid), incident_id→, resident_id→, member_id?→ (null = self),
-                    status(safe|evacuated), facility_id?→, source(app|sms|staff),
+check_ins           id(uuid), org_id→, incident_id?→, resident_id→, member_id?→ (null = self),
+                    person_name?, barangay_id?→, status(safe|evacuated), facility_id?→, source(app|sms|staff),
                     people_count (1 from the app; "LIGTAS 4 …" by SMS = one row for 4),
                     client_created_at, received_at                -- append-only
-help_requests       id(uuid), org_id→, incident_id→, ref_code, resident_id?→, reporter_phone?,
+help_requests       id(uuid), org_id→, incident_id?→, ref_code UNIQUE, resident_id?→, reporter_name?, reporter_phone?,
                     type(rescue|medical|food_water|shelter|other), people_count,
                     barangay_id→, landmark, lat?, lng?, accuracy_m?, notes,
                     status(new|acknowledged|en_route|resolved|cancelled),
                     assigned_to?→users, duplicate_of?→help_requests, possible_duplicate_of?→,
-                    source(app|sms|staff), verified, client_created_at, received_at, updated_at
-help_request_events id, help_request_id→, actor_user_id?, actor_resident_id?,
-                    from_status, to_status, note, client_created_at, received_at
+                    source(app|sms|staff), verified, created_by_user_id?→, client_created_at, received_at,
+                    acknowledged_at?, resolved_at?, updated_at
+help_request_events id, help_request_id→, actor_user_id?, actor_resident_id?, kind,
+                    from_status?, to_status?, note?, client_created_at, received_at
 help_request_photos help_request_id→ (primary key; deleted with the request), mime, bytes (bytea),
                     byte_size, created_at          -- one photo per request, ≤ 200 KB
 
@@ -168,9 +171,11 @@ broadcasts          id, org_id→, incident_id?, created_by→users, body_en, bo
                     segment_count, withdrawn_at?, created_at
                     -- each text is a row in sms_messages (broadcast_id→); delivery counts come from there
 sms_messages        id, org_id, direction(in|out), phone, body, provider, provider_msg_id UNIQUE,
-                    parsed_command?, parse_status(ok|failed), related_type?, related_id?, created_at
+                    status(received|queued|sent|delivered|failed), parsed_command?, parse_status?(ok|failed|ignored),
+                    handled_at?, handled_by?→, related_type?, related_id?, broadcast_id?→,
+                    attempts, next_attempt_at?, sent_at?, error?, created_at
 audit_logs          id, org_id, actor_user_id, action, entity_type, entity_id,
-                    before jsonb, after jsonb, ip, created_at     -- app DB role: INSERT only
+                    before jsonb, after jsonb, ip, created_at     -- triggers refuse UPDATE, DELETE and TRUNCATE
 ```
 
 Relationships: organization 1→N barangays, users, incidents, facilities, hotlines · incident 1→N check_ins,
@@ -182,7 +187,7 @@ Notes:
   distance sorting can happen on the phone.
 - **`help_request_events`** = auditable status history + conflict trail.
 - **`sms_messages.provider_msg_id UNIQUE`** — gateway apps retry webhooks; this blocks duplicates.
-- **`ref_code`** unique per `(incident_id, ref_code)`.
+- **`ref_code`** is unique across the whole database: one sequence, never restarted.
 - **`check_ins`** append-only; current status = latest row per person per incident.
 - Barangays use **PSGC codes** (PSA's Philippine Standard Geographic Code).
 
@@ -206,14 +211,14 @@ Residents send `X-Device-Token: <residentUuid>.<secret>`; staff send `Authorizat
 | `POST /sync/push`                                          | device/staff  | Batch of outbox ops → per-op result                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `help_request.create` op via `/sync/push`                  | device        | Request Help. **No registration needed**: an unknown phone is registered quietly by its device token. Returns `ref`. Flags `possible_duplicate_of`, never merges                                                                                                                                                                                                                                                                                                                                   |
 | `help_request.cancel` op via `/sync/push`                  | device        | Requester only, while `new`/`acknowledged`. Later → `cannot_cancel` + a `cancel_requested` event for the responder                                                                                                                                                                                                                                                                                                                                                                                 |
-| `POST /auth/login` · `/auth/refresh` · `/auth/logout`      | staff         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `POST /auth/login` · `/auth/logout` · `GET /auth/me`       | staff         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `POST /auth/demo`                                          | public (demo) | **Public demo only** (404 otherwise): `{ role }` → a session as the demo admin or responder, no password (§10)                                                                                                                                                                                                                                                                                                                                                                                     |
 | `GET /help-requests?since=`                                | staff         | Responders scoped to their barangays. No `since`: every open request + closed in the last 7 days; with `since` (the previous `cursor`, opaque: time + the person's area): everything changed, oldest first, in pages of 500 (`more: true` = ask again at once). A cursor made for another area (barangays or role changed) gets the full list with `reset: true`. Includes contact details, assignee, possible-duplicate ref, cancel-requested and has-photo flags                                 |
 | `GET /help-requests/:id`                                   | staff         | Request + timeline (staff names; residents anonymous) + requests merged into it                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `GET /help-requests/:id/photo`                             | staff         | The resident's photo (`image/jpeg`, `Cache-Control: private, no-store`); 404 outside the person's barangays. Shown on the request's page, never kept on the responder's phone                                                                                                                                                                                                                                                                                                                      |
 | `POST /help-requests` · op `help_request.log`              | staff         | Radio/phone/walk-in requests (`source=staff`, verified); responders only in their barangays                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `POST /help-requests/:id/events` · op `help_request.event` | staff         | Status change or note. Forward-only; a late change is kept as `status_superseded` and answered `duplicate`. Closing without help needs a reason                                                                                                                                                                                                                                                                                                                                                    |
-| `POST /help-requests/:id/merge` · `/not-duplicate`         | staff         | Merge (`duplicate_of`; the duplicate then follows the main request's status) or clear the possible-duplicate flag. Online only                                                                                                                                                                                                                                                                                                                                                                     |
+| `POST /help-requests/:id/merge` · `/not-duplicate`         | staff         | Merge (`duplicate_of`; the duplicate then follows the main request's status, and what a responder still does on it is noted there) or clear the possible-duplicate flag. An open request can't be merged into a closed one (`target_closed`). Online only                                                                                                                                                                                                                                          |
 | `GET/POST /help-requests/:id/texts`                        | staff         | The text conversation behind a request, oldest first (its texts, the system's replies, staff replies) and the number to text back. POST `{ body }` (≤ 300 chars) queues a reply through `SMS_PROVIDER`, audited; 10 texts per number per hour; 404 outside the person's barangays. Online only                                                                                                                                                                                                     |
 | `GET /dashboard/summary?incidentId=`                       | staff         | Active incident by default (or a past one; none → last 7 days + all open). Counts by status / need / barangay, people waiting, longest wait, median minutes to acknowledge, possible duplicates, unverified; check-ins as people by latest status; evacuation-center totals. Responders: their barangays. Merged duplicates counted once. `no-store`                                                                                                                                               |
 | `GET/POST/PATCH /facilities`                               | admin         | PATCH carries `version` (optimistic concurrency → 409 `version_conflict` + `current`). Responders may PATCH headcount/status/schedule/items/supplies in their barangays                                                                                                                                                                                                                                                                                                                            |
@@ -356,14 +361,14 @@ Two kinds of data, opposite strategies:
 
 - **Help request status is a forward-only state machine:** `new → acknowledged → en_route → resolved`.
   Colliding offline updates → furthest-along wins regardless of arrival order. Every update is also stored as an
-  event. Only admins can reopen.
+  event. A closed request can't be reopened: log a new one.
 - Resident cancels while responder is en route → keep `en_route`, record a `cancel_requested` event (the
   responder sees it), tell the resident to call instead.
 - **Check-ins** are append-only; latest wins for display.
 - **Facility headcount:** last-write-wins guarded by `version`; stale edit rejected with
   "Updated to 140 by Maria at 3:02 — re-enter?"
-- **Clock skew:** store `client_created_at` + `received_at`; each sync returns `server_time` so the client can
-  estimate its offset; dashboards sort by `received_at`.
+- **Clock skew:** store `client_created_at` + `received_at`; `client_created_at` is never later than the server's
+  clock; waiting times and dashboards use `received_at`.
 
 ### Payload budget
 
@@ -439,51 +444,19 @@ in code: the map's CSS is a normal stylesheet and its markers are built with the
 
 ## 9. Visual style
 
-Formal public-service look that still stands out under stress. (Revised 2026-12-05 — the first version used
-emoji and bright blocks and read as too playful.)
+One look for every screen, resident and staff: the "Typhoon Bulletin", recorded with its colors, type
+and components in `apps/web/DESIGN.md`. The rules that decide arguments:
 
-> **Being replaced (2026-12-09):** the interface is moving, screen by screen, to the "Typhoon Bulletin" look
-> recorded in `apps/web/DESIGN.md` (the visual design system). So far: the demo's portfolio page, and the
-> residents' frame and Home. This section still describes the other resident pages and the staff screens
-> until they move. The rules that carry over: red only for Request Help and 911, never a red cross, Lucide
-> line icons, 18 px base, 44 px targets, no auto-reload.
-
-- **Colors** (every pair meets WCAG AA; tokens in `apps/web/src/index.css`):
-  navy `#0f2747` identity and headings · emergency red `#b42318` **only** for Request Help and 911 ·
-  green `#067647` I'm Safe and success · blue `#1849a9` information · page grey `#f3f5f8` · borders `#d0d5dd`.
-- **Home screen hierarchy:** (1) Request Help — the only solid red block; (2) I'm Safe — outlined green card;
-  (3) "Information" — a quiet bordered list (evacuation centers, hotlines; later relief points, alerts).
-- **Icons:** Lucide line icons, never emoji (emoji look playful and render differently across Android versions).
-- **Notices:** full-width bar with a colored left rule and an icon — warning amber, info blue, success green
-  (`components/Alert.tsx`).
-- **Type and size:** system fonts, 18 px base, bold titles, uppercase only for small section labels;
-  touch targets ≥ 44 px; pinch-zoom allowed.
-- **Shape and motion:** 8 px corners on cards, 6 px on controls; no bouncy animations.
-- **Emergency strip:** fixed at the bottom of every screen on phones and tablets — "EMERGENCY HOTLINE · 911 ·
-  Call". On laptop-width screens (≥ 1024 px) 911 is a red button in the masthead instead.
-- **Header:** full-width navy masthead with logo, app name, subtitle, and language switch (EN/TL codes on
-  phones, full names on wider screens). On laptops a white menu bar sits below it: Home, Request Help (red,
-  with its icon), I'm Safe, Evacuation Centers, Hotlines, My information; the current page is underlined.
-  Staff screens have their own menu instead.
-- **Footer** (resident screens): navy; the LGU's name, the SMS fallback ("No mobile data? Text SAFE or HELP
-  and your barangay to …" when the LGU has a number), and About this app · Privacy notice · Staff sign-in.
-  On phones it sits above the 911 strip.
-- **Browser surfaces** use the palette: text selection, caret, checkboxes and radios (`accent-color`), scrollbar.
-- **Logo:** navy house mark with a red base line. Never use a red cross — it is a protected emblem
-  (Geneva Conventions; RA 10072 in the Philippines).
-- **Charts and map (staff dashboard):** help-request status marks use navy (New), blue `#2e6bd9`
-  (Acknowledged), amber `#d97706` (On the way), green (Resolved), grey `#98a2b3` (Closed) — the same meaning
-  as the status badges, checked for color-blind separation, and always next to a label and a count. Centers
-  are squares, requests circles. Thin bars, one hue for magnitudes, tables for many categories; red is never
-  used in charts.
-- **Widths.** Staff screens use up to 72 rem (dashboard, tables, map) at every size. Resident screens are one
-  phone-width column (36 rem) below 1024 px. From 1024 px they become a website: content up to 72 rem; Home in
-  two columns (the actions and hotline call buttons left; LGU alerts and evacuation-center space right,
-  shown directly instead of as links); Evacuation Centers and Hotlines as grids; forms and the privacy
-  notice in a two-thirds column (48 rem), so lines stay readable. Same screens and same order everywhere:
-  only the arrangement changes.
-- **About this app** (`/about`): what the service does, offline and SMS use, the staff side, privacy and how
-  it is built, with a short "At a glance" list. For residents, LGUs evaluating it, and portfolio visitors.
+- **Red only for Request Help and 911.** Never in charts, never for ordinary errors.
+- **Never a red cross**: it is a protected emblem (Geneva Conventions; RA 10072 in the Philippines).
+- **Lucide line icons, never emoji** (emoji look playful and differ between Android versions).
+- **18 px base, touch targets of 44 px or more, pinch-zoom allowed**, no bouncy animations, and the page
+  never reloads by itself.
+- **911 on every screen**: a fixed strip at the bottom of phones and tablets, a button in the header on
+  laptops (1,024 px and wider).
+- **Same screens, same order everywhere.** Resident pages are one phone-width column; from 1,024 px only
+  the arrangement changes.
+- **Color is never the only sign**: a status always has its label, a chart mark its count.
 
 ---
 

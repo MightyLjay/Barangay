@@ -20,7 +20,7 @@ export function isFinalStatus(status: HelpRequestStatus): boolean {
  * Can a request move from `from` to `to`?
  * - Status only moves forward, so two offline updates that collide resolve to the
  *   furthest-along one, whatever order they arrive in.
- * - Nothing moves out of a final status (only an admin "reopen" does that, separately).
+ * - Nothing moves out of a final status: a closed request can't be reopened, a new one is logged.
  * - A resident may cancel only while nobody is on the way yet.
  */
 export function canTransition(

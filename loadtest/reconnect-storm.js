@@ -14,7 +14,7 @@ import { newPhone } from './scenario.mjs';
 const API = __ENV.API || 'http://localhost:3000/api/v1';
 const PHONES = Number(__ENV.PHONES || 5000);
 const DURATION = Number(__ENV.DURATION || 60);
-const CONSENT_VERSION = __ENV.CONSENT_VERSION || '2026-12-v2';
+const CONSENT_VERSION = __ENV.CONSENT_VERSION || '2026-12-v3';
 
 export const options = {
   scenarios: {

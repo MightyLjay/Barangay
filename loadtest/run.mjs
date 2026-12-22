@@ -12,7 +12,7 @@ import { newPhone } from './scenario.mjs';
 const API = process.env.API ?? 'http://localhost:3000/api/v1';
 const PHONES = Number(process.env.PHONES ?? 1000);
 const DURATION = Number(process.env.DURATION ?? 60);
-const CONSENT_VERSION = process.env.CONSENT_VERSION ?? '2026-12-v2';
+const CONSENT_VERSION = process.env.CONSENT_VERSION ?? '2026-12-v3';
 
 const timings = { bootstrap: [], push: [], pull: [] };
 const statuses = {};
