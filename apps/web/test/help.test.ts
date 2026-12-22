@@ -1,0 +1,156 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ResidentHelpRequest } from '@barangay/shared';
+import { db } from '../src/lib/db';
+import { cancelHelpRequest, createHelpRequest, pullUpdates, type HelpForm } from '../src/lib/help';
+import { flushOutbox, retrySoon } from '../src/lib/outbox';
+import { accept, noSignal, opsOf, stubServer, type SentOp } from './server';
+
+const FORM: HelpForm = {
+  type: 'rescue',
+  peopleCount: 5,
+  barangayId: 2,
+  landmark: 'beside the chapel',
+  lat: null,
+  lng: null,
+  accuracyM: null,
+  notes: null,
+  reporterName: null,
+  reporterPhone: null,
+};
+const taken = (_path: string, body: unknown) => ({ body: accept((body as { ops: SentOp[] }).ops) });
+const get = async (id: string) => (await db.helpRequests.get(id))!;
+const news = (change: Partial<ResidentHelpRequest> & { id: string }) => ({
+  body: {
+    helpRequests: [
+      {
+        refCode: 1042,
+        type: 'rescue',
+        status: 'acknowledged',
+        acknowledgedAt: '2026-12-22T08:05:00.000Z',
+        resolvedAt: null,
+        updatedAt: '2026-12-22T08:05:00.000Z',
+        ...change,
+      },
+    ],
+    cursor: 'c1',
+    serverTime: '2026-12-22T08:06:00.000Z',
+  },
+});
+
+beforeEach(() => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+describe('asking for help', () => {
+  it('with no signal: saved on the phone, honestly shown as not sent, and sent later', async () => {
+    stubServer(noSignal);
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    expect(await get(id)).toMatchObject({ delivery: 'queued', refCode: null, status: 'new' });
+
+    const calls = stubServer(taken);
+    await retrySoon(0);
+    await flushOutbox();
+    expect(await get(id)).toMatchObject({ delivery: 'sent', refCode: 1042 });
+    // The request keeps the id the phone gave it, whatever happened on the way.
+    expect(opsOf(calls[0]!)[0]!.data).toMatchObject({ id, ...FORM });
+  });
+
+  it('needs no account: the phone makes its own identity and proves it with a secret', async () => {
+    const calls = stubServer(taken);
+    await createHelpRequest(FORM);
+    await flushOutbox();
+    const device = (await db.device.get('me'))!;
+    expect(calls[0]!.headers['x-device-token']).toBe(`${device.id}.${device.secret}`);
+    expect(device.secret.length).toBeGreaterThanOrEqual(43); // 32 random bytes
+  });
+
+  it('says so when the server refuses it', async () => {
+    stubServer((_path, body) => {
+      const answer = accept((body as { ops: SentOp[] }).ops);
+      answer.results = answer.results.map(({ opId }) => ({
+        opId,
+        status: 'rejected',
+        reason: 'invalid',
+      }));
+      return { body: answer };
+    });
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    expect(await get(id)).toMatchObject({ delivery: 'rejected', reason: 'invalid' });
+  });
+});
+
+describe('hearing back', () => {
+  /** A request the server already has. */
+  async function sentRequest() {
+    stubServer(taken);
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    return id;
+  }
+
+  it('shows that a responder has seen it', async () => {
+    const id = await sentRequest();
+    stubServer(() => news({ id }));
+    await pullUpdates();
+    expect(await get(id)).toMatchObject({ status: 'acknowledged' });
+    expect((await db.device.get('me'))!.pullCursor).toBe('c1');
+  });
+
+  it('never goes backwards when an older answer arrives late', async () => {
+    const id = await sentRequest();
+    stubServer(() => news({ id, status: 'en_route', updatedAt: '2026-12-22T08:10:00.000Z' }));
+    await pullUpdates();
+    stubServer(() => news({ id, status: 'acknowledged', updatedAt: '2026-12-22T08:05:00.000Z' }));
+    await pullUpdates();
+    expect((await get(id)).status).toBe('en_route');
+  });
+
+  it('ignores requests made on another phone, and costs nothing when none is open', async () => {
+    const id = await sentRequest();
+    stubServer(() => news({ id: crypto.randomUUID() }));
+    await pullUpdates();
+    expect(await db.helpRequests.count()).toBe(1);
+    await db.helpRequests.update(id, { status: 'resolved' });
+    const calls = stubServer(() => news({ id }));
+    await pullUpdates();
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('cancelling', () => {
+  it('waits for the server before saying it is cancelled', async () => {
+    stubServer(taken);
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    stubServer(noSignal);
+    await cancelHelpRequest(id);
+    await flushOutbox();
+    expect(await get(id)).toMatchObject({ status: 'new', cancelRequested: true });
+    stubServer(taken);
+    await retrySoon(0);
+    await flushOutbox();
+    expect(await get(id)).toMatchObject({ status: 'cancelled', cancelRequested: false });
+  });
+
+  it('keeps the request when responders are already on the way', async () => {
+    stubServer(taken);
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    stubServer((path, body) => {
+      if (path.startsWith('/sync/pull')) return news({ id, status: 'en_route' });
+      const answer = accept((body as { ops: SentOp[] }).ops);
+      answer.results = answer.results.map(({ opId }) => ({
+        opId,
+        status: 'rejected',
+        reason: 'too_late',
+      }));
+      return { body: answer };
+    });
+    await cancelHelpRequest(id);
+    await flushOutbox();
+    expect(await get(id)).toMatchObject({ cancelRequested: false, cancelRefused: true });
+    expect((await get(id)).status).not.toBe('cancelled');
+  });
+});

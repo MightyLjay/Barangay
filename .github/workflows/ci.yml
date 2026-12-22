@@ -39,6 +39,9 @@ jobs:
       - name: API tests (real API + in-memory Postgres)
         run: npm test -w @barangay/api
 
+      - name: Web app unit tests (outbox, connectivity, translations)
+        run: npm test -w @barangay/web
+
       - name: Production build
         run: npm run build
 
