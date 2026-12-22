@@ -36,8 +36,12 @@ describe.each([
   });
 
   it('fills in the same names and numbers as the English', () => {
+    // English uses "_one" for 1 only, so it may leave the number out. Tagalog also uses it for 2,
+    // 3, 5, 7 and more, so there it needs everything the English "_other" has.
+    const model = (key: string) => source[key.replace(/_one$/, '_other')] ?? source[key]!;
+    expect(new Intl.PluralRules('tl').select(3)).toBe('one');
     const different = Object.keys(source).filter(
-      (key) => String(blanks(source[key]!)) !== String(blanks(translated[key] ?? '')),
+      (key) => String(blanks(model(key))) !== String(blanks(translated[key] ?? '')),
     );
     expect(different).toEqual([]);
   });

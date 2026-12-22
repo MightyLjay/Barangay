@@ -14,7 +14,7 @@
     "evacuationCentersHint": "Mga lokasyon at bakanteng espasyo",
     "hotlines": "Mga Hotline",
     "hotlinesHint": "Mga numerong pang-emergency",
-    "seeAllCenters_one": "Tingnan ang evacuation center",
+    "seeAllCenters_one": "Tingnan ang {{count}} evacuation center",
     "seeAllCenters_other": "Tingnan ang lahat ng {{count}} evacuation center",
     "allHotlines": "Lahat ng hotline"
   },
@@ -250,7 +250,7 @@
       "other": "Iba pa — ilarawan sa ibaba"
     },
     "sameTypeOpen": "Humingi ka na ng {{type}} mula sa teleponong ito. Magpadala lang ulit kung ibang emergency ito.",
-    "alreadyOpen_one": "May bukas ka pang request para sa tulong.",
+    "alreadyOpen_one": "May {{count}} ka pang bukas na request para sa tulong.",
     "alreadyOpen_other": "May {{count}} ka pang bukas na request para sa tulong.",
     "view": "Tingnan",
     "peopleHeading": "Ilang tao ang nangangailangan ng tulong?",
