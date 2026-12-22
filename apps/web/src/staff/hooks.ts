@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import type { Barangay, Facility, HelpRequestInput, StaffEventInput } from '@barangay/shared';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { useReference } from '../hooks/useReference';
-import { fetchBarangays } from '../lib/admin';
 import { db, type OutboxOp } from '../lib/db';
 
 export function useStaffSession() {
@@ -36,7 +35,11 @@ export function useBarangayName(ids: (number | null)[]): (id: number | null) => 
   const names = new Map([...all, ...barangays].map((b) => [b.id, b.name]));
   const missing = loaded && ids.some((id) => id !== null && !names.has(id));
   useEffect(() => {
-    if (missing && online) void fetchBarangays().then(setAll, () => {});
+    if (!missing || !online) return;
+    // Loaded only when it is needed: the list opens without the admin's code.
+    void import('../lib/admin')
+      .then(({ fetchBarangays }) => fetchBarangays())
+      .then(setAll, () => {});
   }, [missing, online]);
   return (id) => {
     if (id === null) return t('staff.noBarangay');
