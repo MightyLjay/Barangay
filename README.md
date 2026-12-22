@@ -98,8 +98,10 @@ local SIM running an SMS gateway app. Bulk alerts go out through Semaphore. Both
 ### It treats personal data carefully
 
 Built with the Philippine Data Privacy Act in mind: a privacy notice and consent before any personal
-data, data limited to what a response needs, and responders limited to their own barangays. Every staff
-action goes into an append-only audit log that the database itself refuses to change. A strict
+data, data limited to what a response needs, and responders limited to their own barangays. Sign-ins,
+alerts, texts to residents, merges and every change to accounts, centers and settings go into an
+append-only audit log that the database itself refuses to change; each step of a help request is kept on
+that request's own history, with who did it and when. A strict
 Content-Security-Policy allows no inline scripts. Sending is rate-limited per device and SMS replies per
 number, not per IP, because Philippine carriers share IPs across many subscribers.
 
