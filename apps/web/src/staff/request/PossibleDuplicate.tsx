@@ -14,11 +14,12 @@ import { primaryButton, secondaryButton, useErrorMessage } from '../ui';
 export function PossibleDuplicate({
   requestId,
   other,
-  canMerge,
+  blocked = null,
 }: {
   requestId: string;
   other: { id: string; ref: number };
-  canMerge: boolean;
+  /** Why the buttons can't be used now, if they can't. */
+  blocked?: string | null;
 }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
@@ -57,7 +58,7 @@ export function PossibleDuplicate({
         </Link>
         <button
           type="button"
-          disabled={!canMerge || busy}
+          disabled={blocked !== null || busy}
           onClick={() => runOnline(() => mergeInto(requestId, other.id))}
           className={`${primaryButton} min-h-11 px-3`}
         >
@@ -65,15 +66,18 @@ export function PossibleDuplicate({
         </button>
         <button
           type="button"
-          disabled={!canMerge || busy}
+          disabled={blocked !== null || busy}
           onClick={() => runOnline(() => markNotDuplicate(requestId))}
           className={`${secondaryButton} min-h-11 border-rule px-3`}
         >
           {t('staff.notDuplicate')}
         </button>
       </div>
-      {!canMerge && <p className="text-sm text-chart-2">{t('staff.needsInternet')}</p>}
-      {actionError && <FieldError>{actionError}</FieldError>}
+      {blocked !== null ? (
+        <p className="text-sm text-chart-2">{blocked}</p>
+      ) : (
+        actionError && <FieldError>{actionError}</FieldError>
+      )}
     </section>
   );
 }

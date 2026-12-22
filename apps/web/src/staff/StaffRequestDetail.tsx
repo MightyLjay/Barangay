@@ -111,7 +111,6 @@ export function StaffRequestDetail() {
   const Icon = HELP_TYPE_ICONS[request.type];
   const time = (iso: string) => formatDateTime(iso, i18n.language);
   const clock = (iso: string) => formatClock(iso, i18n.language);
-  const canMerge = online && Boolean(session && !session.expired);
   const mergedRef = timeline?.events.findLast((e) => e.kind === 'merged')?.note ?? '…';
 
   /** The next step takes this one's place, so hold the buttons until a double tap is over. */
@@ -287,7 +286,9 @@ export function StaffRequestDetail() {
               key={`duplicate-${request.id}`}
               requestId={request.id}
               other={{ id: request.possibleDuplicateOf, ref: request.possibleDuplicateRef }}
-              canMerge={canMerge}
+              blocked={
+                !online ? t('staff.needsInternet') : session?.expired ? t('staff.expired') : null
+              }
             />
           )}
 

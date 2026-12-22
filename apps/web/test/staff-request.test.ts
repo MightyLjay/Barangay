@@ -156,13 +156,19 @@ describe('a request’s page', () => {
     const status = code === 'unauthorized' ? 401 : 409;
     stubServer((path) => (path.endsWith('/merge') ? { status, body: { error: code } } : busy()));
     const other = { id: crypto.randomUUID(), ref: 1002 };
-    openScreens(
-      { '/': createElement(PossibleDuplicate, { requestId: 'this-one', other, canMerge: true }) },
-      '/',
-    );
+    openScreens({ '/': createElement(PossibleDuplicate, { requestId: 'this-one', other }) }, '/');
     await until(() => button('Merge into #1002'));
     button('Merge into #1002').click();
     await until(() => expect(pageText()).toContain(text));
+  });
+
+  it('says to sign in again, not to look for a signal, when the session ended', async () => {
+    stubServer(busy);
+    await db.staffSession.update('me', { expired: true });
+    await opened({ possibleDuplicateOf: crypto.randomUUID(), possibleDuplicateRef: 1002 });
+    await until(() => expect(pageText()).toContain('Your session has ended. Sign in again'));
+    expect(button('Merge into #1002').disabled).toBe(true);
+    expect(pageText()).not.toContain('Needs internet.');
   });
 
   it('loads the photo again when asked, after it failed', async () => {
