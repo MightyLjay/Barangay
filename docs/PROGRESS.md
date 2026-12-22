@@ -67,8 +67,7 @@ The steps and the full checklist are in [DEPLOYMENT.md](DEPLOYMENT.md).
 ## Not built
 
 - Push notifications to responders (the list asks every 30 seconds while it is open), sharing a responder's location.
-- Reopening a closed request, undoing a merge. Following a merged request moves the main one's note, not its
-  status: whether it should also become "on the way" is an open question (AUDIT.md).
+- Reopening a closed request, undoing a merge.
 - CSV exports, charts per incident, staff changing their own password.
 - Alert templates, scheduled alerts, alerts and replies in Bisaya.
 - Offline map packs, full relief inventory (counts), phone number verification: [Phase 2](DESIGN.md#3-roadmap).
