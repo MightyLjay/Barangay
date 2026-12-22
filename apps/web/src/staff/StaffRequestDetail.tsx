@@ -43,7 +43,7 @@ import { Timeline } from './request/Timeline';
 import { StaffPhoto } from './StaffPhoto';
 import { StatusBadge, effectiveStatus } from './StatusBadge';
 import { TextThread } from './TextThread';
-import { primaryButton, secondaryButton, usePause } from './ui';
+import { primaryButton, secondaryButton, usePause, useSaveOnPhone } from './ui';
 
 const POLL_MS = 30_000;
 
@@ -72,6 +72,7 @@ export function StaffRequestDetail() {
 
   const [notFound, setNotFound] = useState(false);
   const [paused, pause] = usePause();
+  const { save, notSaved } = useSaveOnPhone(id);
 
   const canFetch = online && Boolean(session && !session.expired) && Boolean(id);
   useEffect(() => {
@@ -117,7 +118,7 @@ export function StaffRequestDetail() {
   async function setStatus(to: Exclude<HelpRequestStatus, 'new'>) {
     if (!request || paused) return;
     pause();
-    await sendStaffEvent(request.id, { toStatus: to });
+    await save(() => sendStaffEvent(request.id, { toStatus: to }));
     pause();
   }
 
@@ -251,6 +252,7 @@ export function StaffRequestDetail() {
 
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12 lg:px-8 lg:py-10 [&>*]:min-w-0">
         <div className="flex flex-col gap-6">
+          {notSaved}
           {pending.length > 0 && (
             <Alert tone="warning" icon={Clock}>
               {t('staff.pendingUpdate')}

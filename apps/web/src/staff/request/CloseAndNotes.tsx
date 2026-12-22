@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { inputClass } from '../../components/formStyles';
 import { sendStaffEvent } from '../../lib/staff';
-import { Field, primaryButton, secondaryButton } from '../ui';
+import { Field, primaryButton, secondaryButton, useSaveOnPhone } from '../ui';
 
 /** Closing a request without resolving it (a reason is required), and notes. Both work offline. */
 export function CloseAndNotes({ requestId, open }: { requestId: string; open: boolean }) {
@@ -13,6 +13,8 @@ export function CloseAndNotes({ requestId, open }: { requestId: string; open: bo
   const [note, setNote] = useState('');
   const [noteSaved, setNoteSaved] = useState(false);
   const reasonBox = useRef<HTMLTextAreaElement>(null);
+  const closingOnPhone = useSaveOnPhone();
+  const noteOnPhone = useSaveOnPhone();
   /** A double click must not save the same thing twice. */
   const saving = useRef(false);
 
@@ -38,13 +40,14 @@ export function CloseAndNotes({ requestId, open }: { requestId: string; open: bo
       reasonBox.current?.focus();
       return;
     }
-    await sendStaffEvent(requestId, { toStatus: 'cancelled' }, reason.trim());
-    stopClosing();
+    const change = { toStatus: 'cancelled' } as const;
+    if (await closingOnPhone.save(() => sendStaffEvent(requestId, change, reason.trim())))
+      stopClosing();
   }
 
   async function saveNote() {
     if (!note.trim()) return;
-    await sendStaffEvent(requestId, { note: note.trim() });
+    if (!(await noteOnPhone.save(() => sendStaffEvent(requestId, { note: note.trim() })))) return;
     setNote('');
     setNoteSaved(true);
   }
@@ -72,6 +75,7 @@ export function CloseAndNotes({ requestId, open }: { requestId: string; open: bo
                 className={`${inputClass} py-2`}
               />
             </Field>
+            {closingOnPhone.notSaved}
             <div className="flex gap-2">
               <button
                 type="button"
@@ -116,6 +120,7 @@ export function CloseAndNotes({ requestId, open }: { requestId: string; open: bo
           className={`${inputClass} py-2 font-normal`}
         />
       </label>
+      {noteOnPhone.notSaved}
       <div className="flex items-center gap-3">
         <button
           type="button"

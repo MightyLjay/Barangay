@@ -12,7 +12,7 @@ import { formatPhone } from '../lib/format';
 import type { SendAgain } from './request/RefusedLog';
 import type { FromText } from './texts/StaffTexts';
 import { useStaffSession } from './hooks';
-import { focusFirstError, useRefusal, useStillHere } from './ui';
+import { focusFirstError, useRefusal, useSaveOnPhone, useStillHere } from './ui';
 
 type Errors = Partial<Record<'type' | 'barangayId' | 'phone', string>>;
 
@@ -56,6 +56,7 @@ export function StaffNewRequest() {
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const stillHere = useStillHere();
+  const { save, notSaved } = useSaveOnPhone();
 
   if (!session) return null;
   const allowed = barangays.filter(
@@ -80,21 +81,23 @@ export function StaffNewRequest() {
 
     setBusy(true);
     try {
-      const requestId = await logRequest(
-        {
-          type,
-          peopleCount: people,
-          barangayId: brgy,
-          landmark: landmark.trim() || null,
-          lat: null,
-          lng: null,
-          accuracyM: null,
-          notes: notes.trim() || null,
-          reporterName: name.trim() || null,
-          reporterPhone: normalizedPhone,
-        },
-        again,
-      );
+      const form = {
+        type,
+        peopleCount: people,
+        barangayId: brgy,
+        landmark: landmark.trim() || null,
+        lat: null,
+        lng: null,
+        accuracyM: null,
+        notes: notes.trim() || null,
+        reporterName: name.trim() || null,
+        reporterPhone: normalizedPhone,
+      };
+      let requestId = '';
+      const saved = await save(async () => {
+        requestId = await logRequest(form, again);
+      });
+      if (!saved) return;
       // A refused request leaves its text waiting; the list shows what happened.
       if (fromText && !(await logWasRefused(requestId))) {
         // Link the text to the new request so the inbox (and the log) show it was dealt with.
@@ -228,6 +231,7 @@ export function StaffNewRequest() {
           />
         </div>
 
+        {notSaved}
         <button
           type="submit"
           disabled={busy}

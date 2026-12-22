@@ -4,6 +4,7 @@ import type { StaffEventInput, StaffHelpRequest } from '@barangay/shared';
 import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
 import { PossibleDuplicate } from '../src/staff/request/PossibleDuplicate';
+import { StaffNewRequest } from '../src/staff/StaffNewRequest';
 import { StaffRequestDetail } from '../src/staff/StaffRequestDetail';
 import { StaffRequests } from '../src/staff/StaffRequests';
 import { button, field, fill, openScreens, pageText, request, signedIn, until } from './screen';
@@ -107,6 +108,59 @@ describe('a request’s page', () => {
     save.click();
     await until(() => expect(pageText()).toContain('Note saved.'));
     await wait(100);
+    expect(await db.outbox.count()).toBe(1);
+  });
+
+  it('says so when the phone is full and nothing could be saved', async () => {
+    await opened();
+    const alert = () => document.querySelector('[role="alert"]')?.textContent ?? '';
+    const full = vi
+      .spyOn(db.outbox, 'put')
+      .mockRejectedValue(new DOMException('Full', 'QuotaExceededError'));
+    button('On the way').click();
+    await until(() => expect(alert()).toContain('Not saved or sent'));
+    full.mockRestore();
+    await until(() => expect(button('On the way').getAttribute('aria-disabled')).not.toBe('true'));
+    button('On the way').click();
+    await until(async () => expect(await statuses()).toEqual(['en_route']));
+    await until(() => expect(alert()).toBe(''));
+
+    const fullAgain = vi
+      .spyOn(db.outbox, 'put')
+      .mockRejectedValue(new DOMException('Full', 'QuotaExceededError'));
+    fill(field('Add a note'), 'Ladder needed');
+    await until(() => expect(button('Save note').disabled).toBe(false));
+    button('Save note').click();
+    await until(() => expect(alert()).toContain('Not saved or sent'));
+    expect(pageText()).not.toContain('Note saved.');
+    // What was typed is still there for another try.
+    expect(field(/^Add a note/).value).toBe('Ladder needed');
+    fullAgain.mockRestore();
+    button('Save note').click();
+    await until(() => expect(pageText()).toContain('Note saved.'));
+    expect(alert()).toBe('');
+  });
+
+  it('keeps a phoned-in request on the form when the phone is full', async () => {
+    const { router } = openScreens(
+      { '/staff/new': createElement(StaffNewRequest), '/staff': createElement('p') },
+      '/staff/new',
+    );
+    await until(() => field(/^Rescue/).click());
+    fill(field('Barangay'), '1');
+    fill(field(/Landmark/), 'Blue gate');
+    const full = vi
+      .spyOn(db.outbox, 'put')
+      .mockRejectedValue(new DOMException('Full', 'QuotaExceededError'));
+    button('Save request').click();
+    await until(() =>
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain('Not saved or sent'),
+    );
+    expect(router.state.location.pathname).toBe('/staff/new');
+    expect(field(/Landmark/).value).toBe('Blue gate');
+    full.mockRestore();
+    button('Save request').click();
+    await until(() => expect(router.state.location.pathname).toBe('/staff'));
     expect(await db.outbox.count()).toBe(1);
   });
 

@@ -194,6 +194,35 @@ export function useRefusal() {
   };
 }
 
+/**
+ * For what is saved on this phone before it is sent: `save` gives false, and `notSaved` is the
+ * message to show, when the phone's storage is full or blocked. `about`: the request on screen;
+ * the message doesn't follow to the next one.
+ */
+export function useSaveOnPhone(about = '') {
+  const { t } = useTranslation();
+  const [failedAbout, setFailedAbout] = useState<string | null>(null);
+  async function save(action: () => Promise<unknown>): Promise<boolean> {
+    try {
+      await action();
+      setFailedAbout(null);
+      return true;
+    } catch (error) {
+      console.error('Not saved on this phone', error);
+      setFailedAbout(about);
+      return false;
+    }
+  }
+  return {
+    save,
+    notSaved: failedAbout === about && (
+      <div role="alert">
+        <FieldError>{t('common.notSaved')}</FieldError>
+      </div>
+    ),
+  };
+}
+
 /** Whether this screen is still open: a slow answer must not take someone away from the next one. */
 export function useStillHere(): () => boolean {
   const here = useRef(false);
