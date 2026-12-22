@@ -60,11 +60,9 @@
     "home": "Pumunta sa simula"
   },
   "data": {
-    "saved": "Naka-save sa teleponong ito · na-update {{time}}",
     "savedShort": "na-save sa teleponong ito {{time}}",
     "demoCopy": "Kopya ng datos ng demo habang nagsisimula ang server",
     "demoCopyShort": "Kopya ng demo",
-    "offline": "Offline ka. Ipinapakita ang impormasyong naka-save sa teleponong ito.",
     "notDownloaded": "Hindi pa na-download",
     "notDownloadedHint": "Kumonekta sa internet kahit isang beses at mase-save ang listahang ito sa iyong telepono para magamit kahit walang signal.",
     "connecting": "Kumokonekta sa server",
@@ -161,7 +159,6 @@
   "setup": {
     "title": "Iparehistro ang teleponong ito",
     "intro": "Magparehistro nang isang beses para malaman ng barangay na ligtas ka. Hindi kailangan ng password.",
-    "step": "Hakbang {{n}} sa 2",
     "stepPrivacy": "Ang iyong privacy",
     "stepYou": "Ikaw at ang iyong pamilya"
   },
@@ -311,14 +308,6 @@
     },
     "queuedExplain": "Kusa itong ipapadala kapag may signal na. Panatilihing bukas ang app kung kaya.",
     "rejectedExplain": "Tumawag nang direkta sa inyong barangay o sa 911.",
-    "step": {
-      "saved": "Naka-save sa teleponong ito",
-      "sent": "Naipadala sa mga responder",
-      "sentRef": "Naipadala sa mga responder — #{{ref}}",
-      "acknowledged": "Nakita na ng mga responder",
-      "enRoute": "Papunta na ang mga responder",
-      "resolved": "Naresolba na"
-    },
     "bySms": "Ipadala na lang sa SMS",
     "bySmsHint": "Gumagamit ng karaniwang text — gumagana kahit walang mobile data. Maaaring may singil sa SMS.",
     "smsPreviewTitle": "Walang data? Kasya sa isang text ang hiling na ito.",
@@ -375,7 +364,6 @@
     "loginOffline": "Kailangan ng internet para mag-sign in. Subukan ulit kapag may signal."
   },
   "alerts": {
-    "from": "Abiso mula sa {{org}}",
     "for": "Para sa: {{who}}"
   },
   "bulletin": {

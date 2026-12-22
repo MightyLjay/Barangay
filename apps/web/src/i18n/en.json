@@ -60,11 +60,9 @@
     "home": "Go to the home screen"
   },
   "data": {
-    "saved": "Saved on this phone · updated {{time}}",
     "savedShort": "saved on this phone {{time}}",
     "demoCopy": "Copy of the demo’s data, shown while its server starts",
     "demoCopyShort": "Demo copy",
-    "offline": "You are offline. Showing information saved on this phone.",
     "notDownloaded": "Not downloaded yet",
     "notDownloadedHint": "Connect to the internet once and this list will be saved on your phone for use without signal.",
     "connecting": "Connecting to the server",
@@ -161,7 +159,6 @@
   "setup": {
     "title": "Register this phone",
     "intro": "Register once so your barangay knows who is safe. No password needed.",
-    "step": "Step {{n}} of 2",
     "stepPrivacy": "Your privacy",
     "stepYou": "You and your household"
   },
@@ -311,14 +308,6 @@
     },
     "queuedExplain": "It will be sent automatically as soon as there is signal. Keep the app open if you can.",
     "rejectedExplain": "Please call your barangay or 911 directly.",
-    "step": {
-      "saved": "Saved on this phone",
-      "sent": "Sent to responders",
-      "sentRef": "Sent to responders — #{{ref}}",
-      "acknowledged": "Seen by responders",
-      "enRoute": "Responders on the way",
-      "resolved": "Resolved"
-    },
     "bySms": "Send by SMS instead",
     "bySmsHint": "Uses regular text messaging — works without mobile data. Standard SMS rates may apply.",
     "smsPreviewTitle": "No data at all? The same request fits in one text.",
@@ -375,7 +364,6 @@
     "loginOffline": "Signing in needs internet. Try again when you have signal."
   },
   "alerts": {
-    "from": "Alert from {{org}}",
     "for": "For: {{who}}"
   },
   "bulletin": {

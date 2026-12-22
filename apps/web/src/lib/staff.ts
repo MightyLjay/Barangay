@@ -121,15 +121,6 @@ export async function discardStaffOp(opId: string) {
   await db.outbox.delete(opId);
 }
 
-/** Unsent responder updates (they need a signed-in responder to go out). */
-export async function pendingStaffOps() {
-  return db.outbox
-    .where('state')
-    .equals('pending')
-    .filter((op) => isStaffOp(op.type))
-    .toArray();
-}
-
 export async function staffFetch<T>(path: string, init: Parameters<typeof apiFetch>[1] = {}) {
   const session = await db.staffSession.get('me');
   if (!session || session.expired) throw new ApiError(401, 'unauthorized', 'Please sign in', null);
