@@ -69,7 +69,7 @@ export function formatCount(value: number, language: string): string {
 
 /** +639171234567 → 0917 123 4567, the way people write their own number. Others unchanged. */
 export function formatPhone(phone: string): string {
-  const match = /^\+63(9\d{2})(\d{3})(\d{4})$/.exec(phone);
+  const match = /^\+63([89]\d{2})(\d{3})(\d{4})$/.exec(phone);
   return match ? `0${match[1]} ${match[2]} ${match[3]}` : phone;
 }
 

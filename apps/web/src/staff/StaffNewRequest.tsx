@@ -33,9 +33,16 @@ export function StaffNewRequest() {
   const [barangayId, setBarangayId] = useState<number | ''>('');
   const [landmark, setLandmark] = useState('');
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState(fromText ? formatPhone(fromText.phone) : '');
+  // A number abroad can't go in the phone field (we could never text it): it goes in the notes.
+  const canCallBack = fromText ? normalizePhMobile(fromText.phone) !== null : false;
+  const [phone, setPhone] = useState(fromText && canCallBack ? formatPhone(fromText.phone) : '');
   const [notes, setNotes] = useState(
-    fromText ? `SMS: ${fromText.body.replace(/\s+/g, ' ').trim()}`.slice(0, MAX_NOTES) : '',
+    fromText
+      ? `SMS${canCallBack ? '' : ` ${fromText.phone}`}: ${fromText.body.replace(/\s+/g, ' ').trim()}`.slice(
+          0,
+          MAX_NOTES,
+        )
+      : '',
   );
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);

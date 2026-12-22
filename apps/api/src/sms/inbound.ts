@@ -22,6 +22,14 @@ export type InboundSms = {
   receivedAt?: Date;
 };
 
+/**
+ * A person's full number that isn't a Philippine mobile (a relative abroad, a roaming SIM), as
+ * opposed to a network's promo name or short code.
+ */
+function isFullNumber(sender: string): boolean {
+  return /^\+?\d[\d\s().-]*$/.test(sender.trim()) && sender.replace(/\D/g, '').length >= 9;
+}
+
 export type InboundResult =
   { duplicate: true } | { duplicate: false; messageId: string; replyIds: string[] };
 
@@ -53,11 +61,15 @@ export async function handleInboundSms(ctx: AppContext, sms: InboundSms): Promis
       .returning({ id: smsMessages.id });
     if (!stored) return { duplicate: true } as const;
 
-    // Network promos, bank codes, short codes: not a resident. Keep it, but don't answer.
+    // Network promos, bank codes, short codes: not a resident. Keep it, but don't answer. A text
+    // from a number abroad isn't answered either, but it waits for a person: it may ask for help.
     if (!phone || !sms.body.trim()) {
+      const forStaff = Boolean(sms.body.trim()) && isFullNumber(sms.from);
       await tx
         .update(smsMessages)
-        .set({ parseStatus: 'ignored', handledAt: new Date() })
+        .set(
+          forStaff ? { parseStatus: 'failed' } : { parseStatus: 'ignored', handledAt: new Date() },
+        )
         .where(eq(smsMessages.id, stored.id));
       return { duplicate: false, messageId: stored.id, replyIds: [] } as const;
     }

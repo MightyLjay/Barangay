@@ -295,6 +295,7 @@ Parser rules:
 - Alert texts are sent in batches (Semaphore: up to 500 numbers per call, 1,000 allowed); replies to people
   who texted us are always sent before queued alerts.
 - Texts from non-mobile senders (network promos, short codes) are stored as `ignored` and never answered.
+  A full number from another country is not answered either, but its text waits in the staff inbox.
 - Unreadable texts get one short reply ("Our staff will read this…") and wait in the staff inbox.
 
 Example reply:

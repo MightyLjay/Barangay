@@ -396,6 +396,22 @@ describe('SMS webhook', () => {
     expect(await repliesTo('GLOBE')).toEqual([]);
   });
 
+  it('takes HELP from a network whose numbers start with 08', async () => {
+    await text('08951110010', 'TULONG SAGIP 5 San Isidro');
+    expect(await requestsFrom('+638951110010')).toHaveLength(1);
+    expect(await repliesTo('+638951110010')).toHaveLength(1);
+  });
+
+  it('puts a text from a number abroad in the staff inbox, marked when it asks for help', async () => {
+    const phone = '+85291234567';
+    await text(phone, 'TULONG SAGIP 5 San Isidro, ang nanay ko');
+    const inbox = await t.call('GET', '/sms/inbox', { token: responder });
+    expect(inbox.body.items.filter((m: { phone: string }) => m.phone === phone)).toMatchObject([
+      { mentionsHelp: true, handledAt: null },
+    ]);
+    expect(await repliesTo(phone)).toEqual([]); // no paid texts abroad
+  });
+
   it('caps replies per number per hour but still records the emergency', async () => {
     const phone = '+639171110009';
     for (let i = 0; i < 8; i++) await text(phone, `STATUS`);

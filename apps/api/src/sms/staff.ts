@@ -33,7 +33,8 @@ function toSmsMessage({ row, handledByName, helpRequestRef }: Row): SmsMessage {
       row.direction === 'in' && row.parseStatus === 'failed'
         ? (() => {
             const parsed = parseSms(row.body, []);
-            return parsed.command === null && parsed.mentionsHelp;
+            // A HELP waits here too when it came from a number abroad (sms/inbound.ts).
+            return parsed.command === null ? parsed.mentionsHelp : parsed.command === 'HELP';
           })()
         : false,
     handledAt: row.handledAt?.toISOString() ?? null,

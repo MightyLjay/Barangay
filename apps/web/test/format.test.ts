@@ -30,6 +30,7 @@ describe('times', () => {
 describe('phone numbers and places', () => {
   it('writes a Philippine number the way people do, and leaves others alone', () => {
     expect(formatPhone('+639171234567')).toBe('0917 123 4567');
+    expect(formatPhone('+638951234567')).toBe('0895 123 4567');
     expect(formatPhone('911')).toBe('911');
     expect(formatPhone('+63281234567')).toBe('+63281234567');
   });

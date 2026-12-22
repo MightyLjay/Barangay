@@ -4,6 +4,7 @@ import {
   buildHelpSms,
   buildSafeSms,
   countSmsSegments,
+  normalizePhMobile,
   parseSms,
   toGsm7,
 } from '@barangay/shared';
@@ -193,5 +194,38 @@ describe('GSM-7', () => {
       encoding: 'ucs2',
       segments: 2,
     });
+  });
+});
+
+describe('Philippine mobile numbers', () => {
+  it('reads every way people and phones write them', () => {
+    for (const written of [
+      '09171234567',
+      '9171234567',
+      '639171234567',
+      '+63 917 123 4567',
+      '0063 917 123 4567',
+      '+63 (0)917 123 4567',
+    ]) {
+      expect([written, normalizePhMobile(written)]).toEqual([written, '+639171234567']);
+    }
+  });
+
+  it('knows the networks whose numbers start with 08', () => {
+    expect(normalizePhMobile('0895 123 4567')).toBe('+638951234567');
+    expect(normalizePhMobile('+638171234567')).toBe('+638171234567');
+  });
+
+  it('refuses landlines, short codes, names and other countries', () => {
+    for (const other of [
+      '(02) 8123 4567',
+      '+63 82 123 4567',
+      '2366',
+      'GLOBE',
+      '+85291234567',
+      '',
+    ]) {
+      expect([other, normalizePhMobile(other)]).toEqual([other, null]);
+    }
   });
 });
