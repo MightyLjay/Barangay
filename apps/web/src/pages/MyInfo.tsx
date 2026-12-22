@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { FileText, Trash2 } from 'lucide-react';
+import { FileText, Trash2, UserRoundPen } from 'lucide-react';
 import { BUTTON_INK, BUTTON_OUTLINE, FieldError, LINK_SEA } from '../components/Field';
 import { ResidentPage } from '../components/ResidentPage';
 import { StorageProblem } from '../components/StorageProblem';
@@ -23,7 +23,7 @@ const SAVED_LABELS = {
 /** View and change the profile and household; remove everything (Data Privacy Act). */
 export function MyInfo() {
   const { t } = useTranslation();
-  const { loaded, profile, noStorage } = useProfile();
+  const { loaded, profile, hasDevice, noStorage } = useProfile();
   const { barangays } = useReference();
   const online = useConnectivity();
   const [saved, setSaved] = useState(false);
@@ -41,8 +41,8 @@ export function MyInfo() {
       </ResidentPage>
     );
   }
-  // After removal the profile disappears; go home and say so (not to the registration screen).
-  if (!profile) {
+  // After removal nothing is left; go home and say so (not to the registration screen).
+  if (!profile && !hasDevice) {
     return removed ? (
       <Navigate to={HOME_PATH} replace state={{ removed: true }} />
     ) : (
@@ -64,8 +64,13 @@ export function MyInfo() {
     }
   }
 
+  // Asked for help without registering: nothing to edit here, but that can be removed too.
   return (
-    <ResidentPage title={t('nav.myInfo')} intro={t('profile.intro')} form>
+    <ResidentPage
+      title={t('nav.myInfo')}
+      intro={t(profile ? 'profile.intro' : 'profile.introHelpOnly')}
+      form
+    >
       <div className="flex flex-col gap-8">
         {saved && (
           <div className="rounded-md border border-sea/40 bg-sea-wash px-4 py-3">
@@ -73,17 +78,24 @@ export function MyInfo() {
           </div>
         )}
 
-        <ProfileForm
-          key={profile.id}
-          barangays={barangays}
-          initial={profile}
-          submitLabel={t('profile.save')}
-          onSubmit={async (values) => {
-            await saveProfile(values);
-            setSaved(true);
-            window.scrollTo({ top: 0 });
-          }}
-        />
+        {profile ? (
+          <ProfileForm
+            key={profile.id}
+            barangays={barangays}
+            initial={profile}
+            submitLabel={t('profile.save')}
+            onSubmit={async (values) => {
+              await saveProfile(values);
+              setSaved(true);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        ) : (
+          <Link to="/setup?next=/me" className={LINK_SEA}>
+            <UserRoundPen aria-hidden="true" className="size-5" />
+            {t('setup.title')}
+          </Link>
+        )}
 
         <Link to="/privacy" className={LINK_SEA}>
           <FileText aria-hidden="true" className="size-5" />

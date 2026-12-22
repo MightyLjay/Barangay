@@ -279,4 +279,24 @@ test.describe('resident', () => {
     await page.goto('/me');
     await expect(page.getByLabel('I have read this and I agree')).toBeVisible();
   });
+
+  test('someone who only asked for help can remove that too, without registering', async ({
+    page,
+  }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Food or water');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByLabel('Your name').fill(uniqueTag('Unregistered'));
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+
+    await page.goto('/me');
+    await expect(page.getByRole('link', { name: 'Register this phone' })).toBeVisible();
+    const erased = page.waitForResponse((response) => response.request().method() === 'DELETE');
+    await page.getByRole('button', { name: 'Remove my information' }).click();
+    await page.getByRole('button', { name: 'Yes, remove everything' }).click();
+    expect((await erased).ok()).toBe(true);
+    await expect(page.getByText('Your information has been removed.')).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Your request/ })).toBeHidden();
+  });
 });

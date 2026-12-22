@@ -3,19 +3,22 @@ import { db } from '../lib/db';
 
 /**
  * The person registered on this phone, if any. `loaded` is false while IndexedDB is read;
+ * `hasDevice`: this phone has registered or asked for help, so the server may know it.
  * `noStorage` means it can't be read at all (the phone's storage is full or blocked).
  */
 export function useProfile() {
   const result = useLiveQuery(async () => {
     try {
-      return { profile: await db.profile.get('me'), noStorage: false };
+      const [profile, device] = await Promise.all([db.profile.get('me'), db.device.get('me')]);
+      return { profile, hasDevice: Boolean(device), noStorage: false };
     } catch {
-      return { profile: undefined, noStorage: true };
+      return { profile: undefined, hasDevice: false, noStorage: true };
     }
   });
   return {
     loaded: result !== undefined,
     profile: result?.profile,
+    hasDevice: result?.hasDevice ?? false,
     noStorage: result?.noStorage ?? false,
   };
 }

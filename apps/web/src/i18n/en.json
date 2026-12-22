@@ -200,6 +200,7 @@
     "removeUnsent": "A request for help on this phone has not been sent yet. Try again when it is sent, or cancel it first.",
     "removed": "Your information has been removed.",
     "aboutYou": "About you",
+    "introHelpOnly": "This phone is not registered. It was only used to ask for help.",
     "intro": "Your details help responders find you and count your household. Changes are saved on this phone first and sent when there is signal."
   },
   "safe": {
