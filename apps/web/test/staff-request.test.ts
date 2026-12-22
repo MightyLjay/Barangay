@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StaffEventInput, StaffHelpRequest } from '@barangay/shared';
 import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
+import { PossibleDuplicate } from '../src/staff/request/PossibleDuplicate';
 import { StaffRequestDetail } from '../src/staff/StaffRequestDetail';
 import { StaffRequests } from '../src/staff/StaffRequests';
 import { button, field, fill, openScreens, pageText, request, signedIn, until } from './screen';
@@ -145,5 +146,73 @@ describe('a request’s page', () => {
     button('OK, got it').click();
     await until(() => expect(pageText()).not.toContain(why));
     expect(await db.outbox.count()).toBe(0);
+  });
+
+  it.each([
+    ['target_closed', '#1002 is already closed and this request is still open'],
+    ['target_is_duplicate', '#1002 was itself merged into another request.'],
+    ['unauthorized', 'Your session has ended.'],
+  ])('says why two requests cannot be merged: %s', async (code, text) => {
+    const status = code === 'unauthorized' ? 401 : 409;
+    stubServer((path) => (path.endsWith('/merge') ? { status, body: { error: code } } : busy()));
+    const other = { id: crypto.randomUUID(), ref: 1002 };
+    openScreens(
+      { '/': createElement(PossibleDuplicate, { requestId: 'this-one', other, canMerge: true }) },
+      '/',
+    );
+    await until(() => button('Merge into #1002'));
+    button('Merge into #1002').click();
+    await until(() => expect(pageText()).toContain(text));
+  });
+
+  it('loads the photo again when asked, after it failed', async () => {
+    let failing = true;
+    const calls = stubServer((path) =>
+      path.endsWith('/photo') ? { status: failing ? 500 : 200, body: 'jpeg' } : busy(),
+    );
+    await opened({ hasPhoto: true });
+    await until(() => expect(pageText()).toContain('The photo could not be loaded.'));
+    failing = false;
+    button('Try again').click();
+    await until(() => expect(document.querySelector('#request-photo ~ div img')).not.toBeNull());
+    expect(calls.filter((call) => call.path.endsWith('/photo'))).toHaveLength(2);
+  });
+
+  it('counts a reply the way the phone network does', async () => {
+    const id = crypto.randomUUID();
+    stubServer((path) =>
+      path.endsWith('/texts') ? { body: { id, items: [], phone: '+639175550123' } } : busy(),
+    );
+    await opened();
+    await until(() => field('Text the person back'));
+    fill(
+      field('Text the person back'),
+      'Papunta na ang bangka — 10 minuto. Umakyat muna sa bubong kung kaya.',
+    );
+    await until(() => expect(pageText()).toContain('68 characters · 1 text'));
+    fill(
+      field('Text the person back'),
+      'Papunta na ang bangka — 10 minuto. Umakyat muna sa bubong kung kaya po.',
+    );
+    await until(() => expect(pageText()).toContain('71 characters · 2 text'));
+  });
+
+  it('shows the conversation again when the answer to a text is lost', async () => {
+    let asked = 0;
+    stubServer((path, body) => {
+      if (body) return noSignal();
+      if (!path.endsWith('/texts')) return busy();
+      asked += 1;
+      return { body: { items: [], phone: '+639175550123' } };
+    });
+    await opened();
+    await until(() => field('Text the person back'));
+    fill(field('Text the person back'), 'On the way');
+    await until(() => expect(button('Send text').disabled).toBe(false));
+    const before = asked;
+    button('Send text').click();
+    await until(() => expect(pageText()).toContain('The server did not answer.'));
+    await until(() => expect(asked).toBeGreaterThan(before));
+    expect(field('Text the person back').value).toBe('On the way');
   });
 });

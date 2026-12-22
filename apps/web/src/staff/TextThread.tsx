@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MessageSquareText, Send } from 'lucide-react';
-import { STAFF_TEXT_MAX, type HelpRequestTextsResponse, type SmsMessage } from '@barangay/shared';
+import {
+  STAFF_TEXT_MAX,
+  countSmsSegments,
+  type HelpRequestTextsResponse,
+  type SmsMessage,
+} from '@barangay/shared';
 import { inputClass } from '../components/formStyles';
 import { FieldError } from '../components/Field';
 import { ApiError, NetworkError } from '../lib/api';
@@ -70,7 +75,7 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(new Date(iso));
-  const texts = body.trim().length > 160 ? 2 : 1;
+  const texts = countSmsSegments(body.trim()).segments;
 
   return (
     <section aria-labelledby={`${ids}-title`} className="flex flex-col gap-3">
