@@ -19,7 +19,12 @@ export const HelpRequestInputSchema = z
     landmark: z.string().trim().max(200).nullable(),
     lat: z.number().min(-90).max(90).nullable(),
     lng: z.number().min(-180).max(180).nullable(),
-    accuracyM: z.number().min(0).max(100_000).nullable(),
+    /** Capped, never refused: a phone unsure where it is must still be able to ask for help. */
+    accuracyM: z
+      .number()
+      .min(0)
+      .transform((meters) => Math.min(meters, 100_000))
+      .nullable(),
     notes: z.string().trim().max(300).nullable(),
     reporterName: z.string().trim().max(80).nullable(),
     reporterPhone: PhoneSchema.nullable(),
