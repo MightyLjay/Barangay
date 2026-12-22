@@ -55,22 +55,29 @@ export async function applyStaffEvent(
   const note = input.note?.trim() || null;
 
   if (input.kind === 'note') {
-    await db.transaction(async (tx) => {
-      await tx.insert(helpRequestEvents).values({
-        id: input.eventId,
-        helpRequestId: request!.id,
-        actorUserId: staff.id,
-        kind: 'note',
-        note,
-        clientCreatedAt: at,
-      });
+    const saved = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(helpRequestEvents)
+        .values({
+          id: input.eventId,
+          helpRequestId: request!.id,
+          actorUserId: staff.id,
+          kind: 'note',
+          note,
+          clientCreatedAt: at,
+        })
+        // The same note sent twice at once: the second one changes nothing.
+        .onConflictDoNothing({ target: helpRequestEvents.id })
+        .returning({ id: helpRequestEvents.id });
+      if (!row) return false;
       await tx
         .update(helpRequests)
         .set({ updatedAt: new Date() })
         .where(eq(helpRequests.id, request!.id));
       await noteOnMainRequest(tx, request!, staff.id, { status: null, note, at });
+      return true;
     });
-    return { status: 'applied', ref: request.refCode };
+    return { status: saved ? 'applied' : 'duplicate', ref: request.refCode };
   }
 
   const to = input.toStatus!;
@@ -80,16 +87,20 @@ export async function applyStaffEvent(
   for (let attempt = 0; attempt < 3; attempt++) {
     const current: HelpRow = request!;
     if (!canTransition(current.status, to, 'staff')) {
-      await db.insert(helpRequestEvents).values({
-        id: input.eventId,
-        helpRequestId: current.id,
-        actorUserId: staff.id,
-        kind: 'status_superseded',
-        fromStatus: current.status,
-        toStatus: to,
-        note,
-        clientCreatedAt: at,
-      });
+      await db
+        .insert(helpRequestEvents)
+        .values({
+          id: input.eventId,
+          helpRequestId: current.id,
+          actorUserId: staff.id,
+          kind: 'status_superseded',
+          fromStatus: current.status,
+          toStatus: to,
+          note,
+          clientCreatedAt: at,
+        })
+        // It lost to its own copy, sent twice at once: the first one is already on the timeline.
+        .onConflictDoNothing({ target: helpRequestEvents.id });
       return { status: 'duplicate', ref: current.refCode, reason: 'superseded' };
     }
 

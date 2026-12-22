@@ -100,11 +100,6 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   if (env.NODE_ENV === 'production' && !env.DATABASE_URL) {
     throw new Error('DATABASE_URL is required in production (PGlite is for development only).');
   }
-  if (env.SMS_PROVIDER !== 'console' && !env.SMS_WEBHOOK_TOKEN && !env.SMS_WEBHOOK_SIGNING_KEY) {
-    throw new Error(
-      'SMS_WEBHOOK_TOKEN or SMS_WEBHOOK_SIGNING_KEY is required when a real SMS provider is configured.',
-    );
-  }
   if (env.DEMO_MODE) {
     if (env.SMS_PROVIDER !== 'console' || env.SMS_BULK_PROVIDER !== 'console') {
       throw new Error(
@@ -114,6 +109,12 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     if (env.DEFAULT_ORG_SLUG !== DEMO_ORG_SLUG) {
       throw new Error(`DEMO_MODE needs DEFAULT_ORG_SLUG=${DEMO_ORG_SLUG}.`);
     }
+  }
+  // Whatever NODE_ENV says: without a secret anyone could post texts "from" any number.
+  if (env.SMS_PROVIDER !== 'console' && !env.SMS_WEBHOOK_TOKEN && !env.SMS_WEBHOOK_SIGNING_KEY) {
+    throw new Error(
+      'SMS_WEBHOOK_TOKEN or SMS_WEBHOOK_SIGNING_KEY is required when a real SMS provider is configured.',
+    );
   }
   for (const [name, provider] of [
     ['SMS_PROVIDER', env.SMS_PROVIDER],

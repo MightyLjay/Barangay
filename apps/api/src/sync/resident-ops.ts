@@ -9,6 +9,7 @@ import {
   incidents,
   residents,
 } from '../db/schema';
+import { findDevice } from './device';
 import { clampToNow, parseOp, rejected, type OpHandler } from './types';
 
 /**
@@ -22,19 +23,15 @@ export const residentUpsert: OpHandler = async (data, oc) => {
   const profile = parsed.value;
   const { db } = oc.ctx;
 
-  let isNew = false;
-  if (oc.resident) {
-    if (oc.resident.id !== profile.id) return rejected('wrong_device');
-  } else {
+  if (!oc.resident) {
     if (!oc.deviceClaim || oc.deviceClaim.id !== profile.id) return rejected('unknown_device');
-    const [existing] = await db
-      .select({ id: residents.id })
-      .from(residents)
-      .where(eq(residents.id, profile.id));
+    const device = await findDevice(db, oc.deviceClaim);
     // The id is taken but the secret didn't match: someone else's phone, or a reinstall.
-    if (existing) return rejected('device_mismatch');
-    isNew = true;
+    if (device === 'other') return rejected('device_mismatch');
+    oc.resident = device;
   }
+  if (oc.resident && oc.resident.id !== profile.id) return rejected('wrong_device');
+  const isKnown = oc.resident !== null;
 
   const orgId = oc.resident?.orgId ?? oc.ctx.defaultOrgId;
   const [barangay] = await db
@@ -68,8 +65,22 @@ export const residentUpsert: OpHandler = async (data, oc) => {
   };
 
   const saved = await db.transaction(async (tx) => {
-    let smsOptOut: boolean | undefined;
-    if (!isNew) {
+    // Nothing to insert when an overlapping push registered this phone a moment ago: then this
+    // one is an update like any other.
+    const inserted = isKnown
+      ? []
+      : await tx
+          .insert(residents)
+          .values({
+            id: profile.id,
+            orgId,
+            deviceTokenHash: sha256(oc.deviceClaim!.secret),
+            ...fields,
+          })
+          .onConflictDoNothing({ target: residents.id })
+          .returning({ id: residents.id });
+    if (inserted.length === 0) {
+      let smsOptOut: boolean | undefined;
       // STOP was texted from the old number and stays with it: it may become someone else's. The
       // new number never asked to stop.
       const [before] = await tx
@@ -82,15 +93,6 @@ export const residentUpsert: OpHandler = async (data, oc) => {
           .values({ id: crypto.randomUUID(), orgId, phone: before.phone, smsOptOut: true });
         smsOptOut = false;
       }
-    }
-    if (isNew) {
-      await tx.insert(residents).values({
-        id: profile.id,
-        orgId,
-        deviceTokenHash: sha256(oc.deviceClaim!.secret),
-        ...fields,
-      });
-    } else {
       // An erased record has no device token any more. "Remove my information" may have run
       // while this push was on its way: it must not bring the name, phone and household back.
       const updated = await tx

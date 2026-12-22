@@ -9,6 +9,7 @@ import {
 import { sha256 } from '../auth/crypto';
 import { barangays, helpRequestEvents, helpRequests, incidents, residents } from '../db/schema';
 import { findPossibleDuplicate, releaseDuplicates, tellMainRequest } from '../help/duplicates';
+import { findDevice } from './device';
 import { clampToNow, parseOp, rejected, type OpContext, type OpHandler } from './types';
 
 /**
@@ -20,19 +21,20 @@ async function ensureDeviceResident(oc: OpContext, barangayId: number) {
   if (oc.resident) return oc.resident;
   if (!oc.deviceClaim) return null;
   const { db, defaultOrgId } = oc.ctx;
-  const [existing] = await db
-    .select({ id: residents.id })
-    .from(residents)
-    .where(eq(residents.id, oc.deviceClaim.id));
-  if (existing) return null; // id taken, secret didn't match
-  await db.insert(residents).values({
-    id: oc.deviceClaim.id,
-    orgId: defaultOrgId,
-    barangayId,
-    deviceTokenHash: sha256(oc.deviceClaim.secret),
-  });
-  oc.resident = { id: oc.deviceClaim.id, orgId: defaultOrgId, barangayId };
-  return oc.resident;
+  await db
+    .insert(residents)
+    .values({
+      id: oc.deviceClaim.id,
+      orgId: defaultOrgId,
+      barangayId,
+      deviceTokenHash: sha256(oc.deviceClaim.secret),
+    })
+    .onConflictDoNothing({ target: residents.id });
+  // Read it back: an overlapping push may have registered this phone first, or it isn't theirs.
+  const device = await findDevice(db, oc.deviceClaim);
+  if (device === 'other') return null;
+  oc.resident = device;
+  return device;
 }
 
 export const helpRequestCreate: OpHandler = async (data, oc) => {
@@ -40,6 +42,13 @@ export const helpRequestCreate: OpHandler = async (data, oc) => {
   if (!parsed.ok) return parsed.outcome;
   const input = parsed.value;
   const { db } = oc.ctx;
+
+  // An overlapping push may have registered this phone since the header was checked.
+  if (!oc.resident && oc.deviceClaim) {
+    const device = await findDevice(db, oc.deviceClaim);
+    if (device === 'other') return rejected('device_mismatch');
+    oc.resident = device;
+  }
 
   // Idempotency first: a retry of something we already saved is a success, whatever else changed.
   const [already] = await db
@@ -118,10 +127,12 @@ export const helpRequestCreate: OpHandler = async (data, oc) => {
   });
   if (refCode === null) {
     const [saved] = await db
-      .select({ refCode: helpRequests.refCode })
+      .select({ refCode: helpRequests.refCode, residentId: helpRequests.residentId })
       .from(helpRequests)
       .where(eq(helpRequests.id, input.id));
-    return { status: 'duplicate', ref: saved?.refCode };
+    return saved?.residentId === resident.id
+      ? { status: 'duplicate', ref: saved.refCode }
+      : rejected('id_conflict');
   }
 
   return { status: 'applied', ref: refCode };
