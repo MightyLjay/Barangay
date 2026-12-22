@@ -9,7 +9,7 @@ import {
   type HelpForm,
 } from '../src/lib/help';
 import { flushOutbox, retrySoon } from '../src/lib/outbox';
-import { accept, noSignal, opsOf, stubServer, type SentOp } from './server';
+import { accept, noSignal, opsOf, phoneServer, stubServer, type SentOp } from './server';
 
 const FORM: HelpForm = {
   type: 'rescue',
@@ -112,7 +112,8 @@ describe('after "Remove my information" lost its answer', () => {
     const id = await createHelpRequest(FORM);
     await flushOutbox();
     const erased = await token();
-    await db.profile.put({ key: 'me', id: erased.split('.')[0]!, displayName: 'Maria' } as never);
+    const profile = { key: 'me', id: erased.split('.')[0]!, displayName: 'Maria', household: [] };
+    await db.profile.put(profile as never);
 
     const calls: ReturnType<typeof stubServer> = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
@@ -155,11 +156,14 @@ describe('a refused request', () => {
     expect(await onHome(Date.now() + 25 * HOUR)).toEqual([]);
   });
 
-  it('leaves the home screen once a newer request got through', async () => {
+  it('leaves the home screen once a request made after the refusal got through', async () => {
     stubServer(refuse('invalid'));
     const refused = await createHelpRequest(FORM);
     await flushOutbox();
-    await db.helpRequests.update(refused, { createdAt: Date.now() - HOUR });
+    await db.helpRequests.update(refused, {
+      createdAt: Date.now() - HOUR,
+      refusedAt: Date.now() - HOUR,
+    });
     stubServer(noSignal);
     const second = await createHelpRequest(FORM);
     await flushOutbox();
@@ -168,6 +172,27 @@ describe('a refused request', () => {
     await retrySoon(0);
     await flushOutbox();
     expect(await onHome()).toEqual([second]);
+  });
+});
+
+describe('two requests made with no signal, the first one refused', () => {
+  it('keeps the refused one on the home screen: they cannot have seen it yet', async () => {
+    stubServer(noSignal);
+    const refused = await createHelpRequest(FORM);
+    await db.helpRequests.update(refused, { createdAt: Date.now() - 60_000 });
+    const second = await createHelpRequest({ ...FORM, type: 'medical' });
+    await flushOutbox();
+    stubServer((_path, body) => {
+      const answer = accept((body as { ops: SentOp[] }).ops);
+      const { opId } = answer.results[0]!;
+      answer.results[0] = { opId, status: 'rejected', reason: 'invalid' };
+      return { body: answer };
+    });
+    await retrySoon(0);
+    await flushOutbox();
+    expect(await get(refused)).toMatchObject({ delivery: 'rejected' });
+    expect(await get(second)).toMatchObject({ delivery: 'sent' });
+    expect(await onHome()).toEqual([second, refused]);
   });
 });
 
@@ -230,12 +255,70 @@ describe('when the server no longer knows this phone', () => {
     expect(calls).toHaveLength(1); // nothing left to ask about
   });
 
-  it('keeps following while something is still waiting to go: that may register it again', async () => {
+  it('also while a newer request waits to go: that registers the phone again, not the old one', async () => {
     const id = await sentRequest();
     stubServer(noSignal);
-    await createHelpRequest(FORM);
+    const newer = await createHelpRequest(FORM);
     await flushOutbox();
     stubServer(forgotten);
+    await pullUpdates();
+    expect((await get(id)).lostAt).toBeGreaterThan(0);
+    expect((await get(newer)).lostAt).toBeUndefined();
+  });
+
+  it('but not a request the phone is still sending, known only from an earlier update', async () => {
+    // It arrived and its answer got lost; the status update after that still found it there.
+    stubServer(noSignal);
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    await db.helpRequests.update(id, { delivery: 'sent', refCode: 1042 });
+    stubServer(forgotten);
+    await pullUpdates();
+    expect((await get(id)).lostAt).toBeUndefined(); // sent again, it will be there again
+  });
+
+  describe('and something new registered it again before it could ask', () => {
+    /** A request from yesterday; the server has been rebuilt since and got a new one from here. */
+    async function rebuilt() {
+      phoneServer().connect();
+      const older = await createHelpRequest(FORM);
+      await flushOutbox();
+      await pullUpdates();
+      const server = phoneServer();
+      server.connect();
+      const newer = await createHelpRequest(FORM);
+      await flushOutbox();
+      expect(server.requests.has(older)).toBe(false);
+      return { older, newer };
+    }
+
+    it('the first check after opening the app finds out', async () => {
+      const { older, newer } = await rebuilt();
+      vi.resetModules();
+      const opened = await import('../src/lib/help');
+      await opened.pullUpdates();
+      expect((await get(older)).lostAt).toBeGreaterThan(0);
+      expect((await get(newer)).lostAt).toBeUndefined();
+    });
+
+    it('so does an app that stayed open, within the hour', async () => {
+      const { older, newer } = await rebuilt();
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61 * 60_000);
+      await pullUpdates();
+      expect((await get(older)).lostAt).toBeGreaterThan(0);
+      expect((await get(newer)).lostAt).toBeUndefined();
+    });
+  });
+
+  it('concludes nothing from a full page of requests: there may be more', async () => {
+    const id = await sentRequest();
+    const answer = news({ id: crypto.randomUUID() });
+    const [one] = answer.body.helpRequests;
+    answer.body.helpRequests = Array.from({ length: 50 }, () => ({
+      ...one!,
+      id: crypto.randomUUID(),
+    }));
+    stubServer(() => answer);
     await pullUpdates();
     expect((await get(id)).lostAt).toBeUndefined();
   });

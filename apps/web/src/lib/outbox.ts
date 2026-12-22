@@ -8,7 +8,7 @@ import {
 import { apiFetch, ApiError, NetworkError } from './api';
 import { deviceOnline } from './connectivity';
 import { db, type OutboxOp } from './db';
-import { deviceHeader } from './device';
+import { deviceHeader, sentAs } from './device';
 
 /**
  * The outbox (DESIGN §7). Anything the person does is written to IndexedDB first and shown
@@ -25,8 +25,11 @@ import { deviceHeader } from './device';
 const BASE_DELAY_MS = 5_000;
 const MAX_DELAY_MS = 5 * 60_000;
 
-/** Called after the server answers for an op, to update what the screens show. */
-type SettleHandler = (op: OutboxOp, result: SyncOpResult) => Promise<void>;
+/**
+ * Called after the server answers for an op, to update what the screens show. `deviceId`: the
+ * phone's identity it was sent under, which may not be the one the phone has by now.
+ */
+type SettleHandler = (op: OutboxOp, result: SyncOpResult, deviceId?: string) => Promise<void>;
 const settleHandlers = new Map<string, SettleHandler>();
 
 export function onSettled(type: SyncOpType, handler: SettleHandler) {
@@ -60,6 +63,14 @@ export async function enqueue(type: SyncOpType, data: unknown, opId = crypto.ran
       op.nextAttemptAt = Math.min(op.nextAttemptAt, now);
     });
   return opId;
+}
+
+/** The ops of one kind that the server has not answered yet. */
+export function waitingOps(type: SyncOpType) {
+  return db.outbox
+    .where('type')
+    .equals(type)
+    .and((op) => op.state === 'pending');
 }
 
 export function backoffDelay(attempts: number): number {
@@ -183,7 +194,7 @@ async function doFlush(): Promise<void> {
           .modify({ expired: true });
         continue;
       }
-      await settleHandlers.get(op.type)?.(op, result);
+      await settleHandlers.get(op.type)?.(op, result, sentAs(headers));
       if (result.status === 'rejected') {
         await db.outbox.update(op.opId, { state: 'rejected', reason: result.reason });
       } else {
