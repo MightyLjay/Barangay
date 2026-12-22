@@ -105,7 +105,7 @@ export async function checkConnectivity(): Promise<boolean> {
     return false;
   }
   const reachable = await pingServer();
-  setOnline(reachable);
+  setOnline(reachable && deviceOnline()); // the signal may be gone (or switched off) by now
   scheduleRetry(reachable);
   return reachable;
 }

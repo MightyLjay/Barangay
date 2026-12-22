@@ -16,7 +16,7 @@ export function apiUrl(path: string): string {
 /** 2G round trips can take seconds; give up after this so the app never hangs. */
 export const REQUEST_TIMEOUT_MS = 20_000;
 
-/** The request never reached the server (no signal, timeout). Safe to retry later. */
+/** No (complete) answer from our server: no signal, a timeout. Safe to retry later. */
 export class NetworkError extends Error {}
 
 /** The server answered with an error. `code` is the `error` field of our error shape. */
@@ -46,6 +46,11 @@ export async function apiFetch<T>(
     reportReachable(false);
     throw new NetworkError('No signal');
   }
+  const noAnswer = (error: unknown) => {
+    // A screen that closed and cancelled its request says nothing about the signal.
+    if (!rest.signal?.aborted) reportReachable(false);
+    return new NetworkError(error instanceof Error ? error.message : 'Network error');
+  };
   let res: Response;
   try {
     res = await fetch(apiUrl(path), {
@@ -58,8 +63,7 @@ export async function apiFetch<T>(
       signal: rest.signal ?? AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
-    reportReachable(false);
-    throw new NetworkError(error instanceof Error ? error.message : 'Network error');
+    throw noAnswer(error);
   }
   // 502/503/504 come from a proxy or load balancer in front of the API (Vite in development,
   // the host in production) when the API itself is down — that's "unreachable", not an answer.
@@ -67,18 +71,28 @@ export async function apiFetch<T>(
     reportReachable(false);
     throw new NetworkError(`Server unavailable (${res.status})`);
   }
-  reportReachable(true);
 
-  if (blob && res.ok) return (await res.blob()) as T;
-  const text = await res.text();
-  let body: unknown = null;
-  if (text) {
-    try {
-      body = JSON.parse(text);
-    } catch {
-      body = text;
+  let text: string;
+  try {
+    if (blob && res.ok) {
+      const file = await res.blob();
+      reportReachable(true);
+      return file as T;
     }
+    text = await res.text();
+  } catch (error) {
+    throw noAnswer(error); // the connection broke half-way through the answer
   }
+  let body: unknown = null;
+  try {
+    if (text) body = JSON.parse(text);
+  } catch {
+    // Our API says "done" in JSON or with nothing. Anything else is a Wi-Fi login page: the
+    // request never arrived.
+    if (res.ok) throw noAnswer(new Error('The answer did not come from our server'));
+    body = text;
+  }
+  reportReachable(true);
   if (!res.ok) {
     const err = (body ?? {}) as { error?: string; message?: string };
     throw new ApiError(res.status, err.error ?? 'http_error', err.message ?? res.statusText, body);

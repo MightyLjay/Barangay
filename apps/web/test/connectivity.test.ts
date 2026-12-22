@@ -75,6 +75,46 @@ describe('the demo’s “No signal” switch', () => {
     setNoSignal(false);
     await vi.waitFor(() => expect(isOnline()).toBe(true));
   });
+
+  it('stays off when a check that was already under way gets its answer', async () => {
+    let answer = () => {};
+    vi.stubGlobal('fetch', async () => {
+      await new Promise<void>((resolve) => (answer = resolve));
+      return new Response(JSON.stringify(HEALTHY.body));
+    });
+    const check = checkConnectivity();
+    setNoSignal(true);
+    answer();
+    await check;
+    expect(isOnline()).toBe(false);
+  });
+});
+
+describe('answers that are not ours', () => {
+  it('a Wi-Fi login page counts as no signal, so nothing is taken as sent', async () => {
+    vi.stubGlobal('fetch', async () => new Response('<html>Please sign in</html>'));
+    await expect(apiFetch('/sync/push')).rejects.toBeInstanceOf(NetworkError);
+    expect(isOnline()).toBe(false);
+  });
+
+  it('so does an answer that is cut off half-way', async () => {
+    for (const status of [200, 500]) {
+      vi.stubGlobal('fetch', async () => {
+        const cut = new ReadableStream({
+          start: (body) => body.error(new DOMException('The operation timed out', 'TimeoutError')),
+        });
+        return new Response(cut, { status });
+      });
+      await expect(apiFetch('/x')).rejects.toBeInstanceOf(NetworkError);
+      await expect(apiFetch('/x', { blob: true })).rejects.toBeInstanceOf(NetworkError);
+    }
+  });
+
+  it('an empty "done" answer is ours', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 204 }));
+    await expect(apiFetch('/residents/me', { method: 'DELETE' })).resolves.toBeNull();
+    expect(isOnline()).toBe(true);
+  });
 });
 
 describe('answers and errors', () => {
