@@ -65,6 +65,14 @@ export async function enqueue(type: SyncOpType, data: unknown, opId = crypto.ran
   return opId;
 }
 
+/** The ops of one kind that the server has not answered yet. */
+export function waitingOps(type: SyncOpType) {
+  return db.outbox
+    .where('type')
+    .equals(type)
+    .and((op) => op.state === 'pending');
+}
+
 export function backoffDelay(attempts: number): number {
   const exponential = Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** Math.min(attempts, 10));
   return Math.round(exponential * (0.5 + Math.random())); // ±50 % jitter

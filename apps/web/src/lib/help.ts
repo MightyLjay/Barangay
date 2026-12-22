@@ -10,7 +10,7 @@ import {
 import { apiFetch, ApiError } from './api';
 import { db, type LocalHelpRequest } from './db';
 import { deviceHeader, ensureDevice, renewDevice } from './device';
-import { enqueue, flushOutbox, onSettled } from './outbox';
+import { enqueue, flushOutbox, onSettled, waitingOps } from './outbox';
 import { sendPhotos, type PreparedPhoto } from './photos';
 
 /**
@@ -112,10 +112,16 @@ export async function cancelHelpRequest(id: string): Promise<void> {
   void flushOutbox();
 }
 
+async function waitingCancellations(id: string) {
+  const ops = await waitingOps('help_request.cancel').toArray();
+  return ops.filter((op) => (op.data as HelpRequestCancel).helpRequestId === id);
+}
+
 /**
  * The server has retired this phone's identity: "Remove my information" went through, but the
  * answer never reached the phone. Asking for help must still work, so the phone takes a new
- * identity and sends the same request once more. Once per request, so this can't loop.
+ * identity and sends the same request once more, and its cancellation after it if they no longer
+ * need it. Once per request, so this can't loop.
  * False when that was no use either: the request is refused.
  */
 async function resendAsNewPhone(data: HelpRequestInput, refusedId?: string): Promise<boolean> {
@@ -132,7 +138,12 @@ async function resendAsNewPhone(data: HelpRequestInput, refusedId?: string): Pro
       await markLost(older); // they belong to the old identity
     }
     await db.helpRequests.update(data.id, { retried: true });
+    const cancellations = await waitingCancellations(data.id);
     await enqueue('help_request.create', data);
+    for (const op of cancellations) {
+      await db.outbox.delete(op.opId);
+      await enqueue('help_request.cancel', op.data);
+    }
     return true;
   });
 }
@@ -160,6 +171,8 @@ onSettled('help_request.create', async (op, result, deviceId) => {
 onSettled('help_request.cancel', async (op, result) => {
   const { helpRequestId } = op.data as HelpRequestCancel;
   if (result.status === 'rejected') {
+    // Queued again meanwhile, after its request (see resendAsNewPhone): that one counts.
+    if ((await waitingCancellations(helpRequestId)).some((other) => other.opId !== op.opId)) return;
     await db.helpRequests.update(helpRequestId, { cancelRequested: false, cancelRefused: true });
     // Someone is probably on the way: fetch the real status now rather than in five minutes.
     void pullUpdates();

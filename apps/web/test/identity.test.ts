@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/lib/db';
-import { createHelpRequest, type HelpForm } from '../src/lib/help';
+import { cancelHelpRequest, createHelpRequest, type HelpForm } from '../src/lib/help';
 import { flushOutbox, retrySoon } from '../src/lib/outbox';
 import { eraseMyData } from '../src/lib/resident';
 import { phoneServer } from './server';
@@ -41,6 +41,10 @@ async function eraseUnheard(server: ReturnType<typeof phoneServer>) {
   });
   await expect(eraseMyData()).rejects.toThrow();
 }
+
+const noSignal = async () => {
+  throw new TypeError('Failed to fetch');
+};
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -83,9 +87,7 @@ describe('the app open in two tabs', () => {
     await createHelpRequest(FORM);
     await flushOutbox();
     await eraseUnheard(server);
-    server.connect(async () => {
-      throw new TypeError('Failed to fetch');
-    });
+    server.connect(noSignal);
     const ids = [await createHelpRequest(FORM), await createHelpRequest(FORM)];
     await flushOutbox();
     server.connect();
@@ -95,5 +97,53 @@ describe('the app open in two tabs', () => {
       expect(server.requests.get(id)!.phone).toBe(await identity());
     }
     expect(server.phones.size).toBe(2); // the erased one and the new one
+  });
+});
+
+describe('asked for help and cancelled it with no signal, under the old identity', () => {
+  it('responders get the request with its cancellation, not a request that is still open', async () => {
+    const server = phoneServer();
+    server.connect();
+    await createHelpRequest(FORM);
+    await flushOutbox();
+    await eraseUnheard(server);
+
+    server.connect(noSignal);
+    const cancelled = await createHelpRequest(FORM);
+    await cancelHelpRequest(cancelled);
+    const needed = await createHelpRequest(FORM);
+    await flushOutbox();
+    server.connect();
+    await sendAll();
+    expect(server.requests.get(cancelled)).toMatchObject({ status: 'cancelled' });
+    expect(await get(cancelled)).toMatchObject({
+      delivery: 'sent',
+      status: 'cancelled',
+      cancelRequested: false,
+      cancelRefused: false,
+    });
+    expect(server.requests.get(needed)).toMatchObject({ status: 'new' });
+    expect(await get(needed)).toMatchObject({ delivery: 'sent', status: 'new' });
+  });
+
+  it('meanwhile the phone keeps saying that it is cancelling', async () => {
+    const server = phoneServer();
+    server.connect();
+    await createHelpRequest(FORM);
+    await flushOutbox();
+    await eraseUnheard(server);
+
+    server.connect(noSignal);
+    const id = await createHelpRequest(FORM);
+    await cancelHelpRequest(id);
+    await flushOutbox();
+    let pushes = 0;
+    server.connect(async (_path, handle) => (++pushes === 1 ? handle() : noSignal()));
+    await sendAll();
+    expect(await get(id)).toMatchObject({ delivery: 'queued', cancelRequested: true });
+    expect((await get(id)).cancelRefused).toBeFalsy();
+    expect(
+      (await db.outbox.where('state').equals('pending').sortBy('createdAt')).map((op) => op.type),
+    ).toEqual(['help_request.create', 'help_request.cancel']);
   });
 });
