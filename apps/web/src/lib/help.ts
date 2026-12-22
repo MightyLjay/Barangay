@@ -184,7 +184,9 @@ onSettled('help_request.cancel', async (op, result) => {
     // Queued again meanwhile, after its request (see resendAsNewPhone): that one counts.
     if ((await waitingCancellations(helpRequestId)).some((other) => other.opId !== op.opId)) return;
     await db.helpRequests.update(helpRequestId, { cancelRequested: false, cancelRefused: true });
-    // Someone is probably on the way: fetch the real status now rather than in five minutes.
+    // Someone is probably on the way, or the server no longer has it: fetch the real status now
+    // rather than in five minutes.
+    askedAllAt = 0;
     void pullUpdates();
   } else {
     const local = await db.helpRequests.get(helpRequestId);
@@ -229,8 +231,8 @@ let pulling: Promise<void> | null = null;
 /**
  * Asks the server what changed for this phone's requests. Cheap (a few hundred bytes) and only
  * done while a request is still open, so it costs nothing on a normal day.
- * When the app opens, and every hour after, it asks for all of them: "what changed" never mentions
- * a request the server no longer has. (The public demo is rebuilt every night, DESIGN §10, and
+ * When the app opens, every hour after, and when a cancellation is refused, it asks for all of
+ * them: "what changed" never mentions a request the server no longer has. (The public demo is rebuilt every night, DESIGN §10, and
  * whatever the phone sends next registers it again.)
  */
 export function pullUpdates(): Promise<void> {
