@@ -1,5 +1,8 @@
+import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { count, eq, sql } from 'drizzle-orm';
+import { createApp } from '../src/app';
 import { createDatabase, type Database } from '../src/db/client';
 import {
   auditLogs,
@@ -179,6 +182,37 @@ describe('demo mode on the API', () => {
   afterAll(async () => {
     await demo.close();
     await normal.close();
+  });
+
+  it('matches the built-in copy the web app shows while the server starts', async () => {
+    // Out of date? `npx vitest run test/demo.test.ts -u` in apps/api writes it again.
+    const database = await createDatabase({});
+    try {
+      await database.migrate();
+      const { orgId } = await resetDemo(database.db);
+      const [org] = await database.db.select().from(organizations);
+      const madeAt = org!.createdAt.getTime();
+      const env = parseEnv({ NODE_ENV: 'test', DEMO_MODE: 'true' });
+      const server = createApp({ env, db: database.db, defaultOrgId: orgId }).listen(0);
+      await once(server, 'listening');
+      const { port } = server.address() as AddressInfo;
+      const data = await (await fetch(`http://127.0.0.1:${port}/api/v1/bootstrap`)).json();
+      server.close();
+      // Times as whole minutes from when the demo was made, so every run writes the same file.
+      const json = JSON.stringify(
+        data,
+        (_key, value: unknown) =>
+          typeof value === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(value)
+            ? new Date(
+                Date.UTC(2000, 0, 1) + Math.round((Date.parse(value) - madeAt) / 60_000) * 60_000,
+              ).toISOString()
+            : value,
+        2,
+      );
+      await expect(`${json}\n`).toMatchFileSnapshot('../../web/src/showcase/demo-copy.json');
+    } finally {
+      await database.close();
+    }
   });
 
   it('tells phones it is a demo', async () => {

@@ -72,7 +72,9 @@ export function CentersTable() {
       aside={
         meta && (
           <p className={`${LABEL} text-chart-2 tabular-nums`}>
-            {t('bulletin.asOf', { time: formatClock(meta.fetchedAt, lang) })}
+            {meta.copy
+              ? t('data.demoCopyShort')
+              : t('bulletin.asOf', { time: formatClock(meta.fetchedAt, lang) })}
           </p>
         )
       }

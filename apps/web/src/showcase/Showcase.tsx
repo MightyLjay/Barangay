@@ -291,8 +291,9 @@ function useLive() {
     };
   }, []);
 
-  const meta = reference.meta;
-  const centers = reference.facilities
+  // The copy shown while the server starts is not the demo "right now": wait for the real answer.
+  const meta = reference.meta?.copy ? undefined : reference.meta;
+  const centers = (meta ? reference.facilities : [])
     .filter((facility) => facility.kind === 'evacuation_center')
     .sort((a, b) => a.name.localeCompare(b.name));
   const state: 'quiet' | 'waking' | 'asleep' | 'live' = meta

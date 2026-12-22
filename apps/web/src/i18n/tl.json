@@ -60,6 +60,8 @@
   "data": {
     "saved": "Naka-save sa teleponong ito · na-update {{time}}",
     "savedShort": "na-save sa teleponong ito {{time}}",
+    "demoCopy": "Kopya ng datos ng demo habang nagsisimula ang server",
+    "demoCopyShort": "Kopya ng demo",
     "offline": "Offline ka. Ipinapakita ang impormasyong naka-save sa teleponong ito.",
     "notDownloaded": "Hindi pa na-download",
     "notDownloadedHint": "Kumonekta sa internet kahit isang beses at mase-save ang listahang ito sa iyong telepono para magamit kahit walang signal.",

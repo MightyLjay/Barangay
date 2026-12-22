@@ -1,0 +1,268 @@
+{
+  "org": {
+    "slug": "demo",
+    "name": "Demo Municipality",
+    "smsNumber": null,
+    "privacyContact": null
+  },
+  "barangays": [
+    {
+      "id": 4,
+      "name": "Bagong Silang",
+      "psgcCode": null,
+      "centerLat": 14.6891,
+      "centerLng": 121.0389,
+      "archived": false
+    },
+    {
+      "id": 5,
+      "name": "Mabini",
+      "psgcCode": null,
+      "centerLat": 14.6644,
+      "centerLng": 121.0398,
+      "archived": false
+    },
+    {
+      "id": 1,
+      "name": "Poblacion",
+      "psgcCode": null,
+      "centerLat": 14.676,
+      "centerLng": 121.0437,
+      "archived": false
+    },
+    {
+      "id": 2,
+      "name": "San Isidro",
+      "psgcCode": null,
+      "centerLat": 14.6835,
+      "centerLng": 121.0512,
+      "archived": false
+    },
+    {
+      "id": 3,
+      "name": "Santa Cruz",
+      "psgcCode": null,
+      "centerLat": 14.6702,
+      "centerLng": 121.0561,
+      "archived": false
+    }
+  ],
+  "facilities": [
+    {
+      "id": 4,
+      "barangayId": 4,
+      "kind": "evacuation_center",
+      "name": "Bagong Silang Barangay Hall",
+      "landmark": null,
+      "lat": 14.6887,
+      "lng": 121.0394,
+      "capacity": 80,
+      "headcount": 0,
+      "status": "open",
+      "scheduleText": null,
+      "availableItemsText": null,
+      "supplies": [],
+      "contactPhone": null,
+      "version": 1,
+      "archived": false,
+      "updatedAt": "2000-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 6,
+      "barangayId": 5,
+      "kind": "relief_point",
+      "name": "Mabini Chapel Relief Point",
+      "landmark": null,
+      "lat": 14.6649,
+      "lng": 121.0405,
+      "capacity": null,
+      "headcount": null,
+      "status": "open",
+      "scheduleText": "Tuesday and Friday, 1:00 PM to 4:00 PM",
+      "availableItemsText": "Drinking water, blankets",
+      "supplies": [
+        {
+          "item": "water",
+          "level": "plenty"
+        },
+        {
+          "item": "blankets",
+          "level": "low"
+        },
+        {
+          "item": "rice",
+          "level": "out"
+        }
+      ],
+      "contactPhone": null,
+      "version": 1,
+      "archived": false,
+      "updatedAt": "2000-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 1,
+      "barangayId": 1,
+      "kind": "evacuation_center",
+      "name": "Poblacion Elementary School",
+      "landmark": "Beside the municipal hall",
+      "lat": 14.6766,
+      "lng": 121.0431,
+      "capacity": 300,
+      "headcount": 120,
+      "status": "open",
+      "scheduleText": null,
+      "availableItemsText": null,
+      "supplies": [
+        {
+          "item": "water",
+          "level": "plenty"
+        },
+        {
+          "item": "food_packs",
+          "level": "low"
+        },
+        {
+          "item": "blankets",
+          "level": "plenty"
+        },
+        {
+          "item": "medicine",
+          "level": "low"
+        }
+      ],
+      "contactPhone": null,
+      "version": 1,
+      "archived": false,
+      "updatedAt": "2000-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 5,
+      "barangayId": 1,
+      "kind": "relief_point",
+      "name": "Poblacion Plaza Relief Desk",
+      "landmark": "Town plaza, under the stage",
+      "lat": 14.6758,
+      "lng": 121.0442,
+      "capacity": null,
+      "headcount": null,
+      "status": "open",
+      "scheduleText": "Daily, 8:00 AM to 5:00 PM",
+      "availableItemsText": "Rice, canned goods, bottled water, hygiene kits",
+      "supplies": [
+        {
+          "item": "rice",
+          "level": "plenty"
+        },
+        {
+          "item": "food_packs",
+          "level": "plenty"
+        },
+        {
+          "item": "water",
+          "level": "low"
+        },
+        {
+          "item": "hygiene_kits",
+          "level": "low"
+        }
+      ],
+      "contactPhone": null,
+      "version": 1,
+      "archived": false,
+      "updatedAt": "2000-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 2,
+      "barangayId": 2,
+      "kind": "evacuation_center",
+      "name": "San Isidro Covered Court",
+      "landmark": "Across the chapel",
+      "lat": 14.6831,
+      "lng": 121.0519,
+      "capacity": 150,
+      "headcount": 150,
+      "status": "full",
+      "scheduleText": null,
+      "availableItemsText": null,
+      "supplies": [
+        {
+          "item": "water",
+          "level": "out"
+        },
+        {
+          "item": "food_packs",
+          "level": "low"
+        },
+        {
+          "item": "hygiene_kits",
+          "level": "out"
+        }
+      ],
+      "contactPhone": null,
+      "version": 1,
+      "archived": false,
+      "updatedAt": "2000-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 3,
+      "barangayId": 3,
+      "kind": "evacuation_center",
+      "name": "Santa Cruz National High School",
+      "landmark": "Main road, near the market",
+      "lat": 14.6709,
+      "lng": 121.0566,
+      "capacity": 400,
+      "headcount": 35,
+      "status": "open",
+      "scheduleText": null,
+      "availableItemsText": null,
+      "supplies": [
+        {
+          "item": "water",
+          "level": "plenty"
+        },
+        {
+          "item": "food_packs",
+          "level": "plenty"
+        },
+        {
+          "item": "baby_supplies",
+          "level": "low"
+        }
+      ],
+      "contactPhone": null,
+      "version": 1,
+      "archived": false,
+      "updatedAt": "2000-01-01T00:00:00.000Z"
+    }
+  ],
+  "hotlines": [
+    {
+      "id": 1,
+      "barangayId": null,
+      "label": "National Emergency Hotline",
+      "number": "911",
+      "sortOrder": 0,
+      "archived": false
+    }
+  ],
+  "incident": {
+    "id": 1,
+    "name": "Demo Typhoon",
+    "type": "typhoon",
+    "status": "active",
+    "windSignal": 2,
+    "startedAt": "1999-12-31T17:00:00.000Z",
+    "closedAt": null
+  },
+  "alerts": [
+    {
+      "id": 1,
+      "bodyEn": "Typhoon Signal No. 2. Residents of low-lying parts of Mabini and Santa Cruz: go to the nearest open evacuation center now.",
+      "bodyTl": "Signal No. 2. Mga nakatira sa mabababang bahagi ng Mabini at Santa Cruz: pumunta na sa pinakamalapit na bukas na evacuation center.",
+      "targetBarangayIds": [],
+      "createdAt": "2000-01-01T00:00:00.000Z"
+    }
+  ],
+  "demo": true
+}

@@ -34,7 +34,7 @@ export function Centers() {
   const [barangayId, setBarangayId] = useState<number | 'all'>('all');
   const [position, setPosition] = useState<Position | null>(null);
   const [locating, setLocating] = useState<'idle' | 'busy' | 'failed'>('idle');
-  const { stamp, button } = useFreshness(meta?.fetchedAt);
+  const { stamp, button } = useFreshness(meta);
 
   const barangayNames = useMemo(
     () => new Map(barangays.map((b) => [b.id, b.name] as const)),

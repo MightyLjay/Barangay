@@ -77,7 +77,7 @@ function HotlineTable({
 export function Hotlines() {
   const { t } = useTranslation();
   const { loaded, meta, barangays, hotlines } = useReference();
-  const { stamp, button } = useFreshness(meta?.fetchedAt);
+  const { stamp, button } = useFreshness(meta);
 
   const sorted = [...hotlines]
     .filter((h) => h.number.replace(/\D/g, '') !== '911')

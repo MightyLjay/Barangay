@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { LayoutDashboard, LoaderCircle, LogIn, Truck, type LucideIcon } from 'lucide-react';
@@ -26,14 +26,23 @@ function DemoSignIn() {
   const [busy, setBusy] = useState<StaffRole | null>(null);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Waking the server can take a minute: if they leave this screen meanwhile, don't pull them back.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
 
   async function start(role: StaffRole) {
     setBusy(role);
     setError(null);
     const timer = window.setTimeout(() => setSlow(true), 4000);
     try {
-      await signInDemo(role);
-      navigate(role === 'admin' ? '/staff/dashboard' : '/staff', { replace: true });
+      const signedIn = await signInDemo(role, () => here.current);
+      if (signedIn && here.current)
+        navigate(role === 'admin' ? '/staff/dashboard' : '/staff', { replace: true });
     } catch (err) {
       if (err instanceof NetworkError) setError(t('staff.loginOffline'));
       else if (err instanceof ApiError && err.status === 429) setError(t('staff.tooManyAttempts'));
@@ -97,13 +106,13 @@ function DemoSignIn() {
 
 /**
  * First visit and the server hasn't answered yet, so this page can't know if it is the demo. Say
- * what we are waiting for (after a second: an awake server answers before anyone could read it).
+ * what we are waiting for (not at once: an awake server answers before anyone could read it).
  */
 function ServerStarting() {
   const { t } = useTranslation();
   const [show, setShow] = useState(false);
   useEffect(() => {
-    const timer = window.setTimeout(() => setShow(true), 1000);
+    const timer = window.setTimeout(() => setShow(true), 1500);
     return () => window.clearTimeout(timer);
   }, []);
   if (!show) return null;

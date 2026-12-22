@@ -8,3 +8,6 @@ playwright-report/
 
 # Local design-tool cache (not in git)
 .impeccable/
+
+# Written by the API tests ("built-in copy" in demo.test.ts)
+apps/web/src/showcase/demo-copy.json

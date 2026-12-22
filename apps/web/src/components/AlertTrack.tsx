@@ -147,7 +147,7 @@ export function AlertTrack() {
     ) : meta ? (
       <>
         {org && <span className="hidden sm:inline">{t('bulletin.from', { org })} · </span>}
-        {t('bulletin.asOf', { time: when(meta.fetchedAt) })}
+        {meta.copy ? t('data.demoCopy') : t('bulletin.asOf', { time: when(meta.fetchedAt) })}
       </>
     ) : (
       t(deviceOnline ? 'data.connectingHint' : 'data.notDownloadedHint')

@@ -11,7 +11,8 @@ import {
   type StaffEventInput,
   type StaffRole,
 } from '@barangay/shared';
-import { apiFetch, ApiError } from './api';
+import { apiFetch, ApiError, NetworkError } from './api';
+import { deviceOnline } from './connectivity';
 import { db } from './db';
 import { enqueue, flushOutbox, onSettled, retrySoon } from './outbox';
 
@@ -27,14 +28,33 @@ export async function signIn(email: string, password: string): Promise<void> {
   );
 }
 
+const DEMO_WAKE_MS = 90_000;
+const DEMO_ASK_AGAIN_MS = 3_000;
+
 /**
  * Public demo only: one click signs in as the fictional municipality's admin or responder. A free
- * host may be asleep and need up to a minute to start, so this waits longer than usual.
+ * host may be asleep and need up to a minute to start, and answers "unavailable" meanwhile, so
+ * this keeps asking for longer than usual. `isWanted` false (they left the page) ends it.
  */
-export async function signInDemo(role: StaffRole): Promise<void> {
-  await startSession(
-    await apiFetch<unknown>('/auth/demo', { method: 'POST', json: { role }, timeoutMs: 90_000 }),
-  );
+export async function signInDemo(role: StaffRole, isWanted = () => true): Promise<boolean> {
+  const giveUpAt = Date.now() + DEMO_WAKE_MS;
+  for (;;) {
+    try {
+      const raw = await apiFetch<unknown>('/auth/demo', {
+        method: 'POST',
+        json: { role },
+        timeoutMs: Math.max(5_000, giveUpAt - Date.now()),
+      });
+      if (!isWanted()) return false;
+      await startSession(raw);
+      return true;
+    } catch (error) {
+      const waking = error instanceof NetworkError && deviceOnline();
+      if (!waking || Date.now() + DEMO_ASK_AGAIN_MS >= giveUpAt) throw error;
+      await new Promise((resolve) => setTimeout(resolve, DEMO_ASK_AGAIN_MS));
+      if (!isWanted()) return false;
+    }
+  }
 }
 
 async function startSession(raw: unknown): Promise<void> {

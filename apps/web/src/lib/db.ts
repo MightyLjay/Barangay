@@ -38,6 +38,11 @@ export type MetaRecord = {
   alerts?: LguAlert[];
   /** The public demo (fictional data, resets daily). Missing on copies saved before it existed. */
   demo?: boolean;
+  /**
+   * The demo data that came with the web app, shown while a sleeping demo server starts
+   * (showcase/demoCopy.ts). The server's own answer replaces it.
+   */
+  copy?: boolean;
   /** When this phone last downloaded reference data (ms since epoch). */
   fetchedAt: number;
 };

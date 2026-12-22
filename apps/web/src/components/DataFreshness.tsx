@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CloudDownload, RefreshCw } from 'lucide-react';
 import { useConnectivity, useDeviceOnline } from '../hooks/useConnectivity';
 import { useNow } from '../hooks/useReference';
+import type { MetaRecord } from '../lib/db';
 import { formatClock, formatRelativeTime } from '../lib/format';
 import { refreshReference } from '../lib/sync';
 import { SEA_BUTTON } from './ResidentPage';
@@ -12,7 +13,8 @@ import { SEA_BUTTON } from './ResidentPage';
  * as the bulletin's "as of" stamp in a screen's sea band, with a refresh button for when there is
  * signal. `stamp` goes under the title, `button` opposite it.
  */
-export function useFreshness(fetchedAt: number | undefined) {
+export function useFreshness(meta: MetaRecord | undefined) {
+  const fetchedAt = meta?.fetchedAt;
   const { t, i18n } = useTranslation();
   const online = useConnectivity();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
@@ -31,10 +33,12 @@ export function useFreshness(fetchedAt: number | undefined) {
           ? t('data.refreshing')
           : state === 'failed'
             ? t('data.refreshFailed')
-            : `${t('bulletin.asOf', { time: formatClock(fetchedAt, i18n.language) })} · ${t(
-                'data.savedShort',
-                { time: formatRelativeTime(fetchedAt, i18n.language) },
-              )}`}
+            : meta?.copy
+              ? t('data.demoCopy')
+              : `${t('bulletin.asOf', { time: formatClock(fetchedAt, i18n.language) })} · ${t(
+                  'data.savedShort',
+                  { time: formatRelativeTime(fetchedAt, i18n.language) },
+                )}`}
       </p>
     );
 

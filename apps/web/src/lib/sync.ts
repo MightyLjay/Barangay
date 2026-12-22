@@ -22,7 +22,8 @@ export type RefreshResult = 'updated' | 'fresh' | 'failed';
 /** Downloads evacuation centers, relief points, hotlines, barangays and the active incident. */
 export async function refreshReference({ force = false } = {}): Promise<RefreshResult> {
   const meta = await db.meta.get('reference');
-  if (!force && meta && Date.now() - meta.fetchedAt < REFERENCE_MAX_AGE_MS) return 'fresh';
+  if (!force && meta && !meta.copy && Date.now() - meta.fetchedAt < REFERENCE_MAX_AGE_MS)
+    return 'fresh';
   try {
     // Always ask the server (`no-cache` = revalidate): the browser could otherwise answer from
     // its own copy for up to 10 minutes (stale-while-revalidate), and that old copy would be saved
@@ -74,10 +75,20 @@ export function runSync(): Promise<void> {
 }
 
 let started = false;
+const DEMO_COPY_AFTER_MS = 800; // an awake server has answered by then
 
 export function startSync() {
   if (started) return;
   started = true;
+  // The public demo's free server may be asleep: a first visitor sees the demo's own data at once
+  // instead of waiting for it. (Written out like App.tsx, so no other build has the file.)
+  if (import.meta.env.VITE_SHOWCASE === 'true') {
+    window.setTimeout(() => {
+      import('../showcase/demoCopy')
+        .then(({ showDemoCopy }) => showDemoCopy())
+        .catch((error: unknown) => console.warn('Demo copy not shown', error));
+    }, DEMO_COPY_AFTER_MS);
+  }
   let wasOnline = isOnline();
   subscribeConnectivity(() => {
     const nowOnline = isOnline();

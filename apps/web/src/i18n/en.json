@@ -60,6 +60,8 @@
   "data": {
     "saved": "Saved on this phone · updated {{time}}",
     "savedShort": "saved on this phone {{time}}",
+    "demoCopy": "Copy of the demo’s data, shown while its server starts",
+    "demoCopyShort": "Demo copy",
     "offline": "You are offline. Showing information saved on this phone.",
     "notDownloaded": "Not downloaded yet",
     "notDownloadedHint": "Connect to the internet once and this list will be saved on your phone for use without signal.",
