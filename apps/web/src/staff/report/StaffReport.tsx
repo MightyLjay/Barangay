@@ -506,17 +506,20 @@ function ByNeed({ covered }: { covered: StaffHelpRequest[] }) {
   const lang = i18n.language;
   const rows = HELP_REQUEST_TYPES.map((type) => {
     const all = covered.filter((r) => r.type === type);
+    const open = all.filter((r) => (OPEN_HELP_STATUSES as readonly string[]).includes(r.status));
     return {
       type,
       total: all.length,
-      people: all.reduce((sum, r) => sum + r.peopleCount, 0),
+      open: open.length,
+      // Open requests only, as in the table by barangay.
+      people: open.reduce((sum, r) => sum + r.peopleCount, 0),
       resolved: all.filter((r) => r.status === 'resolved').length,
     };
   }).filter((r) => r.total > 0);
   return (
     <section aria-labelledby="by-need" className="flex flex-col gap-3">
       <h4 id="by-need" className="font-display text-2xl leading-none uppercase">
-        {t('dashboard.byNeed')}
+        {t('report.byNeed')}
       </h4>
       <table className="w-full border-collapse text-base">
         <thead>
@@ -525,7 +528,7 @@ function ByNeed({ covered }: { covered: StaffHelpRequest[] }) {
               {t('report.colNeed')}
             </th>
             <th scope="col" className="px-2 py-2 text-right font-normal">
-              {t('report.colRequests')}
+              {t('dashboard.colOpen')}
             </th>
             <th scope="col" className="px-2 py-2 text-right font-normal">
               {t('dashboard.colPeople')}
@@ -541,7 +544,7 @@ function ByNeed({ covered }: { covered: StaffHelpRequest[] }) {
               <th scope="row" className="py-2 pr-3 text-left font-semibold">
                 {t(`help.type.${row.type}`)}
               </th>
-              <td className="px-2 py-2 text-right tabular-nums">{formatCount(row.total, lang)}</td>
+              <td className="px-2 py-2 text-right tabular-nums">{formatCount(row.open, lang)}</td>
               <td className="px-2 py-2 text-right tabular-nums">{formatCount(row.people, lang)}</td>
               <td className="py-2 pl-2 text-right tabular-nums">
                 {formatCount(row.resolved, lang)}

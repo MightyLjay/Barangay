@@ -52,6 +52,36 @@ test('the dashboard counts what is in the database', async ({ page }) => {
   await expect(page.getByText(/Requests by status \(\d+ total\)/)).toBeVisible();
 });
 
+test("the situation report's table by need counts only open requests as open", async ({ page }) => {
+  await signInStaff(page, 'admin');
+  // One open and one resolved request, so counting both would show.
+  const refs: string[] = [];
+  for (const from of ['09175550111', '09175550112']) {
+    await page.goto('/staff/manage/texts');
+    await page.getByLabel('From (mobile number)').fill(from);
+    await page.getByLabel('Text', { exact: true }).fill('HELP FOOD 3 San Isidro');
+    await page.getByRole('button', { name: 'Send test text' }).click();
+    const reply = page.getByText(/^Received HELP #\d+/).first();
+    await expect(reply).toBeVisible();
+    refs.push(/#(\d+)/.exec((await reply.textContent()) ?? '')![1]!);
+  }
+  await page.goto('/staff');
+  await page.getByRole('link', { name: new RegExp(`Food or water #${refs[1]}\\b`) }).click();
+  await page.getByRole('button', { name: 'On the way' }).click();
+  await page.getByRole('button', { name: 'Resolved' }).click();
+  await expect(page.getByRole('button', { name: 'Resolved' })).toBeHidden();
+
+  await page.goto('/staff/report');
+  const stillOpen = page.getByText('Still open', { exact: true }).locator('..');
+  await expect(async () => {
+    const open = Number(/\d+/.exec(await stillOpen.innerText())?.[0]);
+    const rows = page.getByRole('region', { name: 'Requests by need' }).getByRole('row');
+    const cells = await rows.locator('td:nth-of-type(1)').allInnerTexts();
+    expect(cells.length).toBeGreaterThan(0);
+    expect(cells.reduce((sum, cell) => sum + Number(cell), 0)).toBe(open);
+  }).toPass({ timeout: 15_000 });
+});
+
 test('wrong passwords are refused', async ({ page }) => {
   await page.goto('/staff/login');
   await page.getByLabel('Email').fill('admin@e2e.test');
