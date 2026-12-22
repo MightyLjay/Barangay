@@ -25,6 +25,20 @@ test.describe('resident', () => {
     await expect(page.getByRole('link', { name: /911/ }).first()).toBeVisible();
   });
 
+  test('registering takes the person to the first field that needs fixing', async ({ page }) => {
+    await page.goto('/setup');
+    await page.getByLabel('I have read this and I agree').check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Mobile number').fill('12345');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByLabel('Your name')).toBeFocused();
+    await expect(page.getByText('Enter your name')).toBeInViewport();
+    await page.getByLabel('Your name').fill('Maria');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByLabel('Mobile number')).toBeFocused();
+  });
+
   test('registers once, then marks the household safe', async ({ page }) => {
     const name = uniqueTag('Safe Resident');
     await registerResident(page, name, 'San Isidro');
