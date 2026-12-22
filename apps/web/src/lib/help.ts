@@ -116,25 +116,31 @@ export async function cancelHelpRequest(id: string): Promise<void> {
  * The server has retired this phone's identity: "Remove my information" went through, but the
  * answer never reached the phone. Asking for help must still work, so the phone takes a new
  * identity and sends the same request once more. Once per request, so this can't loop.
+ * False when that was no use either: the request is refused.
  */
-async function resendAsNewPhone(data: HelpRequestInput): Promise<boolean> {
+async function resendAsNewPhone(data: HelpRequestInput, refusedId?: string): Promise<boolean> {
   return db.transaction('rw', [db.device, db.profile, db.helpRequests, db.outbox], async () => {
     const local = await db.helpRequests.get(data.id);
-    if (!local || local.retried) return false;
-    const older = (await followed()).map((request) => request.id);
-    const device = await renewDevice();
-    await db.profile.update('me', { id: device.id });
-    await markLost(older); // they belong to the old identity
+    if (!local) return false;
+    // Another request, or the app in another tab, may have seen to the new identity already.
+    const renewed = (await db.device.get('me'))?.id !== refusedId;
+    if (local.retried) return renewed; // sent again since: this answer is about the first time
+    if (!renewed) {
+      const older = (await followed()).map((request) => request.id);
+      const device = await renewDevice();
+      await db.profile.update('me', { id: device.id });
+      await markLost(older); // they belong to the old identity
+    }
     await db.helpRequests.update(data.id, { retried: true });
     await enqueue('help_request.create', data);
     return true;
   });
 }
 
-onSettled('help_request.create', async (op, result) => {
+onSettled('help_request.create', async (op, result, deviceId) => {
   const data = op.data as HelpRequestInput;
   const { id } = data;
-  if (result.reason === 'device_mismatch' && (await resendAsNewPhone(data))) {
+  if (result.reason === 'device_mismatch' && (await resendAsNewPhone(data, deviceId))) {
     void flushOutbox();
     return;
   }

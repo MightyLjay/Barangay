@@ -29,3 +29,8 @@ export async function deviceHeader(): Promise<Record<string, string>> {
   const device = await db.device.get('me');
   return device ? { 'x-device-token': `${device.id}.${device.secret}` } : {};
 }
+
+/** The identity (its id) that these headers prove. */
+export function sentAs(headers: Record<string, string>): string | undefined {
+  return headers['x-device-token']?.split('.')[0];
+}
