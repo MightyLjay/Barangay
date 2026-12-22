@@ -280,6 +280,7 @@ export function StaffRequestDetail() {
 
           {request.possibleDuplicateOf && request.possibleDuplicateRef && !request.duplicateOf && (
             <PossibleDuplicate
+              key={request.id}
               requestId={request.id}
               other={{ id: request.possibleDuplicateOf, ref: request.possibleDuplicateRef }}
               canMerge={canMerge}
@@ -308,11 +309,14 @@ export function StaffRequestDetail() {
 
           <StaffPhoto request={request} />
 
-          {!request.duplicateOf && <CloseAndNotes requestId={request.id} open={open} />}
+          {/* Keyed: moving to another request must not bring along what was typed for this one. */}
+          {!request.duplicateOf && (
+            <CloseAndNotes key={request.id} requestId={request.id} open={open} />
+          )}
         </div>
 
         <div className="flex flex-col gap-8">
-          <TextThread requestId={request.id} online={online} />
+          <TextThread key={request.id} requestId={request.id} online={online} />
 
           {timeline && timeline.duplicates.length > 0 && (
             <section className="flex flex-col gap-2">

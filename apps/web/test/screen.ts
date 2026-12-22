@@ -12,6 +12,9 @@ import { db } from '../src/lib/db';
  * does with an answer from the server. Whole journeys are the end-to-end tests' job (e2e/).
  */
 
+// Between tests (retry timers, a late ping) there is no signal, never a real request.
+globalThis.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+
 let close: (() => void) | undefined;
 afterEach(async () => {
   close?.();
