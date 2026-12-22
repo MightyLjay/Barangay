@@ -146,17 +146,24 @@ const ABBREVIATIONS: Record<string, string> = {
   pob: 'poblacion',
   pobl: 'poblacion',
 };
-const HELP_HINTS = new Set([
-  'help',
-  'tulong',
-  'tabang',
-  'saklolo',
-  'sos',
-  'rescue',
-  'sagip',
-  'emergency',
-  'baha',
-  'lunod',
+/**
+ * Words that say someone may need help, in any form ("tulungan", "nalulunod", "binabaha"). Only used
+ * to put a text first in the staff inbox, never to carry out a command, so it may guess generously —
+ * but not "bahay" (house), "bahala na" or "trapik".
+ */
+const HELP_HINTS = [
+  /^help|tul[ou]ng|tolong|^saklolo|^sos$|rescue|sagip|^tabang|^emer(gency|hen)/,
+  /baha$|^bumaha$|lunod|lubog|sunog|^fire$|^(na)?trap(ed)?$|^(na)?strand(ed)?$|^bubong$/,
+  /^(i|pa|mai)ligtas|^ligtasin/,
+];
+/** With SAFE or LIGTAS in the same text these mean the opposite, or a question. */
+const NOT_WORDS = new Set(['not', 'no', 'hindi', 'hinde', 'di', 'wala', 'walang', 'dili']);
+/** After SAFE, these say it isn't the whole story: "safe kami pero si lolo nawawala". */
+const NOT_SAFE_WORDS = new Set([
+  ...NOT_WORDS,
+  ...['but', 'pero', 'except', 'maliban', 'ba', 'nyo', 'niyo', 'ninyo', 'place'],
+  ...['need', 'needs', 'needed', 'kailangan', 'missing', 'nawawala', 'naiwan', 'hinahanap'],
+  ...['sugatan', 'nasugatan', 'injured', 'hurt'],
 ]);
 
 /** Lowercase, no accents, letters and digits only: "Sto." → "sto", "Niño" → "nino". */
@@ -166,6 +173,23 @@ function fold(word: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
+}
+
+/** Panic stretches words: "tuloooong" and "helppp" are still "tulong" and "help". */
+function squeeze(word: string): string {
+  return word.replace(/(.)\1+/g, '$1');
+}
+
+/** True when any word asks for help, or says someone is not safe. */
+function mentionsHelp(body: string, tokens: readonly Token[]): boolean {
+  const words = tokens.map((t) => squeeze(t.folded));
+  const has = (...any: string[]) => any.some((word) => words.includes(word));
+  return (
+    body.includes('🆘') ||
+    words.some((word) => HELP_HINTS.some((hint) => hint.test(word))) ||
+    (has('safe', 'ligtas', 'luwas') && words.some((word) => NOT_WORDS.has(word))) ||
+    (has('save') && has('us', 'me', 'kami', 'ako'))
+  );
 }
 
 function expand(word: string): string {
@@ -307,32 +331,38 @@ function commandFor(word: string): SmsCommand | null {
   return null;
 }
 
+/** Splits a command word from what is stuck to it, so the first token is the command alone. */
+function splitCommand(tokens: Token[]): void {
+  const first = tokens[0];
+  if (!first) return;
+  // "TULOOONG" is TULONG. Only help words: a typo must never mark someone safe.
+  const calm = squeeze(first.folded);
+  if (commandFor(calm.toUpperCase()) === 'HELP') first.folded = calm;
+  // "Tulong,baha" / "SOS-sagip" / "TULONG-SAGIP-5-San"
+  const joined = /^(\p{L}+)[^\p{L}\p{N}\s]+[\p{L}\p{N}]/u.exec(first.text);
+  if (joined && commandFor(fold(joined[1]!).toUpperCase())) {
+    tokens.splice(0, 1, ...tokenize(first.text.replace(/[^\p{L}\p{N}]+/gu, ' ')));
+    return;
+  }
+  // "STATUS4821" / "TULONG5tao"
+  const glued = /^([a-z]+)(\d+)([a-z]*)$/.exec(first.folded);
+  if (glued && commandFor(glued[1]!.toUpperCase())) {
+    tokens.splice(0, 1, ...tokenize(`${glued[1]} ${glued[2]}${glued[3]}`));
+  }
+}
+
 /**
  * Reads a text sent to the LGU's number (DESIGN §6). Case and extra spaces don't matter.
  * Anything that starts with a help word is a HELP, however little else could be read.
  */
 export function parseSms(body: string, barangays: readonly SmsBarangay[]): ParsedSms {
   const tokens = tokenize(body);
-  // "Tulong,baha" / "HELP,RESCUE" / "SOS-sagip" — split the keyword from what follows it.
-  const joined = /^(\p{L}+)[^\p{L}\p{N}\s]+([\p{L}\p{N}].*)$/u.exec(tokens[0]?.text ?? '');
-  if (joined && commandFor(fold(joined[1]!).toUpperCase())) {
-    tokens.splice(0, 1, ...tokenize(`${joined[1]} ${joined[2]}`));
-  }
-  // "STATUS4821" / "TULONG!" — split a number glued to the keyword.
-  const glued = /^([a-z]+)(\d+)$/.exec(tokens[0]?.folded ?? '');
-  if (glued) {
-    tokens.splice(
-      0,
-      1,
-      { text: glued[1]!, folded: glued[1]! },
-      { text: glued[2]!, folded: glued[2]! },
-    );
-  }
+  // An emoji, dash or bullet before the first word.
+  while (tokens[0]?.folded === '') tokens.shift();
+  splitCommand(tokens);
   const keyword = tokens[0]?.folded.toUpperCase() ?? '';
   const command = commandFor(keyword);
-  if (!command) {
-    return { command: null, mentionsHelp: tokens.some((t) => HELP_HINTS.has(t.folded)) };
-  }
+  if (!command) return { command: null, mentionsHelp: mentionsHelp(body, tokens) };
   tokens.shift();
   const base = { keyword, language: KEYWORD_LANGUAGE[keyword] ?? null };
 
@@ -356,6 +386,16 @@ export function parseSms(body: string, barangays: readonly SmsBarangay[]): Parse
     case 'SAFE': {
       const count = readCount(tokens);
       const place = splitPlace(tokens, barangays, true);
+      // "Safe po ba kami dito?", "Ligtas kami pero naiwan si lola": a person must read this one.
+      // Marking someone safe by mistake can stop a search.
+      const rest = tokenize(place.rest ?? '');
+      if (
+        body.includes('?') ||
+        rest.some((t) => NOT_SAFE_WORDS.has(t.folded)) ||
+        mentionsHelp(body, rest)
+      ) {
+        return { command: null, mentionsHelp: true };
+      }
       return { ...base, command, count, name: place.rest, barangayId: place.barangayId };
     }
     case 'STATUS':

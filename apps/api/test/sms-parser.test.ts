@@ -139,8 +139,88 @@ describe('parseSms', () => {
       mentionsHelp: true,
     });
     expect(parseSms('hello po', BARANGAYS)).toEqual({ command: null, mentionsHelp: false });
-    // "SAVE" is not SAFE: a typo must never mark someone safe.
-    expect(parseSms('SAVE US', BARANGAYS)).toEqual({ command: null, mentionsHelp: false });
+    // "SAVE" is not SAFE: a typo must never mark someone safe. It is a call for help, though.
+    expect(parseSms('SAVE US', BARANGAYS)).toEqual({ command: null, mentionsHelp: true });
+  });
+
+  it('never takes a cry for help or a question that starts with SAFE as safe', () => {
+    for (const body of [
+      'Ligtas na kami pero naiwan si nanay sa bubong, tulong',
+      'LIGTAS kami pero wala kaming pagkain San Isidro',
+      'Safe kami pero si lolo nawawala',
+      'Ligtas nyo po kami',
+      'Safe place needed for 5 people',
+      'Safe hindi! tulong',
+      'Safe po ba kami dito?',
+      'safe?',
+      'SAFE NO',
+      'SAFE but trapped on the roof',
+    ]) {
+      expect([body, parseSms(body, BARANGAYS)]).toEqual([
+        body,
+        { command: null, mentionsHelp: true },
+      ]);
+    }
+    // Names and places that contain such a word are still names and places.
+    expect(parseSms('SAFE 2 Noel Dizon Tabang', [{ id: 9, name: 'Tabang' }])).toMatchObject({
+      command: 'SAFE',
+      name: 'Noel Dizon',
+      barangayId: 9,
+    });
+  });
+
+  it('marks calls for help in other words, so staff read them first', () => {
+    for (const body of [
+      'Tulungan nyo po kami, nasa bubong na kami',
+      'patulong po',
+      'iligtas nyo kami',
+      'Sagipin nyo kami',
+      'Binabaha na po kami',
+      'nalulunod na kami',
+      'trapped kami dito',
+      'hindi kami ligtas',
+      'not safe here',
+      'tabangi mi',
+      'may sunog sa amin',
+      'FIRE in Mabini',
+      '🆘 San Isidro',
+    ]) {
+      expect([body, parseSms(body, BARANGAYS)]).toEqual([
+        body,
+        { command: null, mentionsHelp: true },
+      ]);
+    }
+    for (const body of [
+      'nasa bahay na po ako',
+      'bahala na po kayo',
+      'trapik po sa plaza',
+      'ok po salamat',
+    ]) {
+      expect([body, parseSms(body, BARANGAYS)]).toEqual([
+        body,
+        { command: null, mentionsHelp: false },
+      ]);
+    }
+  });
+
+  it('reads a help word behind an emoji, a dash or stretched letters', () => {
+    const rescue = { command: 'HELP', type: 'rescue', peopleCount: 5, barangayId: 2 };
+    for (const body of [
+      '🆘 TULONG SAGIP 5 San Isidro',
+      '- HELP RESCUE 5 San Isidro',
+      '‼️ TULONG SAGIP 5 San Isidro',
+      'TULONG-SAGIP-5-San Isidro',
+      'TULOOONG!!! sagip 5 San Isidro',
+    ]) {
+      expect([body, parseSms(body, BARANGAYS)]).toMatchObject([body, rescue]);
+    }
+    expect(parseSms('TULONG5tao San Isidro', BARANGAYS)).toMatchObject({
+      command: 'HELP',
+      peopleCount: 5,
+      barangayId: 2,
+    });
+    // Only help words may be stretched: "SAAAFE" must not mark anyone safe.
+    expect(parseSms('SAAAFE kami', BARANGAYS)).toMatchObject({ command: null });
   });
 
   it('reads reference numbers with or without #', () => {

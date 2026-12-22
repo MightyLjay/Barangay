@@ -268,6 +268,12 @@ Parser rules:
 
 - **Never drop an emergency.** Anything starting with a HELP keyword creates a request even if the rest fails
   (`type = other`, flagged for review). Messages matching no command → unparsed inbox.
+- **Never mark someone safe by mistake.** A text that starts with SAFE/LIGTAS but is a question, has a "not"
+  or a "but", or mentions someone missing or a need ("Ligtas kami pero naiwan si lola") is not a check-in: it
+  waits in the staff inbox, marked. Command words are matched exactly, except that a help word may be stretched
+  ("TULOOONG") or come after an emoji or a dash.
+- In the inbox, texts that ask for help in other words ("Tulungan nyo kami", "binabaha", "SAVE US") are marked
+  and shown first.
 - Case-insensitive, extra spaces ignored. Barangay fuzzy-matched against the org's barangay list
   ("sn isidro" works); the remainder is name/landmark.
 - Registered numbers can send just `SAFE` or `HELP RESCUE` (profile fills the rest).
