@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   addPhoto,
   chooseNeed,
+  editBootstrap,
   fillStorage,
   refuseOps,
   registerResident,
@@ -171,10 +172,10 @@ test.describe('resident', () => {
   test('a refused request stays in sight on Home, with other ways to get help', async ({
     page,
   }) => {
-    await page.route('**/api/v1/bootstrap', async (route) => {
-      const data = await (await route.fetch()).json();
-      await route.fulfill({ json: { ...data, org: { ...data.org, smsNumber: '09170000000' } } });
-    });
+    await editBootstrap(page, (data) => ({
+      ...data,
+      org: { ...data.org, smsNumber: '09170000000' },
+    }));
     await refuseOps(page, 'invalid');
     await page.goto('/help');
     await chooseNeed(page, 'Rescue');
@@ -333,5 +334,21 @@ test.describe('resident', () => {
     expect((await erased).ok()).toBe(true);
     await expect(page.getByText('Your information has been removed.')).toBeVisible();
     await expect(page.getByRole('link', { name: /^Your request/ })).toBeHidden();
+  });
+
+  test('"Could not update" goes away when a later update works by itself', async ({ page }) => {
+    await page.clock.install();
+    for (const path of ['/centers', '/']) {
+      await page.goto(path);
+      const refresh = page.getByRole('button', { name: 'Refresh' });
+      await expect(refresh).toBeVisible();
+      await page.route('**/api/v1/bootstrap', (route) => route.abort());
+      await refresh.click();
+      const failed = page.getByText('Could not update. Showing saved information.');
+      await expect(failed).toBeVisible();
+      await page.unroute('**/api/v1/bootstrap');
+      await page.clock.fastForward('06:00'); // the app checks again every few minutes
+      await expect(failed).toBeHidden();
+    }
   });
 });

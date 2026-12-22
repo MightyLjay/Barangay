@@ -1,6 +1,7 @@
 // The functions passed to evaluate() run in the page, so they need the browser's types.
 /// <reference lib="dom" />
 import { expect, type Page } from '@playwright/test';
+import type { BootstrapResponse } from '@barangay/shared';
 import { ADMIN, RESPONDER } from './accounts';
 
 /** A short unique tag, so every test's data can be told apart in the shared database. */
@@ -27,6 +28,17 @@ export async function chooseNeed(page: Page, need: string) {
   const radio = page.getByRole('radio', { name: new RegExp(`^${need}`) });
   await page.locator('label', { has: radio }).click();
   await expect(radio).toBeChecked();
+}
+
+/** Changes the LGU data (organization, barangays, centers, hotlines) this browser downloads. */
+export async function editBootstrap(
+  page: Page,
+  edit: (data: BootstrapResponse) => BootstrapResponse,
+) {
+  await page.route('**/api/v1/bootstrap', async (route) => {
+    const data = (await (await route.fetch()).json()) as BootstrapResponse;
+    await route.fulfill({ json: edit(data) });
+  });
 }
 
 /** From now on the server refuses everything this browser sends, for `reason`. */

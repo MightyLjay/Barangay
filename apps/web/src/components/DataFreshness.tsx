@@ -1,11 +1,9 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CloudDownload, RefreshCw } from 'lucide-react';
 import { useConnectivity, useDeviceOnline } from '../hooks/useConnectivity';
-import { useNow } from '../hooks/useReference';
+import { useNow, useRefresh } from '../hooks/useReference';
 import type { MetaRecord } from '../lib/db';
 import { formatClock, formatRelativeTime } from '../lib/format';
-import { refreshReference } from '../lib/sync';
 import { SEA_BUTTON } from './ResidentPage';
 
 /**
@@ -17,21 +15,15 @@ export function useFreshness(meta: MetaRecord | undefined) {
   const fetchedAt = meta?.fetchedAt;
   const { t, i18n } = useTranslation();
   const online = useConnectivity();
-  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const { refresh, busy, failed } = useRefresh(meta);
   useNow();
-
-  async function refresh() {
-    setState('busy');
-    const result = await refreshReference({ force: true });
-    setState(result === 'failed' ? 'failed' : 'idle');
-  }
 
   const stamp =
     fetchedAt === undefined ? null : (
       <p role="status">
-        {state === 'busy'
+        {busy
           ? t('data.refreshing')
-          : state === 'failed'
+          : failed
             ? t('data.refreshFailed')
             : meta?.copy
               ? t('data.demoCopy')
@@ -47,13 +39,13 @@ export function useFreshness(meta: MetaRecord | undefined) {
       <button
         type="button"
         onClick={refresh}
-        disabled={state === 'busy'}
+        disabled={busy}
         aria-label={t('common.refresh')}
         className={SEA_BUTTON}
       >
         <RefreshCw
           aria-hidden="true"
-          className={`size-5 ${state === 'busy' ? 'motion-safe:animate-spin' : ''}`}
+          className={`size-5 ${busy ? 'motion-safe:animate-spin' : ''}`}
         />
         <span className="hidden sm:inline">{t('common.refresh')}</span>
       </button>

@@ -4,9 +4,8 @@ import { RefreshCw } from 'lucide-react';
 import { ALERT_VISIBLE_HOURS, type Alert as LguAlert } from '@barangay/shared';
 import { useConnectivity, useDeviceOnline } from '../hooks/useConnectivity';
 import { useProfile } from '../hooks/useProfile';
-import { useNow, useReference } from '../hooks/useReference';
+import { useNow, useReference, useRefresh } from '../hooks/useReference';
 import { formatClock, formatDay, formatRelativeTime, sameDay } from '../lib/format';
-import { refreshReference } from '../lib/sync';
 import { LABEL } from './bulletin';
 import { WindSignalTag } from './WindSignal';
 
@@ -63,7 +62,7 @@ export function AlertTrack() {
   const online = useConnectivity();
   const now = useNow();
   const [chosen, setChosen] = useState<string | null>(null);
-  const [refresh, setRefresh] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const { refresh, busy, failed } = useRefresh(meta);
 
   if (!loaded) return <div className="min-h-48 bg-sea" />;
 
@@ -108,12 +107,6 @@ export function AlertTrack() {
       ? formatClock(time, lang)
       : `${formatClock(time, lang)} · ${formatDay(time, lang)}`;
 
-  async function onRefresh() {
-    setRefresh('busy');
-    const result = await refreshReference({ force: true });
-    setRefresh(result === 'failed' ? 'failed' : 'idle');
-  }
-
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = points.length - 1;
     const next =
@@ -139,19 +132,18 @@ export function AlertTrack() {
       ? t('bulletin.none')
       : t(deviceOnline ? 'data.connecting' : 'data.notDownloaded');
   // Phones drop the "From {org}" part: there the time is what matters, and space is short.
-  const stamp =
-    refresh === 'busy' ? (
-      t('data.refreshing')
-    ) : refresh === 'failed' ? (
-      t('data.refreshFailed')
-    ) : meta ? (
-      <>
-        {org && <span className="hidden sm:inline">{t('bulletin.from', { org })} · </span>}
-        {meta.copy ? t('data.demoCopy') : t('bulletin.asOf', { time: when(meta.fetchedAt) })}
-      </>
-    ) : (
-      t(deviceOnline ? 'data.connectingHint' : 'data.notDownloadedHint')
-    );
+  const stamp = busy ? (
+    t('data.refreshing')
+  ) : failed ? (
+    t('data.refreshFailed')
+  ) : meta ? (
+    <>
+      {org && <span className="hidden sm:inline">{t('bulletin.from', { org })} · </span>}
+      {meta.copy ? t('data.demoCopy') : t('bulletin.asOf', { time: when(meta.fetchedAt) })}
+    </>
+  ) : (
+    t(deviceOnline ? 'data.connectingHint' : 'data.notDownloadedHint')
+  );
   // With no emergency and no alerts there is nothing to plot: the band just says so.
   const track = points.length >= 2;
 
@@ -186,14 +178,14 @@ export function AlertTrack() {
             {online && (
               <button
                 type="button"
-                onClick={onRefresh}
-                disabled={refresh === 'busy'}
+                onClick={refresh}
+                disabled={busy}
                 aria-label={t('common.refresh')}
                 className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-md border-2 border-white/70 text-base sm:px-4 font-semibold text-white transition-colors duration-150 ease-out hover:border-white hover:bg-white/12 disabled:opacity-60"
               >
                 <RefreshCw
                   aria-hidden="true"
-                  className={`size-5 ${refresh === 'busy' ? 'motion-safe:animate-spin' : ''}`}
+                  className={`size-5 ${busy ? 'motion-safe:animate-spin' : ''}`}
                 />
                 <span className="hidden sm:inline">{t('common.refresh')}</span>
               </button>
