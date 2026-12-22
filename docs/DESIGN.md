@@ -302,10 +302,12 @@ Parser rules:
   its profile — and removing its information leaves the callback number on a texted request still open.
 - SAFE from an unknown number creates a minimal SMS-only resident (number, the name and barangay texted) so
   the check-in can be counted. From a registered household, `SAFE` alone (or with the household's full number)
-  marks everyone on it; `SAFE 2 …` is one record of two people, never the whole family. Another name or number
-  from the same phone is a second family, not a repeat.
-- CANCEL and STOP are carried out only when the text says nothing else ("Cancel na po", "CANCEL 4821"); a
-  longer text that starts with them ("Cancel na po ba ang klase?") goes to the staff inbox.
+  marks everyone on it; `SAFE 2 …` or "SAFE kami 2" is one record of two people and "SAFE ako" of one, never the
+  whole family. Another name from the same phone is a second family, counted beside the first.
+- CANCEL is carried out only when the text says nothing else than that ("Cancel na po", "CANCEL 4821 ligtas na
+  kami"), STOP when it is short or speaks of the alerts ("STOP ALERTO"). A longer text that starts with them
+  ("Cancel na po ba ang klase?") goes to the staff inbox. So does a call for help behind any command word
+  ("EVAC tulong po nalulunod na kami"), marked.
 - REG records consent (`consent_version = sms:<notice version>`) and turns alerts on; it needs a barangay.
   STOP sets `sms_opt_out` (alerts only — replies to the person's own texts still go out).
 - REG from a number lifts its STOP for **every** profile on that number (STOP covered the whole number). A STOP from a number never seen before is kept too (the number and nothing else), and when someone changes number in the app the STOP stays with the old one.
@@ -313,7 +315,7 @@ Parser rules:
   per number** (a family phone shared by several profiles gets one, in the language of the profile updated
   last), and never to a number where any profile has `sms_opt_out` — STOP came from the phone itself, so it
   beats a ticked app checkbox. Tagalog profiles get the Tagalog text when the admin wrote one.
-- Alert texts are sent in batches (Semaphore: up to 500 numbers per call, 1,000 allowed). A batch that gets no answer in time is marked failed, not sent again: it may have gone out, and would be billed twice; replies to people
+- Alert texts are sent in batches (Semaphore: up to 500 numbers per call, 1,000 allowed). A batch whose answer came too late or got lost is marked failed, not sent again: it may have gone out, and would be billed twice; replies to people
   who texted us are always sent before queued alerts.
 - Texts from non-mobile senders (network promos, short codes) are stored as `ignored` and never answered.
   A full number from another country is not answered either, but its text waits in the staff inbox.
