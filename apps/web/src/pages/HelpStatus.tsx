@@ -16,7 +16,7 @@ import {
 import { buildHelpSms, canTransition } from '@barangay/shared';
 import { Alert } from '../components/Alert';
 import { LABEL } from '../components/bulletin';
-import { BUTTON_INK, BUTTON_OUTLINE, LINK_SEA } from '../components/Field';
+import { BUTTON_INK, BUTTON_OUTLINE, FieldError, LINK_SEA } from '../components/Field';
 import { RequestTrack, type TrackState, type TrackStep } from '../components/RequestTrack';
 import { ResidentPage } from '../components/ResidentPage';
 import { StorageProblem } from '../components/StorageProblem';
@@ -50,6 +50,7 @@ export function HelpStatus() {
   const online = useConnectivity();
   const now = useNow(15_000);
   const [confirming, setConfirming] = useState(false);
+  const [notSaved, setNotSaved] = useState(false);
   const [checking, setChecking] = useState(false);
 
   const shouldPoll = Boolean(request && request.delivery === 'sent' && isActive(request));
@@ -97,6 +98,17 @@ export function HelpStatus() {
     barangayName,
     landmark: request.landmark,
   });
+
+  async function cancel(requestId: string) {
+    setConfirming(false);
+    setNotSaved(false);
+    try {
+      await cancelHelpRequest(requestId);
+    } catch (error) {
+      console.error('Cancellation not saved', error);
+      setNotSaved(true);
+    }
+  }
 
   async function checkNow() {
     setChecking(true);
@@ -259,16 +271,18 @@ export function HelpStatus() {
 
           {canCancel && (
             <section className="flex flex-col gap-3">
+              {notSaved && !confirming && (
+                <div role="alert">
+                  <FieldError>{t('common.notSaved')}</FieldError>
+                </div>
+              )}
               {confirming ? (
                 <>
                   <p className="text-base font-semibold">{t('help.cancelConfirmText')}</p>
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <button
                       type="button"
-                      onClick={() => {
-                        setConfirming(false);
-                        void cancelHelpRequest(request.id);
-                      }}
+                      onClick={() => cancel(request.id)}
                       className={`${BUTTON_INK} flex-1`}
                     >
                       {t('help.cancelYes')}

@@ -4,6 +4,7 @@ import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
 import { createHelpRequest, type HelpForm } from '../src/lib/help';
 import { flushOutbox } from '../src/lib/outbox';
+import { HelpStatus } from '../src/pages/HelpStatus';
 import { MyInfo } from '../src/pages/MyInfo';
 import { button, openScreens, pageText, until } from './screen';
 import { phoneServer } from './server';
@@ -23,6 +24,7 @@ const FORM: HelpForm = {
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   reportReachable(true);
 });
 
@@ -63,5 +65,34 @@ describe('My information', () => {
     await until(() => expect(pageText()).toContain('Could not remove your information.'));
     expect(router.state.location.pathname).toBe('/me');
     expect(await db.helpRequests.count()).toBe(1);
+  });
+});
+
+describe('the screen of a request for help', () => {
+  it('says so when a cancellation cannot be saved, and works once there is room', async () => {
+    const server = phoneServer();
+    server.connect();
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    openScreens({ '/help/:id': createElement(HelpStatus) }, `/help/${id}`);
+    const cancel = async () => {
+      await until(() => button('We no longer need help').click());
+      await until(() => button('Yes, cancel the request').click());
+    };
+    const full = vi
+      .spyOn(db.outbox, 'put')
+      .mockRejectedValue(new DOMException('Full', 'QuotaExceededError'));
+    await cancel();
+    await until(() => {
+      const alert = document.querySelector('[role="alert"]');
+      expect(alert?.textContent).toContain('Not saved or sent');
+    });
+    expect(server.requests.get(id)).toMatchObject({ status: 'new' });
+    expect(await db.helpRequests.get(id)).toMatchObject({ cancelRequested: false });
+
+    full.mockRestore();
+    await cancel();
+    await until(() => expect(server.requests.get(id)).toMatchObject({ status: 'cancelled' }));
+    await until(() => expect(document.querySelector('[role="alert"]')).toBeNull());
   });
 });
