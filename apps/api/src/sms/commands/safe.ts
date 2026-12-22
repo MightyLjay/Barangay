@@ -30,9 +30,42 @@ function isWholeHousehold(
   return p.name === null || words(p.name).some((w) => known.includes(w));
 }
 
-/** "SAFE" again, or the same text again. Another name or number is news: a second family, a fix. */
-async function isRepeat(s: Scope, p: { count: number | null; name: string | null }) {
-  if (p.count === null && p.name === null) return true;
+type Person = { memberId: string | null; personName: string | null };
+
+/**
+ * The earlier check-in this text repeats, if it does: the same text again, or a plain "SAFE" when
+ * everyone it stands for was just marked. Another name or number is news: a second family, a fix.
+ */
+async function findRepeat(
+  s: Scope,
+  p: { count: number | null; name: string | null },
+  people: readonly Person[],
+): Promise<{ id: string } | null> {
+  const since = new Date(Date.now() - REPEAT_WINDOW_MS);
+  const ids = s.known.map((r) => r.id);
+  if (ids.length === 0) return null;
+  const recent = await s.tx
+    .select({
+      id: checkIns.id,
+      memberId: checkIns.memberId,
+      personName: checkIns.personName,
+    })
+    .from(checkIns)
+    .where(
+      and(
+        inArray(checkIns.residentId, ids),
+        eq(checkIns.source, 'sms'),
+        eq(checkIns.status, 'safe'),
+        gte(checkIns.receivedAt, since),
+      ),
+    );
+  if (!recent[0]) return null;
+  if (p.count === null && p.name === null) {
+    const marked = people.every((person) =>
+      recent.some((r) => r.memberId === person.memberId && r.personName === person.personName),
+    );
+    return marked ? recent[0] : null;
+  }
   const earlier = await s.tx
     .select({ body: smsMessages.body })
     .from(smsMessages)
@@ -42,34 +75,16 @@ async function isRepeat(s: Scope, p: { count: number | null; name: string | null
         eq(smsMessages.phone, s.phone),
         eq(smsMessages.direction, 'in'),
         eq(smsMessages.parsedCommand, 'SAFE'),
-        gte(smsMessages.createdAt, new Date(Date.now() - REPEAT_WINDOW_MS)),
+        gte(smsMessages.createdAt, since),
       ),
     );
   const same = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
-  return earlier.some((m) => same(m.body) === same(s.body));
+  return earlier.some((m) => same(m.body) === same(s.body)) ? recent[0] : null;
 }
 
 /** SAFE / LIGTAS: a check-in for the people named or counted in the text. */
 export async function safe(s: Scope, p: Extract<ParsedSms, { command: 'SAFE' }>): Promise<Outcome> {
   const { tx } = s;
-  const ids = s.known.map((r) => r.id);
-  if (ids.length > 0 && (await isRepeat(s, p))) {
-    const [recent] = await tx
-      .select({ id: checkIns.id })
-      .from(checkIns)
-      .where(
-        and(
-          inArray(checkIns.residentId, ids),
-          eq(checkIns.source, 'sms'),
-          eq(checkIns.status, 'safe'),
-          gte(checkIns.receivedAt, new Date(Date.now() - REPEAT_WINDOW_MS)),
-        ),
-      )
-      .limit(1);
-    if (recent)
-      return { reply: replies.safeAlready(s.lang), related: { type: 'check_in', id: recent.id } };
-  }
-
   // A check-in needs a resident row. A number we've never seen gets a minimal one: the number,
   // and the name and barangay they texted — nothing else.
   let resident: Resident | null | undefined = registered(s) ?? s.known[0] ?? null;
@@ -146,6 +161,10 @@ export async function safe(s: Scope, p: Extract<ParsedSms, { command: 'SAFE' }>)
             peopleCount: p.count ?? 1,
           },
         ];
+  const repeat = await findRepeat(s, p, rows);
+  if (repeat) {
+    return { reply: replies.safeAlready(s.lang), related: { type: 'check_in', id: repeat.id } };
+  }
   await tx.insert(checkIns).values(rows);
   const count = rows.reduce((sum, row) => sum + row.peopleCount, 0);
   return {

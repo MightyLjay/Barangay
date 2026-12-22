@@ -395,6 +395,44 @@ describe('SMS webhook', () => {
       ]);
     });
 
+    it('takes a plain SAFE as new until everyone it stands for is marked', async () => {
+      const phone = '+639171120006';
+      const owner = await household(phone, 5);
+      await text(phone, 'SAFE 4 Pedro Reyes Mabini'); // a neighbour borrows the phone
+      await text(phone, 'SAFE 2');
+      await text(phone, 'SAFE');
+      await text(phone, 'SAFE');
+      const rows = await checkInsOf(owner);
+      expect(rows.map((r) => [r.personName, r.peopleCount])).toEqual([
+        ['Pedro Reyes', 4],
+        ['Juan Cruz', 2],
+        ['Juan Cruz', 1],
+        ['Member 1', 1],
+        ['Member 2', 1],
+        ['Member 3', 1],
+        ['Member 4', 1],
+      ]);
+      expect((await repliesTo(phone))[3]).toContain('already marked SAFE');
+    });
+
+    it('marks one person for "SAFE ako"', async () => {
+      const owner = await household('+639171120007', 5);
+      await text('+639171120007', 'SAFE po ako');
+      expect(await checkInsOf(owner)).toMatchObject([{ personName: 'Juan Cruz', peopleCount: 1 }]);
+    });
+
+    it('counts two families who texted from one phone, and a corrected number once', async () => {
+      const safe = async () =>
+        (await t.call('GET', '/dashboard/summary', { token: admin })).body.checkIns.safe as number;
+      const before = await safe();
+      const phone = '+639171120008';
+      await text(phone, 'SAFE 6 Pedro Reyes Mabini');
+      await text(phone, 'SAFE 1 Juan Cruz San Isidro');
+      expect((await safe()) - before).toBe(7);
+      await text(phone, 'SAFE 2 Juan Cruz San Isidro');
+      expect((await safe()) - before).toBe(8);
+    });
+
     it('records a second family from the same phone, but not the same text twice', async () => {
       const phone = '+639171120005';
       await text(phone, 'SAFE 1 Juan Cruz San Isidro');

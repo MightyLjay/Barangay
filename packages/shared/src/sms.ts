@@ -545,7 +545,7 @@ export function parseSms(
     case 'EVAC': {
       const place = splitPlace(tokens, barangays);
       // A flood is why people ask where to go; anything worse is a call for help.
-      const words = place.words.filter((t) => !/baha$/.test(squeeze(t.folded)));
+      const words = place.words.filter((t) => !squeeze(t.folded).endsWith('baha'));
       if (mentionsHelp(body, words)) return forStaff;
       return { ...base, command, barangayId: place.barangayId, place: place.rest };
     }

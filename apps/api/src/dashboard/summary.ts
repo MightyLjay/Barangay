@@ -23,7 +23,7 @@ import {
   type HelpRequestStatus,
 } from '@barangay/shared';
 import type { Db } from '../db/client';
-import { barangays, checkIns, facilities, helpRequests, incidents } from '../db/schema';
+import { barangays, checkIns, facilities, helpRequests, incidents, residents } from '../db/schema';
 import { barangayScope, type StaffPrincipal } from '../auth/middleware';
 import { HttpError } from '../http';
 import { toIncident } from '../mappers';
@@ -127,14 +127,19 @@ export async function dashboardSummary(
   ]);
 
   // ── Check-ins: each person's latest status ────────────────────────────────────────────────
-  // A resident and each household member are separate people; member_id null = the resident.
+  // A resident and each household member are separate people; member_id null = the resident. So is
+  // a neighbour who borrowed the phone: a text that names someone else counts beside its owner's.
+  const someoneElse = sql`case when ${checkIns.source} = 'sms' and ${checkIns.memberId} is null
+    and ${checkIns.personName} is distinct from ${residents.displayName}
+    then lower(${checkIns.personName}) end`;
   const latest = db
-    .selectDistinctOn([checkIns.residentId, checkIns.memberId], {
+    .selectDistinctOn([checkIns.residentId, checkIns.memberId, someoneElse], {
       status: checkIns.status,
       barangayId: checkIns.barangayId,
       peopleCount: checkIns.peopleCount,
     })
     .from(checkIns)
+    .leftJoin(residents, eq(residents.id, checkIns.residentId))
     .where(
       and(
         eq(checkIns.orgId, staff.orgId),
@@ -145,6 +150,7 @@ export async function dashboardSummary(
     .orderBy(
       checkIns.residentId,
       checkIns.memberId,
+      someoneElse,
       desc(checkIns.receivedAt),
       desc(checkIns.clientCreatedAt),
     )
