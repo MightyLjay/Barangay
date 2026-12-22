@@ -57,19 +57,26 @@ export async function dashboardSummary(
   /** Responders see their barangays only; one with no barangays sees nothing. */
   const inScope = (column: AnyPgColumn): SQL | undefined =>
     scope === null ? undefined : scope.length > 0 ? inArray(column, scope) : sql`false`;
+  const stillOpen = inArray(helpRequests.status, OPEN);
 
   // ── Help requests ──────────────────────────────────────────────────────────────────────────
   const helpWhere = and(
     eq(helpRequests.orgId, staff.orgId),
     // A merged duplicate is the same emergency as its main request: count it once.
     isNull(helpRequests.duplicateOf),
-    incident
+    incident?.status === 'closed'
       ? eq(helpRequests.incidentId, incident.id)
-      : // No incident: the last week, plus anything still open however old.
-        or(gte(helpRequests.receivedAt, from), inArray(helpRequests.status, OPEN)),
-    inScope(helpRequests.barangayId),
+      : // Now: this incident (or, without one, the last week), plus anything still open. A request
+        // the last emergency left open keeps its place on the list, so it counts here too.
+        or(
+          incident ? eq(helpRequests.incidentId, incident.id) : gte(helpRequests.receivedAt, from),
+          stillOpen,
+        ),
+    // No barangay yet (a text that named none): on every responder's list, so in their numbers.
+    scope !== null && scope.length > 0
+      ? or(inScope(helpRequests.barangayId), isNull(helpRequests.barangayId))
+      : inScope(helpRequests.barangayId),
   );
-  const isOpen = inArray(helpRequests.status, OPEN);
 
   const [groups, [extra]] = await Promise.all([
     db
@@ -92,8 +99,8 @@ export async function dashboardSummary(
         medianAckMinutes: sql<
           number | null
         >`percentile_cont(0.5) within group (order by extract(epoch from ${helpRequests.acknowledgedAt} - ${helpRequests.receivedAt}) / 60)`,
-        possibleDuplicates: sql<number>`(count(*) filter (where ${and(isOpen, isNotNull(helpRequests.possibleDuplicateOf))}))::int`,
-        unverified: sql<number>`(count(*) filter (where ${and(isOpen, eq(helpRequests.verified, false))}))::int`,
+        possibleDuplicates: sql<number>`(count(*) filter (where ${and(stillOpen, isNotNull(helpRequests.possibleDuplicateOf))}))::int`,
+        unverified: sql<number>`(count(*) filter (where ${and(stillOpen, eq(helpRequests.verified, false))}))::int`,
       })
       .from(helpRequests)
       .where(helpWhere),
@@ -114,7 +121,13 @@ export async function dashboardSummary(
         incident ? eq(checkIns.incidentId, incident.id) : gte(checkIns.receivedAt, from),
       ),
     )
-    .orderBy(checkIns.residentId, checkIns.memberId, desc(checkIns.clientCreatedAt))
+    // By arrival: a phone's own clock can be years off.
+    .orderBy(
+      checkIns.residentId,
+      checkIns.memberId,
+      desc(checkIns.receivedAt),
+      desc(checkIns.clientCreatedAt),
+    )
     .as('latest');
   const people = await db
     .select({
