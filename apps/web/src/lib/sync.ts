@@ -56,14 +56,25 @@ export async function refreshReference({ force = false } = {}): Promise<RefreshR
 
 let running: Promise<void> | null = null;
 
-/** One sync pass. Concurrent calls share the pass already in progress. */
-export function runSync(): Promise<void> {
-  running ??= (async () => {
+/** Send first: a waiting help request matters more than a fresher evacuation-center list. */
+async function sendWaiting(): Promise<void> {
+  await flushOutbox();
+  // Photos after the requests they belong to.
+  await sendPhotos();
+}
+
+/**
+ * One sync pass. Concurrent calls share the pass already in progress, but it may be past its
+ * sending and waiting for an answer (the signal just came back): what is due goes out now.
+ */
+export async function runSync(): Promise<void> {
+  if (running) {
+    await sendWaiting();
+    return running;
+  }
+  running = (async () => {
     try {
-      // Send first: a waiting help request matters more than a fresher evacuation-center list.
-      await flushOutbox();
-      // Photos after the requests they belong to.
-      await sendPhotos();
+      await sendWaiting();
       // Then hear back: is anyone coming? (Only asks while a request is still open.)
       await pullUpdates();
       await refreshReference();

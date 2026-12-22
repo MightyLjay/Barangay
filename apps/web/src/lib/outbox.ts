@@ -193,6 +193,8 @@ async function doFlush(): Promise<void> {
  * spread keeps a whole barangay's phones from hitting the server in the same instant.
  */
 export async function retrySoon(maxJitterMs = 4000): Promise<void> {
+  // A try still under way would set its long wait again when it fails: let it finish first.
+  await flushing?.catch(() => {});
   const at = Date.now() + Math.round(Math.random() * maxJitterMs);
   const sooner = (item: { nextAttemptAt: number }) => {
     item.nextAttemptAt = Math.min(item.nextAttemptAt, at);

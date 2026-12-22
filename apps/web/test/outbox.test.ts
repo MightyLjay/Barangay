@@ -171,6 +171,21 @@ describe('waiting between tries', () => {
     }
   });
 
+  it('goes again soon when the signal comes back while a try is still failing', async () => {
+    let fail: (() => void) | undefined;
+    vi.stubGlobal(
+      'fetch',
+      () => new Promise((_resolve, reject) => (fail = () => reject(new TypeError('timed out')))),
+    );
+    await add(1);
+    const oldTry = flushOutbox();
+    await vi.waitFor(() => expect(fail).toBeDefined());
+    const soon = retrySoon(0);
+    fail!();
+    await Promise.all([oldTry, soon]);
+    expect((await waiting())[0]!.nextAttemptAt).toBeLessThanOrEqual(Date.now());
+  });
+
   it('a new report sends the older ones too, instead of queueing behind their wait', async () => {
     stubServer(noSignal);
     await add(1);
