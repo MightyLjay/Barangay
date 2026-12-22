@@ -7,10 +7,11 @@ import { inputClass } from '../../components/formStyles';
 import { closeIncident, createIncident, fetchIncidents, updateIncident } from '../../lib/admin';
 import { formatDateTime } from '../../lib/format';
 import {
-  LoadProblem,
   Field,
+  LoadProblem,
   PageTitle,
   card,
+  focusFirstError,
   primaryButton,
   secondaryButton,
   useErrorMessage,
@@ -158,9 +159,12 @@ function NewIncident({ onSaved }: { onSaved: (message: string) => void }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) return setError(t('manage.required'));
+    if (!name.trim()) {
+      setError(t('manage.required'));
+      return focusFirstError(event.currentTarget);
+    }
     setError(undefined);
     setBusy(true);
     setFailure(null);
@@ -230,9 +234,12 @@ function ActiveIncident({
     }
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) return setError(t('manage.required'));
+    if (!name.trim()) {
+      setError(t('manage.required'));
+      return focusFirstError(event.currentTarget);
+    }
     setError(undefined);
     void run(
       () =>

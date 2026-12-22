@@ -98,6 +98,23 @@ export function Field({
   );
 }
 
+/** After a failed check: to the first field with a message, once the messages are on screen. */
+export function focusFirstError(form: HTMLElement, selector = '[aria-invalid="true"]') {
+  requestAnimationFrame(() => form.querySelector<HTMLElement>(selector)?.focus());
+}
+
+/**
+ * For a form that opens above a long list: starts in its first field, which also brings the form
+ * into view when Edit was pressed further down.
+ */
+export function useFocusOnOpen() {
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    form.current?.querySelector<HTMLElement>('input, select, textarea')?.focus();
+  }, []);
+  return form;
+}
+
 /** Turns an API failure into one sentence the person can act on. `other` is for unknown ones. */
 export function useErrorMessage(other?: string) {
   const { t } = useTranslation();

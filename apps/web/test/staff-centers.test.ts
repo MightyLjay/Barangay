@@ -1,11 +1,12 @@
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Facility } from '@barangay/shared';
+import StaffCenterEdit from '../src/staff/centers/StaffCenterEdit';
 import StaffCenters from '../src/staff/centers/StaffCenters';
 import { button, field, fill, openScreens, pageText, signedIn, until } from './screen';
 import { noSignal, stubServer } from './server';
 
-export const gym: Facility = {
+const gym: Facility = {
   id: 5,
   barangayId: 1,
   kind: 'evacuation_center',
@@ -28,6 +29,18 @@ export const gym: Facility = {
 beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   await signedIn();
+});
+
+describe('editing a center', () => {
+  it('goes to the first field with a problem', async () => {
+    stubServer((path) => (path === '/facilities' ? { body: [gym] } : noSignal()));
+    openScreens({ '/staff/centers/:id': createElement(StaffCenterEdit) }, '/staff/centers/5');
+    await until(() => field('Capacity'));
+    fill(field('Capacity'), '-1');
+    fill(field('People there now'), '-1');
+    button('Save').click();
+    await until(() => expect(document.activeElement).toBe(field('Capacity')));
+  });
 });
 
 describe('counting people in and out', () => {

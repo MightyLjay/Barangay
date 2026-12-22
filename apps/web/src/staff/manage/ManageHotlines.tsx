@@ -7,14 +7,16 @@ import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
 import { createHotline, fetchHotlines, updateHotline } from '../../lib/admin';
 import {
-  LoadProblem,
   Field,
+  LoadProblem,
   PageTitle,
   card,
+  focusFirstError,
   linkButton,
   primaryButton,
   secondaryButton,
   useErrorMessage,
+  useFocusOnOpen,
   useServerData,
 } from '../ui';
 
@@ -110,6 +112,7 @@ function HotlineForm({
 }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
+  const form = useFocusOnOpen();
   const { barangays } = useReference();
   const [label, setLabel] = useState(hotline?.label ?? '');
   const [number, setNumber] = useState(hotline?.number ?? '');
@@ -120,7 +123,7 @@ function HotlineForm({
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next: typeof errors = {};
     if (!label.trim()) next.label = t('manage.required');
@@ -128,7 +131,7 @@ function HotlineForm({
     const order = Number(sortOrder);
     if (!Number.isInteger(order) || order < 0) next.sort = t('centersAdmin.wholeNumber');
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
 
     const input = {
       label: label.trim(),
@@ -150,7 +153,7 @@ function HotlineForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
+    <form ref={form} onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
       <h3 className="text-lg font-bold text-chart">
         {hotline ? hotline.label : t('manage.addHotline')}
       </h3>

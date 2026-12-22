@@ -8,14 +8,16 @@ import { useReference } from '../../hooks/useReference';
 import { createUser, fetchUsers, updateUser } from '../../lib/admin';
 import { useStaffSession } from '../hooks';
 import {
-  LoadProblem,
   Field,
+  LoadProblem,
   PageTitle,
   card,
+  focusFirstError,
   linkButton,
   primaryButton,
   secondaryButton,
   useErrorMessage,
+  useFocusOnOpen,
   useServerData,
 } from '../ui';
 
@@ -119,6 +121,7 @@ function UserForm({
 }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
+  const form = useFocusOnOpen();
   const { session } = useStaffSession();
   const { barangays } = useReference();
   const [name, setName] = useState(user?.name ?? '');
@@ -136,7 +139,7 @@ function UserForm({
     setBarangayIds((current) => (on ? [...current, id] : current.filter((x) => x !== id)));
   }
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next: typeof errors = {};
     if (!name.trim()) next.name = t('manage.required');
@@ -144,7 +147,7 @@ function UserForm({
     if ((!user || password) && password.length < MIN_PASSWORD)
       next.password = t('manage.passwordShort', { count: MIN_PASSWORD });
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
 
     setBusy(true);
     setFailure(null);
@@ -170,7 +173,7 @@ function UserForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
+    <form ref={form} onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
       <h3 className="text-lg font-bold text-chart">{user ? user.name : t('manage.addUser')}</h3>
       <Field label={t('manage.userName')} error={errors.name}>
         <input

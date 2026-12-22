@@ -6,7 +6,7 @@ import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
 import { updateOrganization } from '../../lib/admin';
-import { Field, PageTitle, card, primaryButton, useErrorMessage } from '../ui';
+import { Field, PageTitle, card, focusFirstError, primaryButton, useErrorMessage } from '../ui';
 
 /**
  * The LGU's name (shown to residents), the number residents text when there is no data, and how
@@ -38,13 +38,13 @@ export default function ManageOrganization() {
     setPrivacyContact(savedPrivacy ?? '');
   }, [savedName, savedSms, savedPrivacy]);
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next: typeof errors = {};
     if (!name.trim()) next.name = t('manage.required');
     if (smsNumber.trim() && !normalizePhMobile(smsNumber)) next.sms = t('profile.phoneInvalid');
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
     setBusy(true);
     setFailure(null);
     setSaved(false);

@@ -155,6 +155,19 @@ describe('a phoned-in request the server refuses', () => {
   });
 });
 
+describe('the form for a phoned-in request', () => {
+  it('goes to the first thing that is missing', async () => {
+    openScreens(screens, '/staff/new');
+    await until(() => expect(field('Barangay').querySelectorAll('option').length).toBe(3));
+    button('Save request').click();
+    await until(() => expect(document.activeElement).toBe(field(/^Rescue/)));
+    field(/^Rescue/).click();
+    await until(() => expect(field(/^Rescue/).checked).toBe(true));
+    button('Save request').click();
+    await until(() => expect(document.activeElement).toBe(field('Barangay')));
+  });
+});
+
 describe('a responder whose account the admin changed', () => {
   const emptyList = { items: [], cursor: 'c1', serverTime: '2026-12-22T01:00:00.000Z' };
 

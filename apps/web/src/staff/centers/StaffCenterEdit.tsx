@@ -23,7 +23,14 @@ import { createFacility, fetchFacilities, updateFacility } from '../../lib/admin
 import { ApiError } from '../../lib/api';
 import { getPosition } from '../../lib/location';
 import { useStaffSession } from '../hooks';
-import { Field, PageTitle, linkButton, primaryButton, useErrorMessage } from '../ui';
+import {
+  Field,
+  PageTitle,
+  focusFirstError,
+  linkButton,
+  primaryButton,
+  useErrorMessage,
+} from '../ui';
 
 type Form = {
   name: string;
@@ -180,11 +187,11 @@ export default function StaffCenterEdit() {
     return next;
   }
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = validate();
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
     setBusy(true);
     setFailure(null);
 
