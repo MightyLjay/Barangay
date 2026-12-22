@@ -18,7 +18,7 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 22 December       | A check before release: fixes for small phones, texts and the sleeping server; more tests               |
 | 22 to 23 December | A full audit: every main flow, security, SMS, offline; what was found is in [AUDIT.md](../AUDIT.md)     |
 
-**Tests:** 219 API tests, 176 web tests, 44 end-to-end tests (71 runs).
+**Tests:** 219 API tests, 178 web tests, 44 end-to-end tests (71 runs).
 
 ## Phase 1 checklist
 
