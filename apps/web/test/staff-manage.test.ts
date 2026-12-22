@@ -1,9 +1,11 @@
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Incident } from '@barangay/shared';
+import { db } from '../src/lib/db';
 import ManageBarangays from '../src/staff/manage/ManageBarangays';
 import ManageHotlines from '../src/staff/manage/ManageHotlines';
 import ManageIncident from '../src/staff/manage/ManageIncident';
+import ManageOrganization from '../src/staff/manage/ManageOrganization';
 import ManageUsers from '../src/staff/manage/ManageUsers';
 import {
   RESPONDER_USER,
@@ -93,7 +95,88 @@ describe.each([
   });
 });
 
+describe('two admins editing at once', () => {
+  /** Answers a save with what the server would have after it. */
+  const saves = (path: string, list: object[]) =>
+    stubServer((asked, body) =>
+      asked === path
+        ? { body: list }
+        : asked.startsWith(`${path}/`)
+          ? { body: { ...list[0], ...(body as object) } }
+          : noSignal(),
+    );
+  const sent = (calls: { path: string; body: unknown }[], path: string) =>
+    calls.filter((call) => call.path.startsWith(`${path}/`)).map((call) => call.body);
+
+  it('a new name for the emergency leaves the wind signal alone', async () => {
+    const calls = saves('/incidents', [typhoon]);
+    openScreens({ '/': createElement(ManageIncident) }, '/');
+    await until(() => field('Name'));
+    fill(field('Name'), 'Typhoon Pepito (Man-yi)');
+    button('Save').click();
+    await until(() => expect(pageText()).toContain('Saved.'));
+    expect(sent(calls, '/incidents')).toEqual([{ name: 'Typhoon Pepito (Man-yi)' }]);
+
+    // The next change counts from what was saved, not from when the page was opened.
+    fill(field('PAGASA wind signal'), '3');
+    button('Save').click();
+    await until(() => expect(sent(calls, '/incidents')).toHaveLength(2));
+    expect(sent(calls, '/incidents')[1]).toEqual({ windSignal: 3 });
+  });
+
+  it.each([
+    ['/hotlines', ManageHotlines, 'Name', { label: 'New name' }],
+    ['/barangays', ManageBarangays, 'Barangay name', { name: 'New name' }],
+    ['/users', ManageUsers, 'Full name', { name: 'New name' }],
+  ] as const)('only the changed field of %s is saved', async (path, Screen, name, change) => {
+    const calls = saves(path, lists[path]);
+    openScreens({ '/': createElement(Screen) }, '/');
+    await until(() => button('Edit Hotline 1'));
+    button('Edit Hotline 1').click();
+    await until(() => field(name));
+    fill(field(name), 'New name');
+    button('Save').click();
+    await until(() => expect(pageText()).toContain('Saved.'));
+    expect(sent(calls, path)).toEqual([change]);
+  });
+
+  it('only the changed field of the organization is saved', async () => {
+    await db.meta.put({
+      key: 'reference',
+      org: { slug: 'demo', name: 'Demo', smsNumber: '+639170000000', privacyContact: 'Hall' },
+      incident: null,
+      fetchedAt: 1,
+    } as never);
+    const calls = stubServer((path) => (path === '/organization' ? { body: {} } : noSignal()));
+    openScreens({ '/': createElement(ManageOrganization) }, '/');
+    await until(() => expect(field(/^Name/).value).toBe('Demo'));
+    fill(field(/^Data Protection/), 'Room 2');
+    button('Save').click();
+    await until(() => expect(calls.some((call) => call.path === '/organization')).toBe(true));
+    expect(calls.find((call) => call.path === '/organization')!.body).toEqual({
+      privacyContact: 'Room 2',
+    });
+  });
+});
+
 describe('the current emergency', () => {
+  it('shows the one someone else declared a moment ago', async () => {
+    let declared = false;
+    stubServer((path, body) => {
+      if (path !== '/incidents') return noSignal();
+      if (!body) return { body: declared ? [typhoon] : [] };
+      declared = true;
+      return { status: 409, body: { error: 'incident_active' } };
+    });
+    openScreens({ '/': createElement(ManageIncident) }, '/');
+    await until(() => button('Declare emergency'));
+    fill(field('Name'), 'Bagyong Pepito');
+    button('Declare emergency').click();
+    await until(() => button('Close this emergency'));
+    expect(field('Name').value).toBe('Typhoon Pepito');
+    expect(pageText()).toContain('Someone else just declared an emergency.');
+  });
+
   it('is not closed by a double tap', async () => {
     const calls = stubServer((path) =>
       path === '/incidents'

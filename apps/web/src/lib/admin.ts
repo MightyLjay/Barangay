@@ -53,6 +53,20 @@ async function send<T>(
   return schema.parse(await staffFetch<unknown>(path, { method, json }));
 }
 
+/**
+ * What this person changed since the form was opened, or null for nothing. Sending every field
+ * would put back what another admin changed in the meantime.
+ */
+export function onlyChanges<T extends object>(
+  after: T,
+  before: { [K in keyof T]: unknown },
+): Partial<T> | null {
+  const changed = Object.entries(after).filter(
+    ([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key as keyof T]),
+  );
+  return changed.length > 0 ? (Object.fromEntries(changed) as Partial<T>) : null;
+}
+
 /** Reference data changed: update this phone's copy now instead of in 5 minutes. */
 async function afterReferenceChange<T>(result: T): Promise<T> {
   void refreshReference({ force: true });

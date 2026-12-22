@@ -4,7 +4,7 @@ import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
 import type { Barangay } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
-import { createBarangay, fetchBarangays, updateBarangay } from '../../lib/admin';
+import { createBarangay, fetchBarangays, onlyChanges, updateBarangay } from '../../lib/admin';
 import {
   Field,
   LoadProblem,
@@ -145,8 +145,12 @@ function BarangayForm({
     setBusy(true);
     setFailure(null);
     try {
-      if (barangay) await updateBarangay(barangay.id, { ...input, archived });
-      else await createBarangay(input);
+      if (barangay) {
+        const changes = onlyChanges({ ...input, archived }, barangay);
+        if (changes) await updateBarangay(barangay.id, changes);
+      } else {
+        await createBarangay(input);
+      }
       onSaved();
     } catch (err) {
       setFailure(errorMessage(err));

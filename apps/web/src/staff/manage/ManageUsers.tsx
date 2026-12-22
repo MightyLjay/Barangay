@@ -5,7 +5,7 @@ import { STAFF_ROLES, type StaffRole, type StaffUser } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
-import { createUser, fetchUsers, updateUser } from '../../lib/admin';
+import { createUser, fetchUsers, onlyChanges, updateUser } from '../../lib/admin';
 import { useStaffSession } from '../hooks';
 import {
   Field,
@@ -153,13 +153,10 @@ function UserForm({
     setFailure(null);
     try {
       if (user) {
-        await updateUser(user.id, {
-          name: name.trim(),
-          role,
-          barangayIds,
-          isActive,
-          ...(password ? { password } : {}),
-        });
+        const changes = onlyChanges({ name: name.trim(), role, barangayIds, isActive }, user);
+        if (changes || password) {
+          await updateUser(user.id, { ...changes, ...(password ? { password } : {}) });
+        }
         onSaved(password ? t('manage.passwordChanged') : t('manage.saved'));
       } else {
         await createUser({ name: name.trim(), email: email.trim(), password, role, barangayIds });

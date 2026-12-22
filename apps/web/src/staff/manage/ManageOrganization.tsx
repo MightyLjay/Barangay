@@ -5,7 +5,7 @@ import { normalizePhMobile } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
-import { updateOrganization } from '../../lib/admin';
+import { onlyChanges, updateOrganization } from '../../lib/admin';
 import { Field, PageTitle, card, focusFirstError, primaryButton, useErrorMessage } from '../ui';
 
 /**
@@ -40,6 +40,7 @@ export default function ManageOrganization() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!org) return;
     const next: typeof errors = {};
     if (!name.trim()) next.name = t('manage.required');
     if (smsNumber.trim() && !normalizePhMobile(smsNumber)) next.sms = t('profile.phoneInvalid');
@@ -49,11 +50,13 @@ export default function ManageOrganization() {
     setFailure(null);
     setSaved(false);
     try {
-      await updateOrganization({
+      const input = {
         name: name.trim(),
         smsNumber: smsNumber.trim() || null,
         privacyContact: privacyContact.trim() || null,
-      });
+      };
+      const changes = onlyChanges(input, { ...org, privacyContact: org.privacyContact ?? null });
+      if (changes) await updateOrganization(changes);
       setSaved(true);
     } catch (err) {
       setFailure(errorMessage(err));

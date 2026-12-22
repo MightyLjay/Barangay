@@ -5,7 +5,7 @@ import type { Hotline } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
-import { createHotline, fetchHotlines, updateHotline } from '../../lib/admin';
+import { createHotline, fetchHotlines, onlyChanges, updateHotline } from '../../lib/admin';
 import {
   Field,
   LoadProblem,
@@ -142,8 +142,12 @@ function HotlineForm({
     setBusy(true);
     setFailure(null);
     try {
-      if (hotline) await updateHotline(hotline.id, { ...input, archived });
-      else await createHotline(input);
+      if (hotline) {
+        const changes = onlyChanges({ ...input, archived }, hotline);
+        if (changes) await updateHotline(hotline.id, changes);
+      } else {
+        await createHotline(input);
+      }
       onSaved();
     } catch (err) {
       setFailure(errorMessage(err));
