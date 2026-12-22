@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type { DashboardSummary, HelpRequestInput } from '@barangay/shared';
-import { barangays, helpRequests } from '../src/db/schema';
+import { barangays, helpRequests, householdMembers } from '../src/db/schema';
 import { ADMIN, RESPONDER, startTestApp, type TestApp } from './helpers';
 
 let app: TestApp;
@@ -163,6 +163,64 @@ describe('dashboard summary', () => {
       capacity: 930,
       headcount: 305,
     });
+  });
+
+  it('keeps a person marked safe as their own person after they leave the household', async () => {
+    const device = newDevice();
+    const ana = randomUUID();
+    const save = (household: unknown[]) =>
+      op('resident.upsert', {
+        id: device.id,
+        displayName: 'Maria',
+        barangayId: brgy['Poblacion'],
+        phone: null,
+        language: 'en',
+        consentVersion: 'test',
+        consentAt: new Date().toISOString(),
+        smsAlerts: false,
+        household,
+      });
+    const checkIn = (memberId: string | null, status: string) =>
+      op('check_in.create', {
+        id: randomUUID(),
+        memberId,
+        status,
+        facilityId: null,
+        at: new Date().toISOString(),
+      });
+    const push = async (...ops: ReturnType<typeof op>[]) => {
+      const res = await app.call('POST', '/sync/push', { device: device.token, body: { ops } });
+      return res.body.results.map((r: { status: string; reason?: string }) => r.reason ?? r.status);
+    };
+    const before = (await summary(admin)).checkIns;
+    const change = async () => {
+      const now = (await summary(admin)).checkIns;
+      return { safe: now.safe - before.safe, evacuated: now.evacuated - before.evacuated };
+    };
+    await push(
+      save([
+        { id: ana, name: 'Ana', ageGroup: 'child' },
+        { id: randomUUID(), name: 'Ben', ageGroup: 'adult' },
+      ]),
+      checkIn(null, 'safe'),
+      checkIn(ana, 'evacuated'),
+    );
+    expect(await change()).toEqual({ safe: 1, evacuated: 1 });
+
+    await push(save([]));
+    // Maria is still safe, Ana still evacuated; Ana's name is gone and nothing new can be added.
+    expect(await change()).toEqual({ safe: 1, evacuated: 1 });
+    const left = await app.db
+      .select({ id: householdMembers.id, name: householdMembers.name })
+      .from(householdMembers)
+      .where(eq(householdMembers.residentId, device.id));
+    expect(left).toEqual([{ id: ana, name: '' }]);
+    expect(await push(checkIn(ana, 'safe'))).toEqual(['unknown_member']);
+    // Back in the household: the same person as before.
+    expect(
+      await push(save([{ id: ana, name: 'Ana', ageGroup: 'child' }]), checkIn(ana, 'safe')),
+    ).toEqual(['applied', 'applied']);
+    expect(await change()).toEqual({ safe: 2, evacuated: 0 });
   });
 
   it('limits a responder to their barangays', async () => {

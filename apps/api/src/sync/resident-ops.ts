@@ -104,18 +104,20 @@ export const residentUpsert: OpHandler = async (data, oc) => {
     }
 
     // Full replace, keeping ids, so past check-ins still point at the right person.
-    if (memberIds.length > 0) {
-      await tx
-        .delete(householdMembers)
-        .where(
-          and(
-            eq(householdMembers.residentId, profile.id),
-            notInArray(householdMembers.id, memberIds),
-          ),
-        );
-    } else {
-      await tx.delete(householdMembers).where(eq(householdMembers.residentId, profile.id));
-    }
+    const removed = and(
+      eq(householdMembers.residentId, profile.id),
+      memberIds.length > 0 ? notInArray(householdMembers.id, memberIds) : undefined,
+    );
+    const checkedIn = tx
+      .select({ id: checkIns.memberId })
+      .from(checkIns)
+      .where(and(eq(checkIns.residentId, profile.id), isNotNull(checkIns.memberId)));
+    await tx
+      .delete(householdMembers)
+      .where(and(removed, notInArray(householdMembers.id, checkedIn)));
+    // Someone who checked in stays as an id without a name (as after "Remove my information"): a
+    // check-in with no member means the resident, so theirs would replace the resident's own.
+    await tx.update(householdMembers).set({ name: '', updatedAt: new Date() }).where(removed);
     for (const [index, member] of profile.household.entries()) {
       await tx
         .insert(householdMembers)
@@ -165,7 +167,7 @@ export const checkInCreate: OpHandler = async (data, oc) => {
       .where(
         and(eq(householdMembers.id, input.memberId), eq(householdMembers.residentId, resident.id)),
       );
-    if (!member) return rejected('unknown_member');
+    if (!member?.name) return rejected('unknown_member');
     personName = member.name;
   }
 

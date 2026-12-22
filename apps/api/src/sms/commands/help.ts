@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import { OPEN_HELP_STATUSES, type ParsedSms } from '@barangay/shared';
 import { helpRequestEvents, helpRequests, householdMembers } from '../../db/schema';
 import { findPossibleDuplicate } from '../../help/duplicates';
@@ -95,7 +95,7 @@ export async function help(s: Scope, p: Extract<ParsedSms, { command: 'HELP' }>)
     const [household] = await tx
       .select({ count: sql<number>`count(*)::int` })
       .from(householdMembers)
-      .where(eq(householdMembers.residentId, resident.id));
+      .where(and(eq(householdMembers.residentId, resident.id), ne(householdMembers.name, '')));
     peopleCount = 1 + (household?.count ?? 0);
   }
   const id = crypto.randomUUID();

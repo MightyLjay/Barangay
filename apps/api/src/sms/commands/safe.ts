@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray } from 'drizzle-orm';
+import { and, eq, gte, inArray, ne } from 'drizzle-orm';
 import type { ParsedSms } from '@barangay/shared';
 import { checkIns, householdMembers, residents, smsMessages } from '../../db/schema';
 import { replies } from '../replies';
@@ -115,7 +115,8 @@ export async function safe(s: Scope, p: Extract<ParsedSms, { command: 'SAFE' }>)
     ? await tx
         .select({ id: householdMembers.id, name: householdMembers.name })
         .from(householdMembers)
-        .where(eq(householdMembers.residentId, r.id))
+        // Without a name: removed from the household, kept only for their earlier check-ins.
+        .where(and(eq(householdMembers.residentId, r.id), ne(householdMembers.name, '')))
     : [];
   const members = isWholeHousehold(p, r, household) ? household : [];
   const rows =
