@@ -35,6 +35,7 @@ const REPLACEMENTS: Record<string, string> = {
   '\t': ' ',
   '`': "'",
   '´': "'",
+  '₱': 'P',
 };
 
 export function isGsm7(text: string): boolean {

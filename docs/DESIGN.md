@@ -303,12 +303,12 @@ Parser rules:
   longer text that starts with them ("Cancel na po ba ang klase?") goes to the staff inbox.
 - REG records consent (`consent_version = sms:<notice version>`) and turns alerts on; it needs a barangay.
   STOP sets `sms_opt_out` (alerts only — replies to the person's own texts still go out).
-- REG from a number lifts its STOP for **every** profile on that number (STOP covered the whole number).
+- REG from a number lifts its STOP for **every** profile on that number (STOP covered the whole number). A STOP from a number never seen before is kept too (the number and nothing else), and when someone changes number in the app the STOP stays with the old one.
 - **Alerts (broadcasts) by SMS** go to numbers with `sms_alerts` on, in the chosen barangays, **one text
   per number** (a family phone shared by several profiles gets one, in the language of the profile updated
   last), and never to a number where any profile has `sms_opt_out` — STOP came from the phone itself, so it
   beats a ticked app checkbox. Tagalog profiles get the Tagalog text when the admin wrote one.
-- Alert texts are sent in batches (Semaphore: up to 500 numbers per call, 1,000 allowed); replies to people
+- Alert texts are sent in batches (Semaphore: up to 500 numbers per call, 1,000 allowed). A batch that gets no answer in time is marked failed, not sent again: it may have gone out, and would be billed twice; replies to people
   who texted us are always sent before queued alerts.
 - Texts from non-mobile senders (network promos, short codes) are stored as `ignored` and never answered.
   A full number from another country is not answered either, but its text waits in the staff inbox.

@@ -119,9 +119,14 @@ async function settle(db: Db, row: Row, result: Result) {
 /** Records one result; a failure to record must not stop the other rows from being recorded. */
 async function record(db: Db, row: Row, result: Result) {
   try {
-    await settle(db, row, result);
+    await settle(db, row, result).catch((error: unknown) => {
+      if (!result.ok || result.providerMsgId === null) throw error;
+      // Another row has this id already (one id for a whole call). It was sent: say so without it,
+      // or the row would be sent again.
+      return settle(db, row, { ok: true, providerMsgId: null });
+    });
   } catch (error) {
-    console.error(`SMS ${row.id}: could not record the send result`, error);
+    console.error(`SMS ${row.id}: could not record the send result`, String(error).slice(0, 200));
   }
 }
 
@@ -166,6 +171,17 @@ async function claim(db: Db, provider: SmsProvider, now: Date): Promise<Row[]> {
 export async function drainSmsQueue(db: Db, providers: readonly SmsProvider[]): Promise<number> {
   const now = new Date();
   let tried = 0;
+  // Tried as often as we allow, and no result was ever saved: stop, whatever became of it.
+  await db
+    .update(smsMessages)
+    .set({ status: 'failed', error: 'No result after the last try', nextAttemptAt: null })
+    .where(
+      and(
+        eq(smsMessages.status, 'sending'),
+        lte(smsMessages.nextAttemptAt, now),
+        gte(smsMessages.attempts, MAX_ATTEMPTS),
+      ),
+    );
   for (const provider of providers) {
     const rows = await claim(db, provider, now);
     tried += rows.length;
@@ -227,12 +243,20 @@ export async function drainSmsQueue(db: Db, providers: readonly SmsProvider[]): 
   return tried;
 }
 
-/** True while any text is waiting to be sent or retried (or is being sent right now). */
-export async function hasUnsentSms(db: Db): Promise<boolean> {
+/**
+ * True while any text is waiting to be sent or retried (or is being sent right now) through these
+ * providers. Texts left behind by one that was switched off must not keep the database awake.
+ */
+export async function hasUnsentSms(db: Db, providers: readonly string[]): Promise<boolean> {
   const rows = await db
     .select({ id: smsMessages.id })
     .from(smsMessages)
-    .where(inArray(smsMessages.status, ['queued', 'sending']))
+    .where(
+      and(
+        inArray(smsMessages.status, ['queued', 'sending']),
+        inArray(smsMessages.provider, [...providers]),
+      ),
+    )
     .limit(1);
   return rows.length > 0;
 }
@@ -258,6 +282,7 @@ export function startSmsWorker(
 ) {
   const log = options.log ?? console.error;
   const isBusy = options.isBusy ?? (() => true);
+  const names = providers.map((p) => p.name);
   let running = false;
   // Texts may be left from before a restart: look once at startup.
   let maybeUnsent = true;
@@ -275,7 +300,7 @@ export function startSmsWorker(
       }
       // While busy, new texts can arrive at any moment; once idle, stop when nothing is waiting
       // (a retry scheduled for later keeps the worker going until it is sent or gives up).
-      const unsent = busy || (await hasUnsentSms(db));
+      const unsent = busy || (await hasUnsentSms(db, names));
       // A wake() during this run may be for texts committed after the check above.
       maybeUnsent = unsent || wakes !== wakesBefore;
     } catch (error) {

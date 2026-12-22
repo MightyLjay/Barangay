@@ -49,14 +49,25 @@ export async function register(
   if (blocked.length > 0) {
     await tx.update(residents).set({ smsOptOut: false }).where(inArray(residents.id, blocked));
   }
+  // Alerts follow the profile, so confirm the barangay in it, whatever the text said.
+  const alertsFor = appResident ? appResident.barangayId : barangayId;
   return {
-    reply: replies.regDone(s.lang, { barangayName: barangayName(s, barangayId) ?? '' }),
+    reply: replies.regDone(s.lang, { barangayName: barangayName(s, alertsFor) ?? '' }),
     related: { type: 'resident', id },
   };
 }
 
+/** STOP belongs to the number: one we have never seen is kept too, with nothing but the number. */
 export async function stop(s: Scope): Promise<Outcome> {
-  if (s.known.length > 0) {
+  if (s.known.length === 0) {
+    await s.tx.insert(residents).values({
+      id: crypto.randomUUID(),
+      orgId: s.orgId,
+      phone: s.phone,
+      language: s.lang,
+      smsOptOut: true,
+    });
+  } else {
     await s.tx
       .update(residents)
       .set({ smsOptOut: true, updatedAt: new Date() })

@@ -1,4 +1,5 @@
 import Client, { type HttpClient } from 'android-sms-gateway';
+import { normalizePhMobile } from '@barangay/shared';
 import type { Env } from '../env';
 
 /**
@@ -122,6 +123,7 @@ export class SemaphoreSmsProvider implements SmsProvider {
   constructor(
     private readonly options: { apiKey: string; senderName?: string },
     private readonly url = 'https://api.semaphore.co/api/v4/messages',
+    private readonly timeoutMs = TIMEOUT_MS,
   ) {}
 
   /** Semaphore takes up to 1,000 numbers per call; 500 keeps each request small and quick. */
@@ -144,21 +146,28 @@ export class SemaphoreSmsProvider implements SmsProvider {
     const response = await fetch(this.url, {
       method: 'POST',
       body: form,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(this.timeoutMs),
+    }).catch((error: unknown) => {
+      // It may have taken all of them and only answered late. Trying again would send, and bill,
+      // the same alert to everyone twice.
+      if (error instanceof Error && error.name === 'TimeoutError') {
+        throw new SmsSendError('No answer in time: this text may have been sent', true);
+      }
+      throw error;
     });
     if (!response.ok) throw await readFailure(response);
     const data = (await response.json().catch(() => null)) as unknown;
     if (!Array.isArray(data)) {
       throw new SmsSendError(`Unexpected response: ${JSON.stringify(data).slice(0, 300)}`, false);
     }
-    // One entry per number, each naming the number it went to ("639171234567").
+    // One entry per number, each naming the number it went to ("639171234567" or "0917…").
     const sent = new Map<string, string | null>();
     for (const entry of data as Record<string, unknown>[]) {
       const recipient = typeof entry.recipient === 'string' ? entry.recipient : '';
       const status = String(entry.status ?? '').toLowerCase();
       if (!recipient || status === 'failed' || status === 'refunded') continue;
       sent.set(
-        `+${recipient.replace(/^\+/, '')}`,
+        normalizePhMobile(recipient) ?? recipient,
         entry.message_id == null ? null : String(entry.message_id),
       );
     }

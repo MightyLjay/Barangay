@@ -68,6 +68,21 @@ export const residentUpsert: OpHandler = async (data, oc) => {
   };
 
   const saved = await db.transaction(async (tx) => {
+    let smsOptOut: boolean | undefined;
+    if (!isNew) {
+      // STOP was texted from the old number and stays with it: it may become someone else's. The
+      // new number never asked to stop.
+      const [before] = await tx
+        .select({ phone: residents.phone, smsOptOut: residents.smsOptOut })
+        .from(residents)
+        .where(eq(residents.id, profile.id));
+      if (before?.smsOptOut && before.phone && before.phone !== profile.phone) {
+        await tx
+          .insert(residents)
+          .values({ id: crypto.randomUUID(), orgId, phone: before.phone, smsOptOut: true });
+        smsOptOut = false;
+      }
+    }
     if (isNew) {
       await tx.insert(residents).values({
         id: profile.id,
@@ -80,7 +95,7 @@ export const residentUpsert: OpHandler = async (data, oc) => {
       // while this push was on its way: it must not bring the name, phone and household back.
       const updated = await tx
         .update(residents)
-        .set(fields)
+        .set({ ...fields, smsOptOut })
         .where(and(eq(residents.id, profile.id), isNotNull(residents.deviceTokenHash)))
         .returning({ id: residents.id });
       if (updated.length === 0) return false;

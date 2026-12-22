@@ -1,6 +1,7 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import { PRIVACY_NOTICE_VERSION } from '@barangay/shared';
 import {
   checkIns,
   helpRequestEvents,
@@ -445,6 +446,65 @@ describe('SMS webhook', () => {
     expect((await requestsFrom(phone))[0]).toMatchObject({ verified: true, type: 'shelter' });
   });
 
+  it('keeps a STOP from a number it has never seen, and leaves it on the number', async () => {
+    const phone = '+639171140001';
+    await text(phone, 'STOP');
+    const [row] = await t.db.select().from(residents).where(eq(residents.phone, phone));
+    expect(row).toMatchObject({ smsOptOut: true, displayName: null, consentAt: null });
+
+    // Someone who stopped alerts and then changes number in the app: the old number stays
+    // stopped (it may go to somebody else), the new one never texted STOP.
+    const id = crypto.randomUUID();
+    const device = `${id}.${randomBytes(32).toString('base64url')}`;
+    const register = (number: string) =>
+      t.call('POST', '/sync/push', {
+        device,
+        body: {
+          ops: [
+            {
+              opId: crypto.randomUUID(),
+              type: 'resident.upsert',
+              data: {
+                id,
+                displayName: 'Lina Ramos',
+                barangayId: 1,
+                phone: number,
+                language: 'tl',
+                consentVersion: PRIVACY_NOTICE_VERSION,
+                consentAt: new Date().toISOString(),
+                smsAlerts: true,
+                household: [],
+              },
+            },
+          ],
+        },
+      });
+    await register('+639171140002');
+    await text('+639171140002', 'STOP');
+    await register('+639171140003');
+    const optOut = async (number: string) =>
+      (await t.db.select().from(residents).where(eq(residents.phone, number))).map(
+        (r) => r.smsOptOut,
+      );
+    expect(await optOut('+639171140002')).toEqual([true]);
+    expect(await optOut('+639171140003')).toEqual([false]);
+  });
+
+  it('confirms REG for the barangay in the profile, which decides the alerts', async () => {
+    const phone = '+639171140004';
+    await t.db.insert(residents).values({
+      id: crypto.randomUUID(),
+      orgId: t.orgId,
+      barangayId: 2,
+      phone,
+      displayName: 'Juan Cruz',
+      deviceTokenHash: 'x'.repeat(64),
+      consentAt: new Date(),
+    });
+    await text(phone, 'REG Juan Cruz Santa Cruz');
+    expect((await repliesTo(phone))[0]).toContain('San Isidro');
+  });
+
   it('sends unreadable texts to the staff inbox', async () => {
     const phone = '+639171110008';
     await text(phone, 'pls po tulong baha na');
@@ -474,6 +534,98 @@ describe('SMS webhook', () => {
     expect(handled.body).toMatchObject({ handledByName: 'Demo Responder' });
     const again = await t.call('GET', '/sms/inbox', { token: responder });
     expect(again.body.items.some((m: { id: string }) => m.id === mine[0].id)).toBe(false);
+  });
+
+  it('never pushes a call for help off the inbox, however many texts wait', async () => {
+    const [help] = await t.db
+      .insert(smsMessages)
+      .values({
+        orgId: t.orgId,
+        direction: 'in',
+        phone: '+639171130001',
+        body: 'Tulungan nyo po kami, nasa bubong na kami',
+        provider: 'webhook',
+        status: 'received',
+        parseStatus: 'failed',
+        createdAt: new Date(Date.now() - 3_600_000),
+      })
+      .returning({ id: smsMessages.id });
+    const chatter = await t.db
+      .insert(smsMessages)
+      .values(
+        Array.from({ length: 210 }, () => ({
+          orgId: t.orgId,
+          direction: 'in' as const,
+          phone: '+639171130002',
+          body: 'ok po salamat',
+          provider: 'webhook',
+          status: 'received' as const,
+          parseStatus: 'failed' as const,
+        })),
+      )
+      .returning({ id: smsMessages.id });
+    const inbox = await t.call('GET', '/sms/inbox', { token: responder });
+    expect(inbox.body.items).toHaveLength(200);
+    expect(inbox.body.items.map((m: { id: string }) => m.id)).toContain(help!.id);
+    await t.db.delete(smsMessages).where(
+      inArray(
+        smsMessages.id,
+        [help!, ...chatter].map((m) => m.id),
+      ),
+    );
+  });
+
+  it('handles the good texts of a batch when one of them is unusable', async () => {
+    const phone = '+639171130003';
+    const res = await t.call('POST', `/webhooks/sms/inbound?token=${TOKEN}`, {
+      body: {
+        event: 'sms:batch:received',
+        id: 'evt-batch',
+        payload: {
+          messages: [
+            { messageId: 'b1', message: 'no sender' },
+            { messageId: 'b2', message: 42, sender: '09171130009' },
+            { messageId: 'b3', message: `HELP FOOD 2 Mabini ${'x'.repeat(3000)}`, sender: phone },
+            { messageId: 'b4', message: 'TULONG\u0000 SAGIP 5 San Isidro', sender: '09171130004' },
+            { messageId: 'b5', message: 'TULONG', sender: '09171130005', receivedAt: null },
+          ],
+        },
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true, received: 3, duplicates: 0 });
+    expect(await requestsFrom(phone)).toHaveLength(1);
+    expect((await requestsFrom('+639171130004'))[0]).toMatchObject({ peopleCount: 5 });
+    expect(await requestsFrom('+639171130005')).toHaveLength(1);
+  });
+
+  it('shows an answer in other words on the open request it belongs to', async () => {
+    const phone = '+639171130006';
+    await text(phone, 'TULONG SAGIP 5');
+    const [request] = await requestsFrom(phone);
+    await text(phone, 'Sa likod po kami ng simbahan sa San Isidro, pula ang gate');
+    const thread = await t.call('GET', `/help-requests/${request!.id}/texts`, { token: admin });
+    expect(thread.body.items.map((m: { body: string }) => m.body)).toContain(
+      'Sa likod po kami ng simbahan sa San Isidro, pula ang gate',
+    );
+    const detail = await t.call('GET', `/help-requests/${request!.id}`, { token: admin });
+    expect(detail.body.events.at(-1)).toMatchObject({
+      kind: 'note',
+      note: 'SMS: Sa likod po kami ng simbahan sa San Isidro, pula ang gate',
+    });
+    // It still waits for a person: nobody has read it yet.
+    const inbox = await t.call('GET', '/sms/inbox', { token: responder });
+    expect(inbox.body.items.some((m: { phone: string }) => m.phone === phone)).toBe(true);
+  });
+
+  it('opens a second request for another family texting from the same phone', async () => {
+    const phone = '+639171130007';
+    await text(phone, 'TULONG SAGIP 5 San Isidro tabi ng kapilya');
+    await text(phone, 'TULONG SAGIP 5 San Isidro tabi ng kapilya, nasa bubong');
+    expect(await requestsFrom(phone)).toHaveLength(1);
+    await text(phone, 'TULONG SAGIP 3 San Isidro likod ng palengke, ibang pamilya');
+    const [first, second] = await requestsFrom(phone);
+    expect(second).toMatchObject({ peopleCount: 3, possibleDuplicateOf: first!.id });
   });
 
   it('ignores texts that are not from a mobile number', async () => {
@@ -651,6 +803,16 @@ describe('the conversation behind a request', () => {
     });
     expect(await repliesTo(phone)).toContain(reply);
 
+    // Many texts from the family use up their own automatic replies, not the staff's.
+    for (let i = 0; i < 6; i++) await text('09171110099', 'STATUS');
+    for (let i = 0; i < 6; i++) {
+      const again = await t.call('POST', `/help-requests/${request!.id}/texts`, {
+        token: responder,
+        body: { body: `We are at the plaza now (${i}).` },
+      });
+      expect(again.status).toBe(201);
+    }
+
     const empty = await t.call('POST', `/help-requests/${request!.id}/texts`, {
       token: admin,
       body: { body: '   ' },
@@ -662,5 +824,15 @@ describe('the conversation behind a request', () => {
     const [outside] = await requestsFrom('+639171110098');
     const hidden = await t.call('GET', `/help-requests/${outside!.id}/texts`, { token: responder });
     expect(hidden.status).toBe(404);
+
+    // Nor may a responder file a text under a request they can't open.
+    await text('09171110097', 'saan po ang evacuation');
+    const inbox = await t.call('GET', '/sms/inbox', { token: responder });
+    const waiting = inbox.body.items.find((m: { phone: string }) => m.phone === '+639171110097');
+    const filed = await t.call('POST', `/sms/${waiting.id}/handled`, {
+      token: responder,
+      body: { helpRequestId: outside!.id },
+    });
+    expect(filed.status).toBe(404);
   });
 });

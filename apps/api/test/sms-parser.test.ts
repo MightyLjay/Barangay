@@ -363,6 +363,7 @@ describe('GSM-7', () => {
   it('keeps Filipino text in the cheap alphabet', () => {
     expect(toGsm7('Niño’s “house” — 5 tao…')).toBe('Niño\'s "house" - 5 tao...');
     expect(toGsm7('Á é ü 🙏')).toBe('A é ü ?');
+    expect(toGsm7('₱500')).toBe('P500');
   });
 
   it('counts segments', () => {
