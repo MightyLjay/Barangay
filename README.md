@@ -85,9 +85,11 @@ local SIM running an SMS gateway app. Bulk alerts go out through Semaphore. Both
 
 ### It is built for 2G and older phones
 
-- The resident app is about **210 KB gzipped** in total. The staff screens, their text and the map are
-  separate files that residents never download.
-- A help request is about 300 bytes. Reference data is fetched as changes since the last sync.
+- The resident app is about **210 KB of JavaScript, gzipped** (about 245 KB for the whole first visit, with
+  styles, font and data). The staff screens, their text and the map are separate files that residents
+  never download.
+- A help request is about 300 bytes. The lists of centers, hotlines and alerts are downloaded again only
+  when something in them changed; otherwise the server answers with an empty `304`.
 - A photo with a request is made small on the phone (about 100 KB instead of several MB, with hidden
   details such as where it was taken removed) and goes out only after the request itself has arrived.
 - The design follows a formal public-service style: large touch targets, high contrast, line icons, red
