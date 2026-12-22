@@ -1,15 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
-import { isOpen } from '../lib/help';
+import { isActive, requestsForHome } from '../lib/help';
 
-/** Requests for help made on this phone that still need attention, newest first. */
+/** Requests for help made on this phone that are still open, newest first. */
 export function useOpenHelpRequests() {
   return (
     useLiveQuery(async () => {
       const all = await db.helpRequests.orderBy('createdAt').reverse().toArray();
-      return all.filter((r) => r.delivery !== 'rejected' && isOpen(r.status));
+      return all.filter(isActive);
     }) ?? []
   );
+}
+
+/** The ones Home shows: also a refused one, for a while (see requestsForHome). */
+export function useHomeHelpRequests() {
+  return useLiveQuery(async () => requestsForHome(await db.helpRequests.toArray())) ?? [];
 }
 
 /** One request, or null once loaded if it isn't on this phone. */

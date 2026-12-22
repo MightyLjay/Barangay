@@ -28,7 +28,10 @@ import { cancelHelpRequest, isOpen, pullUpdates } from '../lib/help';
 import { formatRelativeTime, intlLocale } from '../lib/format';
 
 const POLL_MS = 30_000;
-/** Offer "send by SMS" if the request is still on the phone after this long, even with signal. */
+/**
+ * Offer "send by SMS" if the request is still on the phone after this long, even with signal (or at
+ * once when the server refused it).
+ */
 const SMS_FALLBACK_AFTER_MS = 60_000;
 
 /**
@@ -78,7 +81,8 @@ export function HelpStatus() {
     canTransition(request.status, 'cancelled', 'resident');
   const smsNumber = meta?.org.smsNumber;
   const stuck =
-    request.delivery === 'queued' && (!online || now - request.createdAt > SMS_FALLBACK_AFTER_MS);
+    request.delivery === 'rejected' ||
+    (request.delivery === 'queued' && (!online || now - request.createdAt > SMS_FALLBACK_AFTER_MS));
   const showSms = Boolean(smsNumber) && stuck;
   // The demo has no number to text (any number could be a real person's), so it shows the text.
   const showSmsPreview = !smsNumber && Boolean(meta?.demo) && stuck;

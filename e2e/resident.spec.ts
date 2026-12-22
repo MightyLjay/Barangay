@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseNeed, registerResident, signInStaff, uniqueTag } from './helpers';
+import { chooseNeed, refuseOps, registerResident, signInStaff, uniqueTag } from './helpers';
 
 test.describe('resident', () => {
   test('home, centers and hotlines show the LGU data from the server', async ({ page }) => {
@@ -86,6 +86,30 @@ test.describe('resident', () => {
     await staff.getByRole('tab', { name: /^Closed/ }).click();
     await expect(staff.getByText(landmark)).toBeVisible({ timeout: 20_000 });
     await staffContext.close();
+  });
+
+  test('a refused request stays in sight on Home, with other ways to get help', async ({
+    page,
+  }) => {
+    await page.route('**/api/v1/bootstrap', async (route) => {
+      const data = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...data, org: { ...data.org, smsNumber: '09170000000' } } });
+    });
+    await refuseOps(page, 'invalid');
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText('Not accepted by the system')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Send by SMS instead' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Back' }).click();
+    const card = page.getByRole('link', { name: /^Your request: Rescue/ });
+    await expect(card).toContainText('Please call your barangay or 911 directly.');
+    // It is not open: asking again is what they should do, without a warning about a first one.
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await expect(page.getByText('You already asked for Rescue')).toBeHidden();
   });
 
   test('removes everything they gave, on the phone and on the server', async ({ page }) => {

@@ -27,6 +27,15 @@ export async function chooseNeed(page: Page, need: string) {
   await expect(radio).toBeChecked();
 }
 
+/** From now on the server refuses everything this browser sends, for `reason`. */
+export async function refuseOps(page: Page, reason: string) {
+  await page.route('**/api/v1/sync/push', async (route) => {
+    const { ops } = route.request().postDataJSON() as { ops: { opId: string }[] };
+    const results = ops.map(({ opId }) => ({ opId, status: 'rejected', reason }));
+    await route.fulfill({ json: { results, serverTime: new Date().toISOString() } });
+  });
+}
+
 /** Signs in on the staff screens and waits for the request list. */
 export async function signInStaff(page: Page, role: 'admin' | 'responder') {
   const account = role === 'admin' ? ADMIN : RESPONDER;

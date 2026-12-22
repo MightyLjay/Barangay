@@ -35,6 +35,29 @@ export function isOpen(status: HelpRequestStatus): boolean {
   return (OPEN_HELP_STATUSES as readonly string[]).includes(status);
 }
 
+/** With the responders, or still on its way to them. */
+export function isActive(request: LocalHelpRequest): boolean {
+  return request.delivery !== 'rejected' && isOpen(request.status);
+}
+
+const REFUSED_SHOWN_MS = 24 * 3_600_000;
+
+/**
+ * What Home shows, newest first: the active requests, and refused ones for a day or until a newer
+ * request got through. Without them a request refused after the person left its screen would just
+ * disappear, as if help were coming.
+ */
+export function requestsForHome(all: LocalHelpRequest[], now = Date.now()): LocalHelpRequest[] {
+  return all
+    .filter(
+      (request) =>
+        isActive(request) ||
+        (now - (request.refusedAt ?? 0) < REFUSED_SHOWN_MS &&
+          !all.some((r) => r.delivery === 'sent' && r.createdAt > request.createdAt)),
+    )
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
 /** `photo` (optional, already made small) is kept on the phone and sent after the request. */
 export async function createHelpRequest(form: HelpForm, photo?: PreparedPhoto): Promise<string> {
   const id = crypto.randomUUID();
@@ -91,7 +114,11 @@ export async function cancelHelpRequest(id: string): Promise<void> {
 onSettled('help_request.create', async (op, result) => {
   const { id } = op.data as HelpRequestInput;
   if (result.status === 'rejected') {
-    await db.helpRequests.update(id, { delivery: 'rejected', reason: result.reason });
+    await db.helpRequests.update(id, {
+      delivery: 'rejected',
+      reason: result.reason,
+      refusedAt: Date.now(),
+    });
   } else {
     await db.helpRequests.update(id, { delivery: 'sent', refCode: result.ref ?? null });
   }

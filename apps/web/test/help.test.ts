@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResidentHelpRequest } from '@barangay/shared';
 import { db } from '../src/lib/db';
-import { cancelHelpRequest, createHelpRequest, pullUpdates, type HelpForm } from '../src/lib/help';
+import {
+  cancelHelpRequest,
+  createHelpRequest,
+  pullUpdates,
+  requestsForHome,
+  type HelpForm,
+} from '../src/lib/help';
 import { flushOutbox, retrySoon } from '../src/lib/outbox';
 import { accept, noSignal, opsOf, stubServer, type SentOp } from './server';
 
@@ -18,6 +24,19 @@ const FORM: HelpForm = {
   reporterPhone: null,
 };
 const taken = (_path: string, body: unknown) => ({ body: accept((body as { ops: SentOp[] }).ops) });
+/** The server says no to everything, and why. */
+const refuse = (reason: string) => (_path: string, body: unknown) => ({
+  body: {
+    results: (body as { ops: SentOp[] }).ops.map(({ opId }) => ({
+      opId,
+      status: 'rejected',
+      reason,
+    })),
+    serverTime: new Date().toISOString(),
+  },
+});
+const onHome = async (now?: number) =>
+  requestsForHome(await db.helpRequests.toArray(), now).map((r) => r.id);
 const get = async (id: string) => (await db.helpRequests.get(id))!;
 const news = (change: Partial<ResidentHelpRequest> & { id: string }) => ({
   body: {
@@ -78,6 +97,34 @@ describe('asking for help', () => {
     const id = await createHelpRequest(FORM);
     await flushOutbox();
     expect(await get(id)).toMatchObject({ delivery: 'rejected', reason: 'invalid' });
+  });
+});
+
+describe('a refused request', () => {
+  const HOUR = 3_600_000;
+
+  it('stays on the home screen for a day: nobody else will tell them it never arrived', async () => {
+    stubServer(refuse('invalid'));
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    expect(await onHome()).toEqual([id]);
+    expect(await onHome(Date.now() + 23 * HOUR)).toEqual([id]);
+    expect(await onHome(Date.now() + 25 * HOUR)).toEqual([]);
+  });
+
+  it('leaves the home screen once a newer request got through', async () => {
+    stubServer(refuse('invalid'));
+    const refused = await createHelpRequest(FORM);
+    await flushOutbox();
+    await db.helpRequests.update(refused, { createdAt: Date.now() - HOUR });
+    stubServer(noSignal);
+    const second = await createHelpRequest(FORM);
+    await flushOutbox();
+    expect(await onHome()).toEqual([second, refused]); // the second may still be refused too
+    stubServer(taken);
+    await retrySoon(0);
+    await flushOutbox();
+    expect(await onHome()).toEqual([second]);
   });
 });
 

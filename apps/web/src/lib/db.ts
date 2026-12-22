@@ -129,6 +129,8 @@ export type LocalHelpRequest = {
   delivery: DeliveryState;
   /** Why the server refused it, when delivery is "rejected". */
   reason?: string;
+  /** When this phone heard that (ms). */
+  refusedAt?: number;
   status: HelpRequestStatus;
   acknowledgedAt: string | null;
   resolvedAt: string | null;
