@@ -92,6 +92,10 @@ async function askForHelp(need, barangay, landmark) {
 }
 
 await askForHelp('Rescue', 'San Isidro', 'Green gate beside the bakery');
+await mobile.getByText('What do you need?').evaluate((question) => {
+  window.scrollTo(0, question.getBoundingClientRect().top + window.scrollY - 24);
+});
+await mobile.waitForTimeout(400); // the chosen tile's colour fades in
 await shot(mobile, 'help-form-phone');
 await mobile.getByRole('button', { name: 'Send request for help' }).click();
 await mobile
