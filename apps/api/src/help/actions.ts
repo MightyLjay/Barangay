@@ -68,6 +68,7 @@ export async function applyStaffEvent(
         .update(helpRequests)
         .set({ updatedAt: new Date() })
         .where(eq(helpRequests.id, request!.id));
+      await noteOnMainRequest(tx, request!, staff.id, { status: null, note, at });
     });
     return { status: 'applied', ref: request.refCode };
   }
@@ -111,6 +112,7 @@ export async function applyStaffEvent(
         clientCreatedAt: at,
       });
       await propagateToDuplicates(tx, current.id, to, staff.id, now);
+      await noteOnMainRequest(tx, current, staff.id, { status: to, note, at });
       return true;
     });
     if (applied) return { status: 'applied', ref: current.refCode };
@@ -120,8 +122,42 @@ export async function applyStaffEvent(
   return rejected('conflict');
 }
 
+const STATUS_WORDS: Record<HelpRequestStatus, string> = {
+  new: 'waiting',
+  acknowledged: 'seen',
+  en_route: 'on the way',
+  resolved: 'resolved',
+  cancelled: 'closed without help',
+};
+
+/**
+ * A responder without signal may still be working on a report that was merged meanwhile. Everyone
+ * else sees only the main request, so what they did is noted there: nobody sends a second team.
+ */
+async function noteOnMainRequest(
+  tx: Tx,
+  report: HelpRow,
+  staffId: string,
+  did: { status: HelpRequestStatus | null; note: string | null; at: Date },
+) {
+  if (!report.duplicateOf) return;
+  const text = [did.status && STATUS_WORDS[did.status], did.note].filter(Boolean).join(' · ');
+  await tx.insert(helpRequestEvents).values({
+    id: crypto.randomUUID(),
+    helpRequestId: report.duplicateOf,
+    actorUserId: staffId,
+    kind: 'note',
+    note: `#${report.refCode}: ${text}`,
+    clientCreatedAt: did.at,
+  });
+  await tx
+    .update(helpRequests)
+    .set({ updatedAt: new Date() })
+    .where(eq(helpRequests.id, report.duplicateOf));
+}
+
 /** Requests merged into this one follow its status, so their senders see the same progress. */
-async function propagateToDuplicates(
+export async function propagateToDuplicates(
   tx: Tx,
   primaryId: string,
   to: HelpRequestStatus,
