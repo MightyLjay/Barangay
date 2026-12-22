@@ -336,6 +336,75 @@ test.describe('resident', () => {
     await expect(page.getByRole('link', { name: /^Your request/ })).toBeHidden();
   });
 
+  test('a request for help made while the removal is still under way gets through', async ({
+    page,
+  }) => {
+    await registerResident(page, uniqueTag('Slow Signal'));
+    await page.goto('/me');
+    let answer = () => {};
+    const slow = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/api/v1/residents/me', async (route) => {
+      const response = await route.fetch(); // erased on the server; the answer takes its time
+      await slow;
+      await route.fulfill({ response });
+    });
+    const erasing = page.waitForRequest((request) => request.method() === 'DELETE');
+    await page.getByRole('button', { name: 'Remove my information' }).click();
+    await page.getByRole('button', { name: 'Yes, remove everything' }).click();
+    await erasing;
+
+    await page.getByRole('link', { name: 'Back' }).click();
+    await page
+      .getByRole('link', { name: /^Request Help Rescue/ })
+      .filter({ visible: true })
+      .click();
+    await chooseNeed(page, 'Medical');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText('What you sent')).toBeVisible();
+    answer();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Received — waiting for a responder')).toBeVisible();
+
+    // The profile is gone; the request is still followed.
+    await page.goto('/me');
+    await expect(page.getByText('This phone is not registered.')).toBeVisible();
+    await page.goto('/');
+    await page.getByRole('link', { name: /^Your request: Medical/ }).click();
+    await page.getByRole('button', { name: 'Check for updates' }).click();
+    await expect(page.getByText('Received — waiting for a responder')).toBeVisible();
+  });
+
+  test('a household whose removal was never confirmed can ask for help and be marked safe', async ({
+    page,
+  }) => {
+    await registerResident(page, uniqueTag('Unconfirmed'));
+    await page.goto('/me');
+    await page.getByRole('button', { name: 'Add household member' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Ana');
+    const saved = page.waitForResponse('**/api/v1/sync/push');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    expect((await saved).ok()).toBe(true);
+    await expect(page.getByText('Saved and sent to your barangay.')).toBeVisible();
+
+    await page.route('**/api/v1/residents/me', async (route) => {
+      await route.fetch(); // erased on the server, and the answer gets lost
+      await route.abort();
+    });
+    await page.getByRole('button', { name: 'Remove my information' }).click();
+    await page.getByRole('button', { name: 'Yes, remove everything' }).click();
+    await expect(page.getByText('Could not remove your information.')).toBeVisible();
+
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+    await page.goto('/safe');
+    await page.getByRole('button', { name: 'Send: we are safe' }).click();
+    await expect(page.getByText(/^Unconfirmed .*, Ana$/)).toBeVisible();
+    await expect(page.getByText('Sent to your barangay')).toBeVisible({ timeout: 20_000 });
+  });
+
   test('"Could not update" goes away when a later update works by itself', async ({ page }) => {
     await page.clock.install();
     for (const path of ['/centers', '/']) {
