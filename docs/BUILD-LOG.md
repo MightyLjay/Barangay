@@ -1183,7 +1183,7 @@ and with file and line, the open questions and what could not be checked are in 
 longer sends an alert twice; a request for help survives a full phone, a Wi-Fi login page and a removal that goes
 wrong; a responder's phone no longer shows or loses requests that changed hands.
 
-**Checked:** 219 API tests, 178 web tests, 44 end-to-end tests (71 runs), lint, types, Prettier, build. The
+**Checked:** 219 API tests, 179 web tests, 44 end-to-end tests (71 runs), lint, types, Prettier, build. The
 residents' JavaScript is still about 210 KB gzipped.
 
 ## Versions at setup (2026-12-05)
