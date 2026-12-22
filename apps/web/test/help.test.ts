@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResidentHelpRequest } from '@barangay/shared';
 import { db } from '../src/lib/db';
-import { cancelHelpRequest, createHelpRequest, pullUpdates, type HelpForm } from '../src/lib/help';
+import {
+  cancelHelpRequest,
+  createHelpRequest,
+  pullUpdates,
+  requestsForHome,
+  type HelpForm,
+} from '../src/lib/help';
 import { flushOutbox, retrySoon } from '../src/lib/outbox';
 import { accept, noSignal, opsOf, stubServer, type SentOp } from './server';
 
@@ -18,6 +24,19 @@ const FORM: HelpForm = {
   reporterPhone: null,
 };
 const taken = (_path: string, body: unknown) => ({ body: accept((body as { ops: SentOp[] }).ops) });
+/** The server says no to everything, and why. */
+const refuse = (reason: string) => (_path: string, body: unknown) => ({
+  body: {
+    results: (body as { ops: SentOp[] }).ops.map(({ opId }) => ({
+      opId,
+      status: 'rejected',
+      reason,
+    })),
+    serverTime: new Date().toISOString(),
+  },
+});
+const onHome = async (now?: number) =>
+  requestsForHome(await db.helpRequests.toArray(), now).map((r) => r.id);
 const get = async (id: string) => (await db.helpRequests.get(id))!;
 const news = (change: Partial<ResidentHelpRequest> & { id: string }) => ({
   body: {
@@ -78,6 +97,77 @@ describe('asking for help', () => {
     const id = await createHelpRequest(FORM);
     await flushOutbox();
     expect(await get(id)).toMatchObject({ delivery: 'rejected', reason: 'invalid' });
+  });
+});
+
+describe('after "Remove my information" lost its answer', () => {
+  // The server erased the phone's identity, but the phone never heard that and still uses it.
+  const token = async () => {
+    const { id, secret } = (await db.device.get('me'))!;
+    return `${id}.${secret}`;
+  };
+
+  it('a request for help still gets through, as from a new phone', async () => {
+    stubServer(noSignal);
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    const erased = await token();
+    await db.profile.put({ key: 'me', id: erased.split('.')[0]!, displayName: 'Maria' } as never);
+
+    const calls: ReturnType<typeof stubServer> = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const headers = init.headers as Record<string, string>;
+      const body = JSON.parse(init.body as string) as { ops: SentOp[] };
+      calls.push({ path: url, body, headers });
+      const answer =
+        headers['x-device-token'] === erased
+          ? refuse('device_mismatch')('', body)
+          : taken('', body);
+      return new Response(JSON.stringify(answer.body));
+    });
+    await retrySoon(0);
+    await flushOutbox();
+    expect(await get(id)).toMatchObject({ delivery: 'sent', refCode: 1042 });
+    expect(calls).toHaveLength(2);
+    expect(opsOf(calls[1]!)[0]!.data).toEqual(opsOf(calls[0]!)[0]!.data); // the same request
+    // One identity on the phone again: saving the profile later works too.
+    expect((await db.profile.get('me'))!.id).toBe((await db.device.get('me'))!.id);
+  });
+
+  it('gives up after one new identity, and says the request was refused', async () => {
+    const calls = stubServer(refuse('device_mismatch'));
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    expect(await get(id)).toMatchObject({ delivery: 'rejected', reason: 'device_mismatch' });
+    expect(calls).toHaveLength(2);
+  });
+});
+
+describe('a refused request', () => {
+  const HOUR = 3_600_000;
+
+  it('stays on the home screen for a day: nobody else will tell them it never arrived', async () => {
+    stubServer(refuse('invalid'));
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    expect(await onHome()).toEqual([id]);
+    expect(await onHome(Date.now() + 23 * HOUR)).toEqual([id]);
+    expect(await onHome(Date.now() + 25 * HOUR)).toEqual([]);
+  });
+
+  it('leaves the home screen once a newer request got through', async () => {
+    stubServer(refuse('invalid'));
+    const refused = await createHelpRequest(FORM);
+    await flushOutbox();
+    await db.helpRequests.update(refused, { createdAt: Date.now() - HOUR });
+    stubServer(noSignal);
+    const second = await createHelpRequest(FORM);
+    await flushOutbox();
+    expect(await onHome()).toEqual([second, refused]); // the second may still be refused too
+    stubServer(taken);
+    await retrySoon(0);
+    await flushOutbox();
+    expect(await onHome()).toEqual([second]);
   });
 });
 

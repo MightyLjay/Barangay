@@ -33,6 +33,7 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
   const [household, setHousehold] = useState<HouseholdMember[]>(initial?.household ?? []);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
+  const [notSaved, setNotSaved] = useState(false);
 
   function updateMember(id: string, changes: Partial<HouseholdMember>) {
     setHousehold((rows) => rows.map((m) => (m.id === id ? { ...m, ...changes } : m)));
@@ -50,6 +51,7 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
     if (Object.keys(next).length > 0 || barangayId === '') return;
 
     setBusy(true);
+    setNotSaved(false);
     try {
       await onSubmit({
         displayName: name,
@@ -62,6 +64,9 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
           .filter((m) => m.name.length > 0),
         language: i18n.language as UiLanguage,
       });
+    } catch (error) {
+      console.error('Profile not saved', error);
+      setNotSaved(true);
     } finally {
       setBusy(false);
     }
@@ -227,7 +232,12 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
         )}
       </fieldset>
 
-      <div className="border-t-2 border-chart pt-6">
+      <div className="flex flex-col gap-3 border-t-2 border-chart pt-6">
+        {notSaved && (
+          <div role="alert">
+            <FieldError>{t('common.notSaved')}</FieldError>
+          </div>
+        )}
         <button type="submit" disabled={busy} className={`${BUTTON_INK} min-h-14 w-full text-lg`}>
           {submitLabel}
         </button>

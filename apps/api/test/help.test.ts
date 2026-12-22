@@ -110,6 +110,15 @@ describe('help requests from the app', () => {
     expect(results.map((r) => r.reason)).toEqual(['unknown_barangay', 'invalid', 'invalid']);
   });
 
+  it('never refuses a request because the phone was unsure where it is', async () => {
+    const device = newDevice();
+    const request = helpRequest({ lat: 14.62, lng: 121.02, accuracyM: 150_000 });
+    const [created] = await push(device.token, op('help_request.create', request));
+    expect(created).toMatchObject({ status: 'applied' });
+    const [row] = await app.db.select().from(helpRequests).where(eq(helpRequests.id, request.id));
+    expect(row).toMatchObject({ lat: 14.62, lng: 121.02, accuracyM: 100_000 });
+  });
+
   it('flags a possible duplicate but never merges it', async () => {
     const a = newDevice();
     const b = newDevice();

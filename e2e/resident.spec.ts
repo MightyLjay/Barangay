@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { chooseNeed, registerResident, signInStaff, uniqueTag } from './helpers';
+import {
+  addPhoto,
+  chooseNeed,
+  fillStorage,
+  refuseOps,
+  registerResident,
+  signInStaff,
+  uniqueTag,
+} from './helpers';
 
 test.describe('resident', () => {
   test('home, centers and hotlines show the LGU data from the server', async ({ page }) => {
@@ -39,6 +47,27 @@ test.describe('resident', () => {
     await expect(page.getByRole('heading', { name: 'Ano ang kailangan mo?' })).toBeVisible();
   });
 
+  test('keeps the barangay chosen by hand while the phone looks for its location', async ({
+    page,
+  }) => {
+    // The phone answers only when the test says so; the spot is nearest to another barangay.
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (found) => {
+        addEventListener('position-found', () =>
+          found({
+            coords: { latitude: 14.5995, longitude: 120.9842, accuracy: 20 },
+          } as GeolocationPosition),
+        );
+      };
+    });
+    await page.goto('/help');
+    await page.getByRole('button', { name: 'Add my location (GPS)' }).click();
+    await page.getByLabel('Barangay').selectOption({ label: 'Santa Cruz' });
+    await page.evaluate(() => dispatchEvent(new Event('position-found')));
+    await expect(page.getByText('Location added')).toBeVisible();
+    await expect(page.getByLabel('Barangay').locator('option:checked')).toHaveText('Santa Cruz');
+  });
+
   test('cancels a request they no longer need, and responders see it closed', async ({
     page,
     browser,
@@ -67,6 +96,168 @@ test.describe('resident', () => {
     await staffContext.close();
   });
 
+  test('cancelled without signal: both screens say so, and nothing else is sent', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Medical');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await context.setOffline(true);
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText('Saved on this phone — not sent yet')).toBeVisible();
+    await page.getByRole('button', { name: 'We no longer need help' }).click();
+    await page.getByRole('button', { name: 'Yes, cancel the request' }).click();
+    await expect(page.getByText('Cancelling…')).toBeVisible();
+    await expect(page.getByText('Your cancellation is saved on this phone')).toBeVisible();
+    await expect(page.getByText('It will be sent automatically')).toBeHidden();
+
+    await page.getByRole('link', { name: 'Back' }).click();
+    const card = page.getByRole('link', { name: /^Your request: Medical/ });
+    await expect(card).toContainText('Cancelling…');
+    await context.setOffline(false);
+    await expect(card).toBeHidden({ timeout: 30_000 }); // cancelled for real
+  });
+
+  test('says "on the way" about a refused cancellation only when someone is', async ({ page }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Medical');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+    const cancel = async () => {
+      await page.getByRole('button', { name: 'We no longer need help' }).click();
+      await page.getByRole('button', { name: 'Yes, cancel the request' }).click();
+    };
+    await refuseOps(page, 'not_found');
+    await cancel();
+    await expect(page.getByText('This request could not be cancelled here')).toBeVisible();
+    await expect(page.getByText('Responders are already on the way')).toBeHidden();
+
+    // Now a responder really has set out: the phone hears that when it asks for the status.
+    await page.route('**/api/v1/sync/pull*', async (route) => {
+      const news = await (await route.fetch()).json();
+      const helpRequests = [
+        {
+          id: page.url().split('/').at(-1),
+          refCode: 1,
+          type: 'medical',
+          status: 'en_route',
+          acknowledgedAt: new Date().toISOString(),
+          resolvedAt: null,
+          updatedAt: new Date(Date.now() + 60_000).toISOString(),
+        },
+      ];
+      await route.fulfill({ json: { ...news, helpRequests } });
+    });
+    await cancel();
+    await expect(page.getByText('Responders are already on the way')).toBeVisible();
+  });
+
+  test('a refused request stays in sight on Home, with other ways to get help', async ({
+    page,
+  }) => {
+    await page.route('**/api/v1/bootstrap', async (route) => {
+      const data = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...data, org: { ...data.org, smsNumber: '09170000000' } } });
+    });
+    await refuseOps(page, 'invalid');
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText('Not accepted by the system')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Send by SMS instead' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Back' }).click();
+    const card = page.getByRole('link', { name: /^Your request: Rescue/ });
+    await expect(card).toContainText('Please call your barangay or 911 directly.');
+    // It is not open: asking again is what they should do, without a warning about a first one.
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await expect(page.getByText('You already asked for Rescue')).toBeHidden();
+  });
+
+  test('says when the server did not accept a changed profile', async ({ page }) => {
+    await registerResident(page, uniqueTag('Refused Save'));
+    await page.goto('/me');
+    await refuseOps(page, 'unknown_barangay');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Not accepted. Please call your barangay.')).toBeVisible();
+    await expect(page.getByText('Saved and sent to your barangay.')).toBeHidden();
+  });
+
+  test('a double tap on Send makes one request', async ({ page }) => {
+    let requests = 0;
+    page.on('request', (request) => {
+      if (!request.url().endsWith('/sync/push')) return;
+      const { ops } = request.postDataJSON() as { ops: { type: string }[] };
+      requests += ops.filter((op) => op.type === 'help_request.create').length;
+    });
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    // Both taps before the screen can redraw, as on a slow phone.
+    await page.getByRole('button', { name: 'Send request for help' }).evaluate((send) => {
+      (send as HTMLButtonElement).click();
+      (send as HTMLButtonElement).click();
+    });
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('link', { name: 'Back' }).click();
+    await expect(page.getByRole('link', { name: /^Your request: Rescue/ })).toHaveCount(1);
+    expect(requests).toBe(1);
+  });
+
+  test('says so at once when the phone has no room to save the request', async ({ page }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await fillStorage(page, ['helpRequests']);
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    const problem = page.getByRole('alert');
+    await expect(problem).toContainText('Your request was not saved or sent');
+    await expect(problem.getByRole('link', { name: /911/ })).toHaveAttribute('href', 'tel:911');
+    await expect(page.getByRole('button', { name: 'Send request for help' })).toBeEnabled();
+  });
+
+  test('sends the request without its photo when only the photo does not fit', async ({ page }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await addPhoto(page);
+    await fillStorage(page, ['photos']);
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('The photo could not be sent.')).toBeVisible();
+  });
+
+  test('explains itself instead of an empty screen when storage is blocked', async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException('Internal error opening backing store', 'UnknownError');
+      };
+    });
+    for (const path of ['/help', '/safe', '/me', '/setup', '/help/1']) {
+      await page.goto(path);
+      const problem = page.getByRole('main').getByRole('alert');
+      await expect(problem).toContainText('cannot save or send anything');
+      await expect(problem.getByRole('link', { name: /911/ })).toBeVisible();
+    }
+  });
+
+  test('says so when a profile or a check-in cannot be saved', async ({ page }) => {
+    await registerResident(page, uniqueTag('Full Phone'));
+    for (const [path, button] of [
+      ['/safe', 'Send: we are safe'],
+      ['/me', 'Save'],
+    ] as const) {
+      await page.goto(path);
+      await fillStorage(page, ['profile', 'checkIns']);
+      await page.getByRole('button', { name: button, exact: true }).click();
+      await expect(page.getByRole('alert')).toContainText('Not saved or sent');
+    }
+  });
+
   test('removes everything they gave, on the phone and on the server', async ({ page }) => {
     const name = uniqueTag('Leaving Resident');
     await registerResident(page, name);
@@ -87,5 +278,25 @@ test.describe('resident', () => {
     // The phone has forgotten them: the profile page asks for consent again.
     await page.goto('/me');
     await expect(page.getByLabel('I have read this and I agree')).toBeVisible();
+  });
+
+  test('someone who only asked for help can remove that too, without registering', async ({
+    page,
+  }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Food or water');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByLabel('Your name').fill(uniqueTag('Unregistered'));
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+
+    await page.goto('/me');
+    await expect(page.getByRole('link', { name: 'Register this phone' })).toBeVisible();
+    const erased = page.waitForResponse((response) => response.request().method() === 'DELETE');
+    await page.getByRole('button', { name: 'Remove my information' }).click();
+    await page.getByRole('button', { name: 'Yes, remove everything' }).click();
+    expect((await erased).ok()).toBe(true);
+    await expect(page.getByText('Your information has been removed.')).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Your request/ })).toBeHidden();
   });
 });

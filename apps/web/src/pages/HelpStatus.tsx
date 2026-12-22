@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -19,16 +19,20 @@ import { LABEL } from '../components/bulletin';
 import { BUTTON_INK, BUTTON_OUTLINE, LINK_SEA } from '../components/Field';
 import { RequestTrack, type TrackState, type TrackStep } from '../components/RequestTrack';
 import { ResidentPage } from '../components/ResidentPage';
+import { StorageProblem } from '../components/StorageProblem';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { useHelpRequest } from '../hooks/useHelpRequests';
 import { useNow, useReference } from '../hooks/useReference';
 import { usePhotoUrl } from '../components/Photo';
 import { db, type LocalHelpRequest, type LocalPhoto } from '../lib/db';
-import { cancelHelpRequest, isOpen, pullUpdates } from '../lib/help';
+import { cancelHelpRequest, isActive, isOpen, pullUpdates } from '../lib/help';
 import { formatRelativeTime, intlLocale } from '../lib/format';
 
 const POLL_MS = 30_000;
-/** Offer "send by SMS" if the request is still on the phone after this long, even with signal. */
+/**
+ * Offer "send by SMS" if the request is still on the phone after this long, even with signal (or at
+ * once when the server refused it).
+ */
 const SMS_FALLBACK_AFTER_MS = 60_000;
 
 /**
@@ -40,7 +44,8 @@ const SMS_FALLBACK_AFTER_MS = 60_000;
 export function HelpStatus() {
   const { t, i18n } = useTranslation();
   const { id } = useParams();
-  const { loaded, request } = useHelpRequest(id);
+  const { loaded, request, noStorage } = useHelpRequest(id);
+  const photoLost = (useLocation().state as { photoLost?: boolean } | null)?.photoLost;
   const { meta, barangays } = useReference();
   const online = useConnectivity();
   const now = useNow(15_000);
@@ -62,7 +67,7 @@ export function HelpStatus() {
   if (!request) {
     return (
       <ResidentPage title={t('help.statusTitle')}>
-        <p className="text-base">{t('help.notFound')}</p>
+        {noStorage ? <StorageProblem /> : <p className="text-base">{t('help.notFound')}</p>}
       </ResidentPage>
     );
   }
@@ -78,7 +83,10 @@ export function HelpStatus() {
     canTransition(request.status, 'cancelled', 'resident');
   const smsNumber = meta?.org.smsNumber;
   const stuck =
-    request.delivery === 'queued' && (!online || now - request.createdAt > SMS_FALLBACK_AFTER_MS);
+    request.delivery === 'rejected' ||
+    (request.delivery === 'queued' &&
+      !request.cancelRequested &&
+      (!online || now - request.createdAt > SMS_FALLBACK_AFTER_MS));
   const showSms = Boolean(smsNumber) && stuck;
   // The demo has no number to text (any number could be a real person's), so it shows the text.
   const showSmsPreview = !smsNumber && Boolean(meta?.demo) && stuck;
@@ -152,8 +160,12 @@ export function HelpStatus() {
         <div className="flex flex-col gap-6">
           {(request.delivery !== 'sent' || shouldPoll || showSms) && (
             <section className="flex flex-col gap-3">
-              {request.delivery === 'queued' && (
-                <p className="text-base">{t('help.queuedExplain')}</p>
+              {request.cancelRequested ? (
+                <p className="text-base">{t('help.cancellingExplain')}</p>
+              ) : (
+                request.delivery === 'queued' && (
+                  <p className="text-base">{t('help.queuedExplain')}</p>
+                )
               )}
               {request.delivery === 'rejected' && (
                 <p className="text-base">{t('help.rejectedExplain')}</p>
@@ -188,13 +200,20 @@ export function HelpStatus() {
             </section>
           )}
 
-          {request.cancelRefused && (
+          {photoLost && (
             <Alert tone="warning" icon={CircleAlert}>
-              {t('help.cancelRefused')}
+              {t('help.photoState.rejected')}
             </Alert>
           )}
 
-          {isOpen(request.status) && request.delivery !== 'rejected' && (
+          {/* The refusal itself doesn't say why; the status that comes after it does. */}
+          {request.cancelRefused && isActive(request) && (
+            <Alert tone="warning" icon={CircleAlert}>
+              {t(request.status === 'en_route' ? 'help.cancelRefused' : 'help.cancelFailed')}
+            </Alert>
+          )}
+
+          {isActive(request) && (
             <section aria-labelledby="wait-heading" className="flex flex-col gap-3">
               <h3 id="wait-heading" className="font-display text-2xl leading-none uppercase">
                 {t('help.waitHeading')}
@@ -342,9 +361,9 @@ function headlineFor(request: LocalHelpRequest): {
     | `help.status.${LocalHelpRequest['status']}`;
   icon: LucideIcon;
 } {
-  if (request.delivery === 'queued') return { key: 'help.state.queued', icon: Clock };
   if (request.delivery === 'rejected') return { key: 'help.state.rejected', icon: CircleAlert };
   if (request.cancelRequested) return { key: 'help.state.cancelling', icon: Clock };
+  if (request.delivery === 'queued') return { key: 'help.state.queued', icon: Clock };
   return { key: `help.status.${request.status}`, icon: CircleCheck };
 }
 

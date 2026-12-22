@@ -8,7 +8,7 @@ import {
 } from '@barangay/shared';
 import { apiFetch, ApiError } from './api';
 import { db, type LocalHelpRequest } from './db';
-import { deviceHeader, ensureDevice } from './device';
+import { deviceHeader, ensureDevice, renewDevice } from './device';
 import { enqueue, flushOutbox, onSettled } from './outbox';
 import { sendPhotos, type PreparedPhoto } from './photos';
 
@@ -33,6 +33,29 @@ export type HelpForm = {
 
 export function isOpen(status: HelpRequestStatus): boolean {
   return (OPEN_HELP_STATUSES as readonly string[]).includes(status);
+}
+
+/** With the responders, or still on its way to them. */
+export function isActive(request: LocalHelpRequest): boolean {
+  return request.delivery !== 'rejected' && isOpen(request.status);
+}
+
+const REFUSED_SHOWN_MS = 24 * 3_600_000;
+
+/**
+ * What Home shows, newest first: the active requests, and refused ones for a day or until a newer
+ * request got through. Without them a request refused after the person left its screen would just
+ * disappear, as if help were coming.
+ */
+export function requestsForHome(all: LocalHelpRequest[], now = Date.now()): LocalHelpRequest[] {
+  return all
+    .filter(
+      (request) =>
+        isActive(request) ||
+        (now - (request.refusedAt ?? 0) < REFUSED_SHOWN_MS &&
+          !all.some((r) => r.delivery === 'sent' && r.createdAt > request.createdAt)),
+    )
+    .sort((a, b) => b.createdAt - a.createdAt);
 }
 
 /** `photo` (optional, already made small) is kept on the phone and sent after the request. */
@@ -88,10 +111,36 @@ export async function cancelHelpRequest(id: string): Promise<void> {
   void flushOutbox();
 }
 
+/**
+ * The server has retired this phone's identity: "Remove my information" went through, but the
+ * answer never reached the phone. Asking for help must still work, so the phone takes a new
+ * identity and sends the same request once more. Once per request, so this can't loop.
+ */
+async function resendAsNewPhone(data: HelpRequestInput): Promise<boolean> {
+  return db.transaction('rw', [db.device, db.profile, db.helpRequests, db.outbox], async () => {
+    const local = await db.helpRequests.get(data.id);
+    if (!local || local.retried) return false;
+    const device = await renewDevice();
+    await db.profile.update('me', { id: device.id });
+    await db.helpRequests.update(data.id, { retried: true });
+    await enqueue('help_request.create', data);
+    return true;
+  });
+}
+
 onSettled('help_request.create', async (op, result) => {
-  const { id } = op.data as HelpRequestInput;
+  const data = op.data as HelpRequestInput;
+  const { id } = data;
+  if (result.reason === 'device_mismatch' && (await resendAsNewPhone(data))) {
+    void flushOutbox();
+    return;
+  }
   if (result.status === 'rejected') {
-    await db.helpRequests.update(id, { delivery: 'rejected', reason: result.reason });
+    await db.helpRequests.update(id, {
+      delivery: 'rejected',
+      reason: result.reason,
+      refusedAt: Date.now(),
+    });
   } else {
     await db.helpRequests.update(id, { delivery: 'sent', refCode: result.ref ?? null });
   }

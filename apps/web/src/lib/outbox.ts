@@ -39,11 +39,14 @@ export function onSettled(type: SyncOpType, handler: SettleHandler) {
  */
 export async function enqueue(type: SyncOpType, data: unknown, opId = crypto.randomUUID()) {
   const now = Date.now();
+  // Always after the op before it, also when the clock was set back or both fall in the same
+  // millisecond: a cancellation must not go out before its request.
+  const last = await db.outbox.orderBy('createdAt').last();
   await db.outbox.put({
     opId,
     type,
     data,
-    createdAt: now,
+    createdAt: Math.max(now, (last?.createdAt ?? 0) + 1),
     state: 'pending',
     attempts: 0,
     nextAttemptAt: now,
@@ -62,6 +65,11 @@ export async function enqueue(type: SyncOpType, data: unknown, opId = crypto.ran
 export function backoffDelay(attempts: number): number {
   const exponential = Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** Math.min(attempts, 10));
   return Math.round(exponential * (0.5 + Math.random())); // ±50 % jitter
+}
+
+/** A wait longer than any backoff means the clock was ahead when it was set: over, then. */
+export function isDue(nextAttemptAt: number, now = Date.now()): boolean {
+  return nextAttemptAt <= now || nextAttemptAt - now > MAX_DELAY_MS * 1.5;
 }
 
 let retryTimer: number | undefined;
@@ -109,7 +117,7 @@ async function doFlush(): Promise<void> {
     );
     if (pending.length === 0) return;
     // Keep order: stop at the first op that isn't due yet.
-    const firstNotDue = pending.findIndex((op) => op.nextAttemptAt > now);
+    const firstNotDue = pending.findIndex((op) => !isDue(op.nextAttemptAt, now));
     const due = (firstNotDue === -1 ? pending : pending.slice(0, firstNotDue)).slice(0, batchSize);
     if (due.length === 0) {
       scheduleRetry(pending[0]!.nextAttemptAt);
@@ -190,6 +198,8 @@ async function doFlush(): Promise<void> {
  * spread keeps a whole barangay's phones from hitting the server in the same instant.
  */
 export async function retrySoon(maxJitterMs = 4000): Promise<void> {
+  // A try still under way would set its long wait again when it fails: let it finish first.
+  await flushing?.catch(() => {});
   const at = Date.now() + Math.round(Math.random() * maxJitterMs);
   const sooner = (item: { nextAttemptAt: number }) => {
     item.nextAttemptAt = Math.min(item.nextAttemptAt, at);

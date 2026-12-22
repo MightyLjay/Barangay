@@ -129,14 +129,18 @@ export type LocalHelpRequest = {
   delivery: DeliveryState;
   /** Why the server refused it, when delivery is "rejected". */
   reason?: string;
+  /** When this phone heard that (ms). */
+  refusedAt?: number;
   status: HelpRequestStatus;
   acknowledgedAt: string | null;
   resolvedAt: string | null;
   /** Server time of the last change we know about. */
   updatedAt: string | null;
+  /** Sent again once under a new identity (see help.ts). */
+  retried?: boolean;
   /** The person asked to cancel; waiting for the server. */
   cancelRequested: boolean;
-  /** The server refused the cancellation (responders already on the way). */
+  /** The server refused the cancellation (often because responders are on the way). */
   cancelRefused?: boolean;
   /** When this phone last changed the row itself (ms), so an older server reply can't undo it. */
   localChangeAt?: number;

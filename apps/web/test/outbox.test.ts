@@ -26,6 +26,19 @@ describe('the outbox', () => {
     expect(await waiting()).toEqual([]);
   });
 
+  it('keeps that order when the phone corrects its clock in between', async () => {
+    const calls = stubServer((_path, body) => ({ body: accept((body as { ops: SentOp[] }).ops) }));
+    const clock = vi.spyOn(Date, 'now');
+    const noon = Date.parse('2026-12-22T04:00:00.000Z');
+    for (const [n, time] of [noon, noon, noon - 60_000, noon - 59_000].entries()) {
+      clock.mockReturnValue(time);
+      await add(n + 1);
+    }
+    clock.mockReturnValue(noon);
+    await flushOutbox();
+    expect(numbers(opsOf(calls[0]!))).toEqual([1, 2, 3, 4]);
+  });
+
   it('keeps everything when there is no signal, and sends the same ids later', async () => {
     let signal = false;
     const calls = stubServer((_path, body) =>
@@ -156,6 +169,34 @@ describe('waiting between tries', () => {
       // Really spread out: a barangay's phones must not all come back in the same second.
       expect(high - low).toBeGreaterThan(seconds * 500);
     }
+  });
+
+  it('goes again soon when the signal comes back while a try is still failing', async () => {
+    let fail: (() => void) | undefined;
+    vi.stubGlobal(
+      'fetch',
+      () => new Promise((_resolve, reject) => (fail = () => reject(new TypeError('timed out')))),
+    );
+    await add(1);
+    const oldTry = flushOutbox();
+    await vi.waitFor(() => expect(fail).toBeDefined());
+    const soon = retrySoon(0);
+    fail!();
+    await Promise.all([oldTry, soon]);
+    expect((await waiting())[0]!.nextAttemptAt).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('is not stretched to hours when the phone corrects a clock that ran ahead', async () => {
+    const clock = vi.spyOn(Date, 'now');
+    const now = Date.parse('2026-12-22T04:00:00.000Z');
+    clock.mockReturnValue(now + 6 * 3_600_000);
+    stubServer(noSignal);
+    await add(1);
+    await flushOutbox();
+    clock.mockReturnValue(now);
+    stubServer((_path, body) => ({ body: accept((body as { ops: SentOp[] }).ops) }));
+    await flushOutbox();
+    expect(await waiting()).toEqual([]);
   });
 
   it('a new report sends the older ones too, instead of queueing behind their wait', async () => {

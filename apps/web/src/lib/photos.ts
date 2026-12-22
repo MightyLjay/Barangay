@@ -3,7 +3,7 @@ import { apiFetch, ApiError, NetworkError } from './api';
 import { deviceOnline } from './connectivity';
 import { db, type LocalPhoto } from './db';
 import { deviceHeader } from './device';
-import { backoffDelay } from './outbox';
+import { backoffDelay, isDue } from './outbox';
 
 /**
  * A photo with a help request (DESIGN §7). Made small on the phone, kept in IndexedDB, and sent
@@ -109,7 +109,7 @@ async function doSend(): Promise<void> {
       continue;
     }
     if (request.delivery !== 'sent') continue; // goes after its request arrives
-    if (photo.nextAttemptAt > Date.now()) {
+    if (!isDue(photo.nextAttemptAt)) {
       scheduleRetry(photo.nextAttemptAt);
       continue;
     }

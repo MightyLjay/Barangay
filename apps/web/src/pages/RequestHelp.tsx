@@ -1,17 +1,31 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { LoaderCircle, LocateFixed, MapPin, Send, TriangleAlert, X } from 'lucide-react';
-import { distanceKm, normalizePhMobile, type HelpRequestType } from '@barangay/shared';
+import {
+  LoaderCircle,
+  LocateFixed,
+  MapPin,
+  MessageSquareText,
+  Send,
+  TriangleAlert,
+  X,
+} from 'lucide-react';
+import {
+  buildHelpSms,
+  distanceKm,
+  normalizePhMobile,
+  type HelpRequestType,
+} from '@barangay/shared';
 import { Alert } from '../components/Alert';
 import { BUTTON_OUTLINE, FieldError, useFieldStyles } from '../components/Field';
 import { HelpTypePicker, PeopleStepper } from '../components/HelpFields';
 import { PhotoPicker } from '../components/Photo';
 import { ResidentPage } from '../components/ResidentPage';
+import { StorageProblem } from '../components/StorageProblem';
 import { useOpenHelpRequests } from '../hooks/useHelpRequests';
 import { useProfile } from '../hooks/useProfile';
 import { useReference } from '../hooks/useReference';
-import { createHelpRequest } from '../lib/help';
+import { createHelpRequest, type HelpForm } from '../lib/help';
 import { getPosition, type Position } from '../lib/location';
 import type { PreparedPhoto } from '../lib/photos';
 
@@ -31,11 +45,11 @@ type Errors = Partial<Record<'type' | 'barangayId' | 'phone', string>>;
  * - Location is asked for only when the person taps the button.
  */
 export function RequestHelp() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const ids = useId();
   const navigate = useNavigate();
   const styles = useFieldStyles();
-  const { loaded, profile } = useProfile();
+  const { loaded, profile, noStorage } = useProfile();
   const { meta, barangays } = useReference();
   const open = useOpenHelpRequests();
 
@@ -51,8 +65,18 @@ export function RequestHelp() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
+  const [notSaved, setNotSaved] = useState(false);
+  // `busy` shows on screen only after a redraw; on a slow phone a second tap can come before it.
+  const sending = useRef(false);
 
   if (!loaded) return null;
+  if (noStorage) {
+    return (
+      <ResidentPage title={t('home.requestHelp')}>
+        <StorageProblem />
+      </ResidentPage>
+    );
+  }
 
   // Prefilled from the profile when there is one; the person can still change anything.
   const people = peopleCount ?? 1 + (profile?.household.length ?? 0);
@@ -67,17 +91,16 @@ export function RequestHelp() {
     try {
       const position = await getPosition();
       setLocation({ kind: 'found', position });
-      // No barangay chosen yet: suggest the nearest one. The person can still change it.
-      if (brgy === '') {
-        const nearest = activeBarangays
-          .filter((b) => b.centerLat !== null && b.centerLng !== null)
-          .map((b) => ({
-            id: b.id,
-            km: distanceKm(position, { lat: b.centerLat!, lng: b.centerLng! }),
-          }))
-          .sort((a, b) => a.km - b.km)[0];
-        if (nearest) setBarangayId(nearest.id);
-      }
+      // No barangay chosen yet: suggest the nearest one. The person can still change it. Asked
+      // again here, not when the button was pressed: they may have chosen one while it searched.
+      const nearest = activeBarangays
+        .filter((b) => b.centerLat !== null && b.centerLng !== null)
+        .map((b) => ({
+          id: b.id,
+          km: distanceKm(position, { lat: b.centerLat!, lng: b.centerLng! }),
+        }))
+        .sort((a, b) => a.km - b.km)[0];
+      if (nearest) setBarangayId((chosen) => (chosen ?? profile?.barangayId) || nearest.id);
     } catch {
       setLocation({ kind: 'failed' });
     }
@@ -85,6 +108,7 @@ export function RequestHelp() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (sending.current) return;
     const next: Errors = {};
     if (!type) next.type = t('help.typeRequired');
     if (brgy === '') next.barangayId = t('help.barangayRequired');
@@ -100,29 +124,50 @@ export function RequestHelp() {
       return;
     }
 
+    sending.current = true;
     setBusy(true);
+    setNotSaved(false);
+    const found = location.kind === 'found' ? location.position : null;
+    const form: HelpForm = {
+      type,
+      peopleCount: people,
+      barangayId: brgy,
+      landmark: landmark.trim() || null,
+      lat: found?.lat ?? null,
+      lng: found?.lng ?? null,
+      accuracyM: found?.accuracyM ?? null,
+      notes: notes.trim() || null,
+      reporterName: reporterName.trim() || null,
+      reporterPhone: normalizedPhone,
+    };
     try {
-      const found = location.kind === 'found' ? location.position : null;
-      const id = await createHelpRequest(
-        {
-          type,
-          peopleCount: people,
-          barangayId: brgy,
-          landmark: landmark.trim() || null,
-          lat: found?.lat ?? null,
-          lng: found?.lng ?? null,
-          accuracyM: found?.accuracyM ?? null,
-          notes: notes.trim() || null,
-          reporterName: reporterName.trim() || null,
-          reporterPhone: normalizedPhone,
-        },
-        photo ?? undefined,
-      );
-      navigate(`/help/${id}`, { replace: true });
-    } finally {
+      let photoLost = false;
+      const id = await createHelpRequest(form, photo ?? undefined).catch((error: unknown) => {
+        if (!photo) throw error;
+        // Perhaps only the photo doesn't fit any more: the request matters more.
+        photoLost = true;
+        return createHelpRequest(form);
+      });
+      // The button stays off: this screen is about to go.
+      navigate(`/help/${id}`, { replace: true, state: { photoLost } });
+    } catch (error) {
+      console.error('Request for help not saved', error);
+      setNotSaved(true);
+      sending.current = false;
       setBusy(false);
     }
   }
+
+  const smsNumber = meta?.org.smsNumber;
+  const smsBody =
+    type &&
+    buildHelpSms({
+      language: i18n.language,
+      type,
+      peopleCount: people,
+      barangayName: barangays.find((b) => b.id === brgy)?.name ?? '',
+      landmark,
+    });
 
   // Each part of the form opens with a hairline, as the bulletin separates its sections.
   const part = 'flex flex-col gap-4 border-t border-rule pt-6';
@@ -315,6 +360,25 @@ export function RequestHelp() {
                   {t('help.privacyLink')}
                 </Link>
               </p>
+
+              {notSaved && (
+                <StorageProblem
+                  more={
+                    smsNumber &&
+                    smsBody && (
+                      <a
+                        href={`sms:${smsNumber}?body=${encodeURIComponent(smsBody)}`}
+                        className={BUTTON_OUTLINE}
+                      >
+                        <MessageSquareText aria-hidden="true" className="size-5" />
+                        {t('help.bySms')}
+                      </a>
+                    )
+                  }
+                >
+                  {t('help.notSaved')}
+                </StorageProblem>
+              )}
 
               <button
                 type="submit"

@@ -8,9 +8,9 @@ import {
   type ResidentProfileInput,
 } from '@barangay/shared';
 import { apiFetch, ApiError } from './api';
-import { db, type LocalCheckIn, type LocalProfile } from './db';
+import { db, type DeliveryState, type LocalCheckIn, type LocalProfile } from './db';
 import { deviceHeader, ensureDevice } from './device';
-import { enqueue, flushOutbox, onSettled } from './outbox';
+import { enqueue, flushOutbox, onSettled, retrySoon } from './outbox';
 
 /**
  * The resident's identity, profile and "I'm Safe" check-ins. Everything is saved on the phone
@@ -66,19 +66,25 @@ export async function saveProfile(form: ProfileForm, consentAt?: string): Promis
 
 /** Queues the profile for the server. Call inside a transaction on db.outbox. */
 async function queueProfile(profile: LocalProfile) {
-  // Only the latest profile matters: drop older unsent copies (each one is a full replace).
-  const unsent = db.outbox
-    .where('type')
-    .equals('resident.upsert')
-    .and((op) => op.state === 'pending');
-  const firstQueuedAt = Math.min(...(await unsent.toArray()).map((op) => op.createdAt));
-  await unsent.delete();
+  // Only the latest profile matters: drop older unsent copies (each one is a full replace), and
+  // refused ones.
+  const older = await db.outbox.where('type').equals('resident.upsert').toArray();
+  const unsent = older.filter((op) => op.state === 'pending');
+  const firstQueuedAt = Math.min(...unsent.map((op) => op.createdAt));
+  await db.outbox.bulkDelete(older.map((op) => op.opId));
   const opId = await enqueue('resident.upsert', toServerProfile(profile));
   // …but keep the replaced copy's place in the queue: ops go in order, and check-ins queued
   // after the registration would be refused ("not registered") if they went first.
   if (Number.isFinite(firstQueuedAt)) {
     await db.outbox.update(opId, { createdAt: firstQueuedAt });
   }
+}
+
+/** Where the last saved profile is: waiting on this phone, refused, or with the barangay. */
+export async function profileDelivery(): Promise<DeliveryState> {
+  const op = await db.outbox.where('type').equals('resident.upsert').last();
+  if (!op) return 'sent'; // sent ones leave the outbox
+  return op.state === 'pending' ? 'queued' : 'rejected';
 }
 
 /** True when this person agreed to an older version of the privacy notice than the app shows. */
@@ -183,9 +189,23 @@ onSettled('check_in.create', async (op, result) => {
   });
 });
 
+/** A request for help is still waiting on this phone: removing everything would lose it. */
+export class UnsentHelpError extends Error {}
+
+async function hasUnsentHelp(): Promise<boolean> {
+  const ops = await db.outbox
+    .where('type')
+    .equals('help_request.create')
+    .and((op) => op.state === 'pending')
+    .toArray();
+  const requests = await db.helpRequests.bulkGet(ops.map((op) => (op.data as { id: string }).id));
+  return requests.some((request) => request && !request.cancelRequested);
+}
+
 /**
  * "Remove my information": erase it on the server (if it ever got there), then on this phone.
  * Needs signal — the server must confirm before we forget the device token.
+ * Throws UnsentHelpError, with nothing removed, while a request for help can't be sent.
  * Help requests already received stay with responders, without the name and phone number.
  */
 export async function eraseMyData(): Promise<void> {
@@ -200,7 +220,9 @@ export async function eraseMyData(): Promise<void> {
 async function eraseEverywhere(): Promise<void> {
   // Let anything already on its way arrive first: a profile save landing after the erase would
   // otherwise bring the name and phone number back on the server.
+  await retrySoon(0);
   await flushOutbox().catch(() => {});
+  if (await hasUnsentHelp()) throw new UnsentHelpError('A request for help is not sent yet');
   const headers = await deviceHeader();
   if (headers['x-device-token']) {
     try {

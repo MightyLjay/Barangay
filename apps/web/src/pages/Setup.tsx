@@ -5,6 +5,7 @@ import { BUTTON_INK } from '../components/Field';
 import { PrivacyNotice } from '../components/PrivacyNotice';
 import { ProfileForm } from '../components/ProfileForm';
 import { BandFigure, ResidentPage } from '../components/ResidentPage';
+import { StorageProblem } from '../components/StorageProblem';
 import { useReference } from '../hooks/useReference';
 import { useProfile } from '../hooks/useProfile';
 import { saveProfile } from '../lib/resident';
@@ -24,12 +25,19 @@ export function Setup() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
-  const { loaded, profile } = useProfile();
+  const { loaded, profile, noStorage } = useProfile();
   const { barangays } = useReference();
   const [consentAt, setConsentAt] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
 
   if (loaded && profile) return <Navigate to={next} replace />;
+  if (noStorage) {
+    return (
+      <ResidentPage title={t('setup.title')}>
+        <StorageProblem />
+      </ResidentPage>
+    );
+  }
   const step = consentAt ? 2 : 1;
 
   return (
