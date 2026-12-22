@@ -1,8 +1,9 @@
-import { createElement } from 'react';
+import { createElement, useLayoutEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SUPPLY_ITEMS, type Facility } from '@barangay/shared';
 import StaffCenterEdit from '../src/staff/centers/StaffCenterEdit';
 import StaffCenters from '../src/staff/centers/StaffCenters';
+import { useStillHere } from '../src/staff/ui';
 import { button, field, fill, openScreens, pageText, signedIn, until } from './screen';
 import { noSignal, stubServer } from './server';
 
@@ -73,6 +74,27 @@ it('a slow save does not pull someone back who already went on', async () => {
   await until(() => expect(saved).toBe(true));
   await new Promise((resolve) => setTimeout(resolve, 100));
   expect(router.state.location.pathname).toBe('/staff');
+});
+
+it('a screen counts as closed the moment the next one is there', async () => {
+  let stillHere = () => false;
+  const seen: boolean[] = [];
+  function Leaving() {
+    stillHere = useStillHere();
+    return createElement('p', null, 'leaving');
+  }
+  function Next() {
+    useLayoutEffect(() => void seen.push(stillHere()), []);
+    return createElement('p', null, 'next');
+  }
+  const { router } = openScreens(
+    { '/leaving': createElement(Leaving), '/next': createElement(Next) },
+    '/leaving',
+  );
+  await until(() => expect(stillHere()).toBe(true));
+  await router.navigate('/next');
+  await until(() => expect(pageText()).toContain('next'));
+  expect(seen).toEqual([false]);
 });
 
 describe('two people editing one center', () => {

@@ -226,7 +226,8 @@ export function useSaveOnPhone(about = '') {
 /** Whether this screen is still open: a slow answer must not take someone away from the next one. */
 export function useStillHere(): () => boolean {
   const here = useRef(false);
-  useEffect(() => {
+  // A layout effect ends in the same moment as the screen; an ordinary one a little later.
+  useLayoutEffect(() => {
     here.current = true;
     return () => {
       here.current = false;
