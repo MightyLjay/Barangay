@@ -10,7 +10,7 @@ import {
 import { apiFetch, ApiError } from './api';
 import { db, type LocalCheckIn, type LocalProfile } from './db';
 import { deviceHeader, ensureDevice } from './device';
-import { enqueue, flushOutbox, onSettled } from './outbox';
+import { enqueue, flushOutbox, onSettled, retrySoon } from './outbox';
 
 /**
  * The resident's identity, profile and "I'm Safe" check-ins. Everything is saved on the phone
@@ -183,9 +183,23 @@ onSettled('check_in.create', async (op, result) => {
   });
 });
 
+/** A request for help is still waiting on this phone: removing everything would lose it. */
+export class UnsentHelpError extends Error {}
+
+async function hasUnsentHelp(): Promise<boolean> {
+  const ops = await db.outbox
+    .where('type')
+    .equals('help_request.create')
+    .and((op) => op.state === 'pending')
+    .toArray();
+  const requests = await db.helpRequests.bulkGet(ops.map((op) => (op.data as { id: string }).id));
+  return requests.some((request) => request && !request.cancelRequested);
+}
+
 /**
  * "Remove my information": erase it on the server (if it ever got there), then on this phone.
  * Needs signal — the server must confirm before we forget the device token.
+ * Throws UnsentHelpError, with nothing removed, while a request for help can't be sent.
  * Help requests already received stay with responders, without the name and phone number.
  */
 export async function eraseMyData(): Promise<void> {
@@ -200,7 +214,9 @@ export async function eraseMyData(): Promise<void> {
 async function eraseEverywhere(): Promise<void> {
   // Let anything already on its way arrive first: a profile save landing after the erase would
   // otherwise bring the name and phone number back on the server.
+  await retrySoon(0);
   await flushOutbox().catch(() => {});
+  if (await hasUnsentHelp()) throw new UnsentHelpError('A request for help is not sent yet');
   const headers = await deviceHeader();
   if (headers['x-device-token']) {
     try {

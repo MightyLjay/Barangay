@@ -13,7 +13,7 @@ import { useReference } from '../hooks/useReference';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { db } from '../lib/db';
 import { HOME_PATH } from '../lib/showcase';
-import { eraseMyData, saveProfile } from '../lib/resident';
+import { eraseMyData, saveProfile, UnsentHelpError } from '../lib/resident';
 
 /** View and change the profile and household; remove everything (Data Privacy Act). */
 export function MyInfo() {
@@ -23,7 +23,7 @@ export function MyInfo() {
   const online = useConnectivity();
   const [saved, setSaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [removeError, setRemoveError] = useState(false);
+  const [removeError, setRemoveError] = useState<'failed' | 'unsent' | null>(null);
   const [removing, setRemoving] = useState(false);
   const [removed, setRemoved] = useState(false);
   const profileUnsent = useLiveQuery(
@@ -54,13 +54,13 @@ export function MyInfo() {
 
   async function remove() {
     setRemoving(true);
-    setRemoveError(false);
+    setRemoveError(null);
     try {
       setRemoved(true);
       await eraseMyData();
-    } catch {
+    } catch (error) {
       setRemoved(false);
-      setRemoveError(true);
+      setRemoveError(error instanceof UnsentHelpError ? 'unsent' : 'failed');
     } finally {
       setRemoving(false);
     }
@@ -135,7 +135,9 @@ export function MyInfo() {
           )}
           {removeError && (
             <div role="alert">
-              <FieldError>{t('profile.removeFailed')}</FieldError>
+              <FieldError>
+                {t(removeError === 'unsent' ? 'profile.removeUnsent' : 'profile.removeFailed')}
+              </FieldError>
             </div>
           )}
         </section>
