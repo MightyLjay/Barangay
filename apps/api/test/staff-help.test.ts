@@ -198,6 +198,57 @@ describe('responder list and detail', () => {
     expect((await step('resolved')).status).toBe(200);
   });
 
+  it('accepts "On the way" pressed without signal before the family said where they are', async () => {
+    const text = textFrom('+639175550126');
+    await text('HELP 3');
+    const before = await list(responder);
+    const { id } = before.items.find((r) => r.reporterPhone === '+639175550126')!;
+    const pressed = new Date().toISOString();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await text('HELP Mabini');
+    // Pressed now, it is another area's request; pressed then, somebody is on the road.
+    const [late] = await staffPush(
+      responder,
+      op('help_request.event', event(id, 'status', 'en_route')),
+    );
+    expect(late).toMatchObject({ status: 'rejected', reason: 'not_found' });
+    const [early] = await staffPush(
+      responder,
+      op('help_request.event', event(id, 'status', 'en_route', null, pressed)),
+    );
+    expect(early).toMatchObject({ status: 'applied' });
+    expect((await list(responder)).items.find((r) => r.id === id)).toMatchObject({
+      status: 'en_route',
+    });
+  });
+
+  it('keeps a responder who moved to another area up to date about the requests they took', async () => {
+    const { id } = await residentRequest({ barangayId: brgy['Poblacion']! });
+    await staffPush(responder, op('help_request.event', event(id, 'status', 'acknowledged')));
+    const me = (await app.call('GET', '/auth/me', { token: responder })).body;
+    const move = (barangayIds: number[]) =>
+      app.call('PATCH', `/users/${me.id}`, { token: admin, body: { barangayIds } });
+    try {
+      await move([brgy['Santa Cruz']!]);
+      const mine = await list(responder);
+      expect(mine.items.map((r) => r.id)).toContain(id);
+      // Their dashboard counts what their list shows.
+      const { byStatus } = (await app.call('GET', '/dashboard/summary', { token: responder })).body
+        .helpRequests as { byStatus: Record<string, number> };
+      const open = mine.items.filter(
+        (r) => !r.duplicateOf && ['new', 'acknowledged', 'en_route'].includes(r.status),
+      );
+      expect(byStatus['new']! + byStatus['acknowledged']! + byStatus['en_route']!).toBe(
+        open.length,
+      );
+      // A colleague takes over: it is no longer theirs, and their phone is told.
+      await staffPush(admin, op('help_request.event', event(id, 'status', 'en_route')));
+      expect((await list(responder, mine.cursor)).gone).toContain(id);
+    } finally {
+      await move(me.barangayIds);
+    }
+  });
+
   it('pages through changes without skipping rows that share one instant', async () => {
     const before = await list(admin);
     // 620 requests updated in the same instant, e.g. an incident adopting them all at once.

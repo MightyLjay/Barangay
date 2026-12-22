@@ -1,4 +1,4 @@
-import { and, asc, eq, or, sql } from 'drizzle-orm';
+import { and, asc, eq, lte, or, sql } from 'drizzle-orm';
 import {
   canTransition,
   type HelpRequestInput,
@@ -6,12 +6,12 @@ import {
   type StaffEventInput,
 } from '@barangay/shared';
 import type { AppContext } from '../context';
-import type { Tx } from '../db/client';
+import type { Db, Tx } from '../db/client';
 import { barangays, helpRequestEvents, helpRequests, incidents } from '../db/schema';
 import { barangayScope, type StaffPrincipal } from '../auth/middleware';
 import { clampToNow, rejected, type OpOutcome } from '../sync/types';
 import { findPossibleDuplicate } from './duplicates';
-import { type HelpRow, loadInScope } from './scope';
+import { type HelpRow, hasNoBarangays, loadInScope } from './scope';
 
 /** The timestamps and assignment a status change implies. */
 export function statusChanges(current: HelpRow, to: HelpRequestStatus, staffId: string, now: Date) {
@@ -29,6 +29,34 @@ export function statusChanges(current: HelpRow, to: HelpRequestStatus, staffId: 
           ? (current.assignedTo ?? staffId)
           : current.assignedTo,
   };
+}
+
+/**
+ * A text that names no place is on every responder's phone. One of them may press "On the way"
+ * without signal, and by the time that arrives the family has texted a place in another area.
+ * Somebody is on the road, so it counts: this finds the request if the sender wrote again after
+ * the button was pressed.
+ */
+async function seenBeforePlaced(
+  db: Db,
+  staff: StaffPrincipal,
+  id: string,
+  at: Date,
+): Promise<HelpRow | null> {
+  if (hasNoBarangays(staff)) return null;
+  const [row] = await db
+    .select()
+    .from(helpRequests)
+    .where(
+      and(
+        eq(helpRequests.id, id),
+        eq(helpRequests.orgId, staff.orgId),
+        eq(helpRequests.source, 'sms'),
+        lte(helpRequests.receivedAt, at),
+        sql`exists (select 1 from ${helpRequestEvents} where ${helpRequestEvents.helpRequestId} = ${helpRequests.id} and ${helpRequestEvents.kind} = 'note' and ${helpRequestEvents.actorUserId} is null and ${helpRequestEvents.receivedAt} > ${at.toISOString()}::timestamptz)`,
+      ),
+    );
+  return row ?? null;
 }
 
 /**
@@ -69,9 +97,12 @@ export async function applyStaffEvent(
     .where(eq(helpRequestEvents.id, input.eventId));
   if (existing) return { status: 'duplicate' };
 
-  let request = await loadInScope(db, staff, input.helpRequestId);
-  if (!request) return rejected('not_found');
   const at = clampToNow(input.at);
+  const load = async () =>
+    (await loadInScope(db, staff, input.helpRequestId)) ??
+    (await seenBeforePlaced(db, staff, input.helpRequestId, at));
+  let request = await load();
+  if (!request) return rejected('not_found');
   const note = input.note?.trim() || null;
 
   if (input.kind === 'note') {
@@ -148,7 +179,7 @@ export async function applyStaffEvent(
       return true;
     });
     if (applied) return { status: 'applied', ref: current.refCode };
-    request = await loadInScope(db, staff, input.helpRequestId);
+    request = await load();
     if (!request) return rejected('not_found');
   }
   return rejected('conflict');

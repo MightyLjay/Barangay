@@ -133,23 +133,26 @@ const SEND_AGAIN_MS = 24 * 3_600_000;
 
 /**
  * The alert an earlier try with this `sendId` sent, if any. The activity log written with every
- * alert remembers the id; the lock makes a second try wait until the first is saved.
+ * alert remembers the id; the lock makes a second try wait until the first is saved. A withdrawn
+ * alert doesn't count: "sent" must mean residents see it.
  */
 async function sentBefore(tx: Tx, orgId: number, sendId: string): Promise<number | null> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${sendId}, 0))`);
   const [entry] = await tx
-    .select({ broadcastId: auditLogs.entityId })
+    .select({ broadcastId: broadcasts.id })
     .from(auditLogs)
+    .innerJoin(broadcasts, eq(sql`${broadcasts.id}::text`, auditLogs.entityId))
     .where(
       and(
         eq(auditLogs.orgId, orgId),
         gte(auditLogs.createdAt, new Date(Date.now() - SEND_AGAIN_MS)),
         eq(auditLogs.action, 'broadcast.send'),
         sql`${auditLogs.after} ->> 'sendId' = ${sendId}`,
+        isNull(broadcasts.withdrawnAt),
       ),
     )
     .limit(1);
-  return entry ? Number(entry.broadcastId) : null;
+  return entry?.broadcastId ?? null;
 }
 
 /**

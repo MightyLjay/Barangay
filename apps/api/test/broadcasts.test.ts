@@ -238,6 +238,13 @@ describe('broadcasts', () => {
     // The same words checked and sent anew are a new alert.
     const repeat = await send({ ...body, sendId: crypto.randomUUID() });
     expect(repeat.body.id).not.toBe(first.body.id);
+
+    // So is one sent after the first was withdrawn: "sent" must mean residents see it.
+    await t.call('POST', `/broadcasts/${first.body.id}/withdraw`, { token: admin });
+    const anew = await send(body);
+    expect(anew.body).toMatchObject({ withdrawnAt: null });
+    expect(anew.body.id).not.toBe(first.body.id);
+    expect((await send(body)).body.id).toBe(anew.body.id);
   });
 
   it('can go to the app only, without texts', async () => {

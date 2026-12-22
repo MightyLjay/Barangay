@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, not, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, not, notInArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   OPEN_HELP_STATUSES,
@@ -115,7 +115,8 @@ const exactUpdatedAt = sql<string>`to_char(${helpRequests.updatedAt} at time zon
 /**
  * A text that names no place is on every responder's phone until the family says where they are.
  * From then on it is only in one area's changes, so the others are told to take it off: otherwise
- * it would stay on their phones as waiting, even after it was resolved. Not the one who took it.
+ * it would stay on their phones as waiting, even after it was resolved. Not the one who took it,
+ * until a colleague takes it over.
  */
 async function leftTheArea(db: Db, staff: StaffPrincipal, since: Date): Promise<string[]> {
   const scope = barangayScope(staff);
@@ -126,7 +127,10 @@ async function leftTheArea(db: Db, staff: StaffPrincipal, since: Date): Promise<
     .where(
       and(
         eq(helpRequests.orgId, staff.orgId),
-        eq(helpRequests.source, 'sms'),
+        or(
+          eq(helpRequests.source, 'sms'),
+          sql`exists (select 1 from ${helpRequestEvents} where ${helpRequestEvents.helpRequestId} = ${helpRequests.id} and ${helpRequestEvents.actorUserId} = ${staff.id})`,
+        ),
         notInArray(helpRequests.barangayId, scope),
         sql`${helpRequests.assignedTo} is distinct from ${staff.id}`,
         gte(helpRequests.updatedAt, since),

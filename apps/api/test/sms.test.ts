@@ -433,6 +433,19 @@ describe('SMS webhook', () => {
       expect((await safe()) - before).toBe(8);
     });
 
+    it('knows one person by a first name, in capitals or in full', async () => {
+      const safe = async () =>
+        (await t.call('GET', '/dashboard/summary', { token: admin })).body.checkIns.safe as number;
+      const before = await safe();
+      await text('+639171120009', 'SAFE 4 Lito Ramos San Isidro');
+      await text('+639171120009', 'SAFE 5 LITO RAMOS San Isidro');
+      expect((await safe()) - before).toBe(5);
+      await text('+639171120010', 'SAFE Ana San Isidro');
+      await text('+639171120010', 'REG Ana Santos San Isidro');
+      await text('+639171120010', 'SAFE');
+      expect((await safe()) - before).toBe(6);
+    });
+
     it('records a second family from the same phone, but not the same text twice', async () => {
       const phone = '+639171120005';
       await text(phone, 'SAFE 1 Juan Cruz San Isidro');

@@ -25,6 +25,7 @@ import {
 import type { Db } from '../db/client';
 import { barangays, checkIns, facilities, helpRequests, incidents, residents } from '../db/schema';
 import { barangayScope, type StaffPrincipal } from '../auth/middleware';
+import { scopeCondition } from '../help/scope';
 import { HttpError } from '../http';
 import { toIncident } from '../mappers';
 import { requestsPerPeriod } from './periods';
@@ -73,10 +74,8 @@ export async function dashboardSummary(
           incident ? eq(helpRequests.incidentId, incident.id) : gte(helpRequests.receivedAt, from),
           stillOpen,
         ),
-    // No barangay yet (a text that named none): on every responder's list, so in their numbers.
-    scope !== null && scope.length > 0
-      ? or(inScope(helpRequests.barangayId), isNull(helpRequests.barangayId))
-      : inScope(helpRequests.barangayId),
+    // The same ones as on the responder's list (help/scope.ts), so the two always agree.
+    scope !== null && scope.length > 0 ? scopeCondition(staff) : inScope(helpRequests.barangayId),
   );
 
   /** Answered after at least `from` and less than `to` minutes. */
@@ -129,8 +128,12 @@ export async function dashboardSummary(
   // ── Check-ins: each person's latest status ────────────────────────────────────────────────
   // A resident and each household member are separate people; member_id null = the resident. So is
   // a neighbour who borrowed the phone: a text that names someone else counts beside its owner's.
+  // "Ana", "ANA SANTOS" and "Ana Santos" are one person.
+  const words = (name: AnyPgColumn) => sql`regexp_split_to_array(lower(trim(${name})), '\\s+')`;
+  const texted = words(checkIns.personName);
+  const owner = words(residents.displayName);
   const someoneElse = sql`case when ${checkIns.source} = 'sms' and ${checkIns.memberId} is null
-    and ${checkIns.personName} is distinct from ${residents.displayName}
+    and not (${texted} <@ ${owner} or ${owner} <@ ${texted})
     then lower(${checkIns.personName}) end`;
   const latest = db
     .selectDistinctOn([checkIns.residentId, checkIns.memberId, someoneElse], {
