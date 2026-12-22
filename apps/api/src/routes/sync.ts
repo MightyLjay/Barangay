@@ -107,6 +107,8 @@ export function syncRouter(ctx: AppContext): Router {
       .where(
         and(
           eq(helpRequests.residentId, req.resident.id),
+          // Never what was texted from the number typed in this phone's profile: it may not be theirs.
+          eq(helpRequests.source, 'app'),
           since ? gte(helpRequests.updatedAt, new Date(since)) : undefined,
         ),
       )

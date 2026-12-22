@@ -223,6 +223,16 @@ describe('SMS webhook', () => {
     expect((await requestsFrom(phone))[0]!.status).toBe('cancelled');
   });
 
+  it('STATUS without a number answers about the open request, not a later closed one', async () => {
+    const phone = '+639171110011';
+    await text(phone, 'TULONG SAGIP 5 San Isidro');
+    await text(phone, 'TULONG PAGKAIN 2 Mabini');
+    const [rescue, food] = await requestsFrom(phone);
+    await text(phone, `CANCEL ${food!.refCode}`);
+    await text(phone, 'STATUS');
+    expect((await repliesTo(phone)).at(-1)).toContain(`#${rescue!.refCode}`);
+  });
+
   it('CANCEL after a merge touches only the sender’s own report', async () => {
     const a = '+639171110021';
     const b = '+639171110022';

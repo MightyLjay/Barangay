@@ -282,7 +282,11 @@ Parser rules:
 - Cap replies per number per hour (`SMS_REPLY_LIMIT_PER_HOUR`, default 10) so a stuck phone can't drain
   credits. Over the cap the command is still carried out — a HELP is still created — only the reply is skipped.
 - STATUS / CANCEL only ever answer about requests from that number (or its registered resident); someone
-  else's ref gets "no request #… from this number". CANCEL with no ref cancels the latest **open** one.
+  else's ref gets "no request #… from this number". CANCEL with no ref cancels the latest **open** one,
+  texted ones first; STATUS with no ref prefers an open one too.
+- **A number typed in the app is not proof of owning it** (that needs a code by text, Phase 2). So a phone
+  can only see, cancel or add photos to requests it made in the app — never to one texted from the number in
+  its profile — and removing its information leaves the callback number on a texted request still open.
 - SAFE from an unknown number creates a minimal SMS-only resident (number, the name and barangay texted) so
   the check-in can be counted. From a registered household, `SAFE` marks everyone on it.
 - REG records consent (`consent_version = sms:<notice version>`) and turns alerts on; it needs a barangay.

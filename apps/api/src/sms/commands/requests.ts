@@ -16,7 +16,7 @@ export async function followMerge(s: Scope, request: typeof helpRequests.$inferS
 }
 
 /**
- * This number's request (by ref, or the latest). `follow`: answer with the request it was merged
+ * This number's request (by ref, or the latest, open ones first). `follow`: answer with the request it was merged
  * into, which is the one responders work on — right for STATUS, wrong for CANCEL, which must only
  * ever touch this number's own report (DESIGN §6).
  */
@@ -31,7 +31,13 @@ async function findRequest(s: Scope, ref: number | null, openOnly = false, follo
         openOnly ? inArray(helpRequests.status, [...OPEN_HELP_STATUSES]) : undefined,
       ),
     )
-    .orderBy(desc(helpRequests.receivedAt))
+    // Without a number: open before closed, then what this phone texted itself before what an app
+    // user with the same number in their profile sent (it may be mistyped: not ours to cancel).
+    .orderBy(
+      desc(inArray(helpRequests.status, [...OPEN_HELP_STATUSES])),
+      desc(eq(helpRequests.source, 'sms')),
+      desc(helpRequests.receivedAt),
+    )
     .limit(1);
   if (!row) return null;
   return follow ? followMerge(s, row) : row;

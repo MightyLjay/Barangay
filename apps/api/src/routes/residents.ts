@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
-import { and, eq, inArray } from 'drizzle-orm';
-import { PHOTO_MIME } from '@barangay/shared';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { OPEN_HELP_STATUSES, PHOTO_MIME } from '@barangay/shared';
 import type { AppContext } from '../context';
 import {
   checkIns,
@@ -62,7 +62,13 @@ export function residentsRouter(ctx: AppContext): Router {
         const [request] = await tx
           .select({ id: helpRequests.id })
           .from(helpRequests)
-          .where(and(eq(helpRequests.id, id), eq(helpRequests.residentId, resident.id)));
+          .where(
+            and(
+              eq(helpRequests.id, id),
+              eq(helpRequests.residentId, resident.id),
+              eq(helpRequests.source, 'app'),
+            ),
+          );
         // Only the phone that made the request may add its photo.
         if (!request) throw new HttpError(404, 'not_found', 'Request not found');
         const now = new Date();
@@ -107,7 +113,13 @@ export function residentsRouter(ctx: AppContext): Router {
         );
       await tx
         .update(helpRequests)
-        .set({ reporterName: null, reporterPhone: null, updatedAt: new Date() })
+        .set({
+          reporterName: null,
+          // A texted request that is still open keeps the number it came from: responders need it
+          // to call back, and the number in this phone's profile may not be this person's.
+          reporterPhone: sql`case when ${helpRequests.source} = 'sms' and ${inArray(helpRequests.status, [...OPEN_HELP_STATUSES])} then ${helpRequests.reporterPhone} end`,
+          updatedAt: new Date(),
+        })
         .where(eq(helpRequests.residentId, resident.id));
       await tx
         .update(householdMembers)

@@ -146,7 +146,11 @@ export const helpRequestCancel: OpHandler = async (data, oc) => {
     .select()
     .from(helpRequests)
     .where(eq(helpRequests.id, input.helpRequestId));
-  if (!request || request.residentId !== residentId) return rejected('not_found');
+  // Not a texted one, even from the number in this phone's profile: nobody checked that the number
+  // is theirs, so it can't cancel what its real owner asked for. A text (CANCEL) can.
+  if (!request || request.residentId !== residentId || request.source !== 'app') {
+    return rejected('not_found');
+  }
   if (request.status === 'cancelled') return { status: 'duplicate', ref: request.refCode };
 
   const now = new Date();
