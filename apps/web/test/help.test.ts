@@ -9,7 +9,7 @@ import {
   type HelpForm,
 } from '../src/lib/help';
 import { flushOutbox, retrySoon } from '../src/lib/outbox';
-import { accept, noSignal, opsOf, stubServer, type SentOp } from './server';
+import { accept, noSignal, opsOf, phoneServer, stubServer, type SentOp } from './server';
 
 const FORM: HelpForm = {
   type: 'rescue',
@@ -231,12 +231,70 @@ describe('when the server no longer knows this phone', () => {
     expect(calls).toHaveLength(1); // nothing left to ask about
   });
 
-  it('keeps following while something is still waiting to go: that may register it again', async () => {
+  it('also while a newer request waits to go: that registers the phone again, not the old one', async () => {
     const id = await sentRequest();
     stubServer(noSignal);
-    await createHelpRequest(FORM);
+    const newer = await createHelpRequest(FORM);
     await flushOutbox();
     stubServer(forgotten);
+    await pullUpdates();
+    expect((await get(id)).lostAt).toBeGreaterThan(0);
+    expect((await get(newer)).lostAt).toBeUndefined();
+  });
+
+  it('but not a request the phone is still sending, known only from an earlier update', async () => {
+    // It arrived and its answer got lost; the status update after that still found it there.
+    stubServer(noSignal);
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    await db.helpRequests.update(id, { delivery: 'sent', refCode: 1042 });
+    stubServer(forgotten);
+    await pullUpdates();
+    expect((await get(id)).lostAt).toBeUndefined(); // sent again, it will be there again
+  });
+
+  describe('and something new registered it again before it could ask', () => {
+    /** A request from yesterday; the server has been rebuilt since and got a new one from here. */
+    async function rebuilt() {
+      phoneServer().connect();
+      const older = await createHelpRequest(FORM);
+      await flushOutbox();
+      await pullUpdates();
+      const server = phoneServer();
+      server.connect();
+      const newer = await createHelpRequest(FORM);
+      await flushOutbox();
+      expect(server.requests.has(older)).toBe(false);
+      return { older, newer };
+    }
+
+    it('the first check after opening the app finds out', async () => {
+      const { older, newer } = await rebuilt();
+      vi.resetModules();
+      const opened = await import('../src/lib/help');
+      await opened.pullUpdates();
+      expect((await get(older)).lostAt).toBeGreaterThan(0);
+      expect((await get(newer)).lostAt).toBeUndefined();
+    });
+
+    it('so does an app that stayed open, within the hour', async () => {
+      const { older, newer } = await rebuilt();
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61 * 60_000);
+      await pullUpdates();
+      expect((await get(older)).lostAt).toBeGreaterThan(0);
+      expect((await get(newer)).lostAt).toBeUndefined();
+    });
+  });
+
+  it('concludes nothing from a full page of requests: there may be more', async () => {
+    const id = await sentRequest();
+    const answer = news({ id: crypto.randomUUID() });
+    const [one] = answer.body.helpRequests;
+    answer.body.helpRequests = Array.from({ length: 50 }, () => ({
+      ...one!,
+      id: crypto.randomUUID(),
+    }));
+    stubServer(() => answer);
     await pullUpdates();
     expect((await get(id)).lostAt).toBeUndefined();
   });
