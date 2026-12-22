@@ -52,9 +52,10 @@ function people(lang: ReplyLanguage, count: number): string {
 /** "(SAGIP, 5 tao, San Isidro)" — leaving out what we don't know. */
 function details(
   lang: ReplyLanguage,
-  d: { type: HelpRequestType; peopleCount: number; barangayName: string | null },
+  d: { type: HelpRequestType; peopleCount: number | null; barangayName: string | null },
 ): string {
-  const parts = [TYPE_LABEL[lang][d.type], people(lang, d.peopleCount), d.barangayName ?? ''];
+  const count = d.peopleCount === null ? '' : people(lang, d.peopleCount);
+  const parts = [TYPE_LABEL[lang][d.type], count, d.barangayName ?? ''];
   return `(${parts.filter(Boolean).join(', ')})`;
 }
 
@@ -70,7 +71,12 @@ export function manilaTime(date: Date): string {
 export const replies = {
   helpReceived(
     lang: ReplyLanguage,
-    d: { ref: number; type: HelpRequestType; peopleCount: number; barangayName: string | null },
+    d: {
+      ref: number;
+      type: HelpRequestType;
+      peopleCount: number | null;
+      barangayName: string | null;
+    },
   ): string {
     return lang === 'tl'
       ? `Natanggap ang TULONG #${d.ref} ${details(lang, d)}. I-text ang STATUS ${d.ref} para sa update. Kung lumala, tumawag sa 911.`

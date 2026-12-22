@@ -275,7 +275,11 @@ Parser rules:
 - In the inbox, texts that ask for help in other words ("Tulungan nyo kami", "binabaha", "SAVE US") are marked
   and shown first.
 - Case-insensitive, extra spaces ignored. Barangay fuzzy-matched against the org's barangay list
-  ("sn isidro" works); the remainder is name/landmark.
+  ("sn isidro" works); the remainder is name/landmark. The place called a barangay ("Brgy San Isidro") wins
+  over a street or purok of the same name ("Mabini St", "Purok 3"), and a numbered barangay must be called
+  one ("Brgy 12"). When unsure, no barangay is better than a wrong one: every responder sees those.
+- The number of people is read right after the need, or anywhere as "5 tao" / "5 kami". If the text gives none,
+  the reply doesn't state one.
 - Registered numbers can send just `SAFE` or `HELP RESCUE` (profile fills the rest).
 - Same number + same command within 15 min → reply "Natanggap na ang #4821" instead of a new request.
   For HELP the new text is added to the request's timeline and fills what it was missing (barangay, type,

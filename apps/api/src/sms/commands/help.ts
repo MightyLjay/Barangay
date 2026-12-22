@@ -129,7 +129,8 @@ export async function help(s: Scope, p: Extract<ParsedSms, { command: 'HELP' }>)
         : replies.helpReceived(s.lang, {
             ref,
             type: p.type,
-            peopleCount: peopleCount ?? 1,
+            // Not in the text: don't confirm a number nobody said.
+            peopleCount,
             barangayName: barangayName(s, barangayId),
           }),
     related: { type: 'help_request', id },

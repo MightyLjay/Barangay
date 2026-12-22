@@ -135,10 +135,22 @@ export type ParsedSms =
 
 const MAX_PEOPLE = 500;
 const MAX_TEXT = 160;
-/** Words people put after a count: "5 tao", "5 katao", "5 ka tawo", "5 people". */
-const COUNT_WORDS = new Set(['tao', 'katao', 'people', 'persons', 'person', 'pax', 'ka', 'tawo']);
+
+/** 'tao katao pax' → a set of those words. */
+const wordSet = (words: string) => new Set(words.split(' '));
+
+/** Words people put after a count: "5 tao", "5 katao", "5 na tao", "5 ka tawo", "5 kami", "5 people". */
+const COUNT_WORDS = wordSet('tao katao tawo kami kaming people persons person pax');
+/** "3 hours na kami dito", "2 km from…": a number before one of these is not people. */
+const UNIT_WORDS = wordSet(
+  'hour hours hr hrs oras min mins minutes minuto am pm day days araw ' +
+    'm meter meters metro km kilometer kilometers',
+);
 /** "Brgy. San Isidro" — dropped together with the barangay name. */
 const BARANGAY_WORDS = new Set(['brgy', 'bgy', 'barangay', 'bgry', 'brgay']);
+/** "Mabini St", "Purok 3": a street or a corner of a barangay, not the barangay of that name. */
+const STREET_WORDS = wordSet('st street ave avenue rd road blvd kalye');
+const PART_WORDS = wordSet('purok prk zone blk block lot phase kalye');
 const ABBREVIATIONS: Record<string, string> = {
   sn: 'san',
   sta: 'santa',
@@ -157,13 +169,12 @@ const HELP_HINTS = [
   /^(i|pa|mai)ligtas|^ligtasin/,
 ];
 /** With SAFE or LIGTAS in the same text these mean the opposite, or a question. */
-const NOT_WORDS = new Set(['not', 'no', 'hindi', 'hinde', 'di', 'wala', 'walang', 'dili']);
+const NOT_WORDS = wordSet('not no hindi hinde di wala walang dili');
 /** After SAFE, these say it isn't the whole story: "safe kami pero si lolo nawawala". */
 const NOT_SAFE_WORDS = new Set([
   ...NOT_WORDS,
-  ...['but', 'pero', 'except', 'maliban', 'ba', 'nyo', 'niyo', 'ninyo', 'place'],
-  ...['need', 'needs', 'needed', 'kailangan', 'missing', 'nawawala', 'naiwan', 'hinahanap'],
-  ...['sugatan', 'nasugatan', 'injured', 'hurt'],
+  ...wordSet('but pero except maliban ba nyo niyo ninyo place need needs needed kailangan'),
+  ...wordSet('missing nawawala naiwan hinahanap sugatan nasugatan injured hurt'),
 ]);
 
 /** Lowercase, no accents, letters and digits only: "Sto." → "sto", "Niño" → "nino". */
@@ -196,7 +207,7 @@ function expand(word: string): string {
   return ABBREVIATIONS[word] ?? word;
 }
 
-/** The comparable form of a barangay name: "Sto. Niño (Pob.)" → "santoninopoblacion". */
+/** The comparable form of a barangay name: "Sto. Niño" → "santonino". */
 function nameKey(name: string): { key: string; words: number } {
   const words = name
     .split(/[\s\-–—/(),.]+/)
@@ -204,6 +215,12 @@ function nameKey(name: string): { key: string; words: number } {
     .filter((w) => w && !BARANGAY_WORDS.has(w))
     .map(expand);
   return { key: words.join(''), words: words.length };
+}
+
+/** A name with and without its part in brackets: people text "Brgy 1" for "Barangay 1 (Pob.)". */
+function nameKeys(name: string) {
+  const short = name.replace(/\(.*?\)/g, ' ');
+  return (short === name ? [name] : [name, short]).map(nameKey).filter(({ key }) => key);
 }
 
 function levenshtein(a: string, b: string): number {
@@ -221,27 +238,49 @@ function levenshtein(a: string, b: string): number {
   return prev[b.length]!;
 }
 
-/** Typos allowed for a name of this length: none for short names, where one letter is a different place. */
-function tolerance(length: number): number {
-  return length <= 4 ? 0 : length <= 8 ? 1 : 2;
+/**
+ * Typos allowed in a name: none in short or numbered ones, where one character is another place.
+ * Few in the rest too: "Santa Rita" is not a typo of "Santa Rosa", and a place nobody could read is
+ * safer than the wrong one, because every responder sees it.
+ */
+function tolerance(key: string): number {
+  if (key.length <= 4 || /\d/.test(key)) return 0;
+  return key.length <= 11 ? 1 : 2;
 }
 
 type Token = { text: string; folded: string };
 
 function tokenize(body: string): Token[] {
-  return body
-    .normalize('NFKC')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((text) => ({ text, folded: fold(text) }));
+  return (
+    body
+      .normalize('NFKC')
+      // "San Isidro,tabi ng kapilya", "Brgy.Mabini", "brgy12": two words written as one.
+      .replace(/([,;:!?])(?=\p{L})/gu, '$1 ')
+      .replace(/\b(brgy|bgy|barangay)(?:\.|(?=\d))(?=[\p{L}\d])/giu, '$1 ')
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((text) => ({ text, folded: fold(text) }))
+  );
 }
+
+type PlaceMatch = {
+  id: number;
+  start: number;
+  end: number;
+  distance: number;
+  /** Right after "Brgy." */
+  named: boolean;
+  /** Looks like a street or purok of that name. */
+  street: boolean;
+};
 
 /**
  * Finds the barangay named somewhere in the words, allowing small typos and common short forms
  * ("sn isidro", "Brgy. Poblacion", "sanisidro"). Returns where it was, so the rest of the words
- * can become the landmark or the name. When two places are named, the first one wins — or the
- * last with `preferLast`, for SAFE and REG, where the barangay comes after a name that may itself
- * contain a place name ("SAFE 3 Ana Mabini Santa Cruz").
+ * can become the landmark or the name. When two places are named, the one called a barangay wins
+ * and a street loses; then the best spelled; then the first one — or the last with `preferLast`,
+ * for SAFE and REG, where the barangay comes after a name that may itself contain a place name
+ * ("SAFE 3 Ana Mabini Santa Cruz").
  */
 function findBarangay(
   tokens: readonly Token[],
@@ -249,47 +288,87 @@ function findBarangay(
   preferLast = false,
 ): { id: number; start: number; end: number } | null {
   const words = tokens.map((t) => expand(t.folded));
-  let best: { id: number; start: number; end: number; distance: number } | null = null;
+  const matches: PlaceMatch[] = [];
   for (const barangay of barangays) {
-    const { key, words: size } = nameKey(barangay.name);
-    if (!key) continue;
-    const allowed = tolerance(key.length);
-    for (let width = Math.max(1, size - 1); width <= size + 1; width++) {
-      for (let start = 0; start + width <= words.length; start++) {
-        const window = words.slice(start, start + width);
-        if (BARANGAY_WORDS.has(window[0]!)) continue;
-        const candidate = window.join('');
-        if (Math.abs(candidate.length - key.length) > allowed) continue;
-        const distance = levenshtein(candidate, key);
-        if (distance > allowed) continue;
-        const better =
-          !best ||
-          distance < best.distance ||
-          (distance === best.distance && (preferLast ? start > best.start : start < best.start)) ||
-          (distance === best.distance && start === best.start && width > best.end - best.start);
-        if (better) best = { id: barangay.id, start, end: start + width, distance };
+    for (const { key, words: size } of nameKeys(barangay.name)) {
+      const allowed = tolerance(key);
+      for (let width = Math.max(1, size - 1); width <= size + 1; width++) {
+        for (let start = 0; start + width <= words.length; start++) {
+          const end = start + width;
+          if (BARANGAY_WORDS.has(words[start]!)) continue;
+          const named = start > 0 && BARANGAY_WORDS.has(words[start - 1]!);
+          // A bare number is a barangay only when it is called one ("Brgy 12", not "bahay 12").
+          if (/^\d+$/.test(key) && !named) continue;
+          const candidate = words.slice(start, end).join('');
+          if (Math.abs(candidate.length - key.length) > allowed) continue;
+          const distance = levenshtein(candidate, key);
+          if (distance > allowed) continue;
+          const street =
+            STREET_WORDS.has(words[end] ?? '') || PART_WORDS.has(words[start - 1] ?? '');
+          matches.push({ id: barangay.id, start, end, distance, named, street });
+        }
       }
     }
   }
-  if (!best) return null;
+  // Drop "San Isidro" inside "San Isidro Norte", and "San Isidro Norte St." beside the exact name.
+  const whole = matches.filter(
+    (m) =>
+      !matches.some((other) => {
+        if (other.start >= m.end || other.end <= m.start) return false;
+        const contains = other.start <= m.start && other.end >= m.end;
+        const longer = other.end - other.start > m.end - m.start;
+        return other.id === m.id
+          ? other.distance < m.distance
+          : contains && longer && other.distance <= m.distance;
+      }),
+  );
+  const [best] = whole.sort(
+    (a, b) =>
+      Number(b.named) - Number(a.named) ||
+      Number(a.street) - Number(b.street) ||
+      a.distance - b.distance ||
+      (preferLast ? b.end - a.end : a.start - b.start) ||
+      b.end - b.start - (a.end - a.start),
+  );
   // Take "Brgy." along with the name.
-  const start =
-    best.start > 0 && BARANGAY_WORDS.has(words[best.start - 1]!) ? best.start - 1 : best.start;
-  return { id: best.id, start, end: best.end };
+  return best
+    ? { id: best.id, start: best.named ? best.start - 1 : best.start, end: best.end }
+    : null;
 }
 
-function readCount(tokens: Token[]): number | null {
-  const match = /^(\d{1,3})(tao|katao|pax)?$/.exec(tokens[0]?.folded ?? '');
+/** "5", "5-6" (→ 6), "5tao" at this position, with how many words it takes; null if not a count. */
+function countAt(tokens: readonly Token[], at: number) {
+  const raw = (tokens[at]?.text ?? '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  const match = /^(\d{1,3})(?:[-–](\d{1,3}))?(tao|katao|pax|kami|people)?$/i.exec(raw);
   if (!match) return null;
-  const count = Number(match[1]);
-  if (count < 1 || count > MAX_PEOPLE) return null;
-  tokens.shift();
-  if (!match[2] && tokens[0] && COUNT_WORDS.has(tokens[0].folded)) {
-    tokens.shift();
-    // "5 ka tawo"
-    if (tokens[0]?.folded === 'tawo') tokens.shift();
+  const count = Math.max(Number(match[1]), Number(match[2] ?? 0));
+  const next = tokens[at + 1]?.folded ?? '';
+  if (count < 1 || count > MAX_PEOPLE || UNIT_WORDS.has(next)) return null;
+  if (match[3]) return { count, words: 1, people: true };
+  if (COUNT_WORDS.has(next)) return { count, words: 2, people: true };
+  // "7 na tao", "5 ka tawo"
+  if (['na', 'ka'].includes(next) && COUNT_WORDS.has(tokens[at + 2]?.folded ?? '')) {
+    return { count, words: 3, people: true };
   }
-  return count;
+  return { count, words: 1, people: false };
+}
+
+/** The number of people, when it comes next: the place for it in HELP and SAFE. */
+function readCount(tokens: Token[]): number | null {
+  const found = countAt(tokens, 0);
+  if (found) tokens.splice(0, found.words);
+  return found?.count ?? null;
+}
+
+/** "… San Isidro 5 tao": further on, a number counts only when it is said to be people. */
+function readCountAnywhere(tokens: Token[]): number | null {
+  for (let at = 0; at < tokens.length; at++) {
+    const found = countAt(tokens, at);
+    if (!found?.people) continue;
+    tokens.splice(at, found.words);
+    return found.count;
+  }
+  return null;
 }
 
 function readHelpType(tokens: Token[]): HelpRequestType | null {
@@ -370,8 +449,9 @@ export function parseSms(body: string, barangays: readonly SmsBarangay[]): Parse
     case 'HELP': {
       // Type and count in either order: "HELP RESCUE 5 …" or "HELP 5 RESCUE …".
       let type = readHelpType(tokens);
-      const peopleCount = readCount(tokens);
+      let peopleCount = readCount(tokens);
       type ??= readHelpType(tokens);
+      peopleCount ??= readCountAnywhere(tokens);
       const place = splitPlace(tokens, barangays);
       return {
         ...base,
@@ -384,7 +464,7 @@ export function parseSms(body: string, barangays: readonly SmsBarangay[]): Parse
       };
     }
     case 'SAFE': {
-      const count = readCount(tokens);
+      const count = readCount(tokens) ?? readCountAnywhere(tokens);
       const place = splitPlace(tokens, barangays, true);
       // "Safe po ba kami dito?", "Ligtas kami pero naiwan si lola": a person must read this one.
       // Marking someone safe by mistake can stop a search.
