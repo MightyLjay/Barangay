@@ -12,7 +12,7 @@ export function useOpenHelpRequests() {
   );
 }
 
-/** The ones Home shows: also a refused one, for a while (see requestsForHome). */
+/** The ones Home shows: also refused and lost ones, for a while (see requestsForHome). */
 export function useHomeHelpRequests() {
   return useLiveQuery(async () => requestsForHome(await db.helpRequests.toArray())) ?? [];
 }
