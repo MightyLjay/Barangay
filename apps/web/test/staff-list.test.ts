@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HelpRequestInput } from '@barangay/shared';
+import type { HelpRequestInput, StaffHelpRequest } from '@barangay/shared';
 import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
 import { flushOutbox } from '../src/lib/outbox';
@@ -215,6 +215,86 @@ describe('the request list', () => {
     await db.staffRequests.put(request({ barangayId: 9 }));
     openScreens(screens, '/staff');
     await until(() => expect(pageText()).toContain('3 people · Barangay no longer listed'));
+  });
+});
+
+describe('a request that left the responder’s list', () => {
+  const update = (helpRequestId: string) => ({
+    opId: 'update-1',
+    type: 'help_request.event',
+    data: {
+      eventId: crypto.randomUUID(),
+      helpRequestId,
+      kind: 'status',
+      toStatus: 'en_route',
+      note: null,
+      at: new Date().toISOString(),
+    },
+    createdAt: 1,
+    state: 'pending' as const,
+    attempts: 0,
+    nextAttemptAt: 0,
+  });
+  /** The server's next answer about the list; updates sent to it are refused. */
+  function server(answer: { gone?: string[]; reset?: boolean; items?: StaffHelpRequest[] }) {
+    reportReachable(true);
+    stubServer((path, body) => {
+      if (path.startsWith('/help-requests?')) {
+        const now = new Date().toISOString();
+        return { body: { items: [], cursor: 'later', serverTime: now, ...answer } };
+      }
+      if (path === '/auth/me') return { body: RESPONDER_USER };
+      return path === '/sync/push' ? refuse('not_found')(path, body) : { status: 404 };
+    });
+  }
+  const onPhone = async (id: string) => (await db.staffRequests.get(id)) !== undefined;
+
+  beforeEach(async () => {
+    await signedIn(RESPONDER_USER);
+    await db.staffSession.update('me', { listCursor: 'before' });
+  });
+
+  it.each(['gone', 'reset'] as const)(
+    'stays until its unsent update is answered and read (%s)',
+    async (how) => {
+      const help = request();
+      const other = request();
+      await db.staffRequests.bulkPut([help, other]);
+      await db.outbox.put(update(help.id));
+      server(how === 'gone' ? { gone: [help.id, other.id] } : { reset: true });
+      await refreshStaffList();
+      expect(await onPhone(help.id)).toBe(true);
+      expect(await onPhone(other.id)).toBe(false);
+
+      // Refused: the message can still say which request it was. The server says "gone" only once.
+      server({});
+      await flushOutbox();
+      openScreens(screens, '/staff');
+      await until(() =>
+        expect(pageText()).toContain(`#${help.refCode}: An update was not accepted.`),
+      );
+      await refreshStaffList();
+      expect(await onPhone(help.id)).toBe(true);
+
+      button('OK, got it').click();
+      await until(async () => expect(await db.outbox.count()).toBe(0));
+      await refreshStaffList();
+      await until(async () => expect(await onPhone(help.id)).toBe(false));
+    },
+  );
+
+  it('stays for good when it came back in the meantime', async () => {
+    const help = request();
+    await db.staffRequests.put(help);
+    await db.outbox.put({ ...update(help.id), nextAttemptAt: Date.now() + 60_000 });
+    server({ gone: [help.id] });
+    await refreshStaffList();
+    server({ items: [help] });
+    await refreshStaffList();
+    await db.outbox.clear();
+    server({});
+    await refreshStaffList();
+    expect(await onPhone(help.id)).toBe(true);
   });
 });
 

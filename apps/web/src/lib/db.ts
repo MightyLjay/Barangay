@@ -162,6 +162,8 @@ export type StaffSession = {
   listFetchedAt?: number;
   /** Texts the server couldn't read, waiting for a person (as of the last refresh). */
   textsWaiting?: number;
+  /** Requests no longer on this person's list, kept until their update on this phone is settled. */
+  leaving?: string[];
 };
 
 /**

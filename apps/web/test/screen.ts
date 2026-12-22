@@ -132,6 +132,7 @@ export function request(changes: Partial<StaffHelpRequest> = {}): StaffHelpReque
   return {
     id: crypto.randomUUID(),
     refCode: nextRef++,
+    incidentId: null,
     type: 'rescue',
     peopleCount: 3,
     barangayId: 1,
@@ -145,10 +146,12 @@ export function request(changes: Partial<StaffHelpRequest> = {}): StaffHelpReque
     verified: true,
     reporterName: null,
     reporterPhone: null,
+    clientCreatedAt: now,
     receivedAt: now,
     acknowledgedAt: null,
     resolvedAt: null,
     updatedAt: now,
+    assignedTo: null,
     assignedToName: null,
     duplicateOf: null,
     possibleDuplicateOf: null,
@@ -156,5 +159,5 @@ export function request(changes: Partial<StaffHelpRequest> = {}): StaffHelpReque
     cancelRequested: false,
     hasPhoto: false,
     ...changes,
-  } as StaffHelpRequest;
+  };
 }
