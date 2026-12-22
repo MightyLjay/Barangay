@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { registerResident, uniqueTag } from './helpers';
+import { chooseNeed, registerResident, signInStaff, uniqueTag } from './helpers';
 
 test.describe('resident', () => {
   test('home, centers and hotlines show the LGU data from the server', async ({ page }) => {
@@ -37,5 +37,55 @@ test.describe('resident', () => {
     await expect(page.getByRole('heading', { name: 'Ano ang kailangan mo?' })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Ano ang kailangan mo?' })).toBeVisible();
+  });
+
+  test('cancels a request they no longer need, and responders see it closed', async ({
+    page,
+    browser,
+  }) => {
+    const landmark = uniqueTag('Green gate');
+    await page.goto('/help');
+    await chooseNeed(page, 'Shelter');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByLabel('Landmark or address').fill(landmark);
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+
+    // Saying no keeps the request; saying yes cancels it.
+    await page.getByRole('button', { name: 'We no longer need help' }).click();
+    await page.getByRole('button', { name: 'No, keep it' }).click();
+    await expect(page.getByText('Received — waiting for a responder')).toBeVisible();
+    await page.getByRole('button', { name: 'We no longer need help' }).click();
+    await page.getByRole('button', { name: 'Yes, cancel the request' }).click();
+    await expect(page.getByText('Cancelled').first()).toBeVisible();
+
+    const staffContext = await browser.newContext();
+    const staff = await staffContext.newPage();
+    await signInStaff(staff, 'admin');
+    await staff.getByRole('tab', { name: /^Closed/ }).click();
+    await expect(staff.getByText(landmark)).toBeVisible({ timeout: 20_000 });
+    await staffContext.close();
+  });
+
+  test('removes everything they gave, on the phone and on the server', async ({ page }) => {
+    const name = uniqueTag('Leaving Resident');
+    await registerResident(page, name);
+    // Wait for the server to have it, so the removal has something to remove there.
+    await expect(async () => {
+      await page.goto('/me');
+      await expect(page.getByLabel('Your name')).toHaveValue(name, { timeout: 1_000 });
+    }).toPass();
+
+    const erased = page.waitForResponse(
+      (response) => response.request().method() === 'DELETE' && response.url().includes('/me'),
+    );
+    await page.getByRole('button', { name: 'Remove my information' }).click();
+    await page.getByRole('button', { name: 'Yes, remove everything' }).click();
+    expect((await erased).ok()).toBe(true);
+    await expect(page.getByText('Your information has been removed.')).toBeVisible();
+
+    // The phone has forgotten them: the profile page asks for consent again.
+    await page.goto('/me');
+    await expect(page.getByLabel('I have read this and I agree')).toBeVisible();
   });
 });
