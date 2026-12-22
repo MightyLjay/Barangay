@@ -339,6 +339,8 @@
     "cancelYes": "Yes, cancel the request",
     "cancelNo": "No, keep it",
     "cancelRefused": "Responders are already on the way, so this request can no longer be cancelled here. Call your barangay if you no longer need help.",
+    "cancelFailed": "This request could not be cancelled here. If you no longer need help, call your barangay.",
+    "cancellingExplain": "Your cancellation is saved on this phone and will be sent when there is signal.",
     "openHeading": "Your requests for help",
     "openTitle": "Your request: {{type}}",
     "trackLabel": "Progress of this request",

@@ -140,7 +140,7 @@ export type LocalHelpRequest = {
   retried?: boolean;
   /** The person asked to cancel; waiting for the server. */
   cancelRequested: boolean;
-  /** The server refused the cancellation (responders already on the way). */
+  /** The server refused the cancellation (often because responders are on the way). */
   cancelRefused?: boolean;
   /** When this phone last changed the row itself (ms), so an older server reply can't undo it. */
   localChangeAt?: number;

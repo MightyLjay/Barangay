@@ -83,9 +83,11 @@ export function Home() {
                   <span className="text-base text-chart-2">
                     {request.delivery === 'rejected'
                       ? `${t('help.state.rejected')}. ${t('help.rejectedExplain')}`
-                      : request.delivery === 'queued'
-                        ? t('help.state.queued')
-                        : t(`help.status.${request.status}`)}
+                      : request.cancelRequested
+                        ? t('help.state.cancelling')
+                        : request.delivery === 'queued'
+                          ? t('help.state.queued')
+                          : t(`help.status.${request.status}`)}
                   </span>
                 </span>
                 <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-help" />

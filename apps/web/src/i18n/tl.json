@@ -339,6 +339,8 @@
     "cancelYes": "Oo, kanselahin",
     "cancelNo": "Hindi, panatilihin",
     "cancelRefused": "Papunta na ang mga responder, kaya hindi na ito makakansela rito. Tumawag sa barangay kung hindi mo na kailangan ng tulong.",
+    "cancelFailed": "Hindi makansela rito ang request na ito. Kung hindi mo na kailangan ng tulong, tumawag sa inyong barangay.",
+    "cancellingExplain": "Naka-save sa teleponong ito ang pagkansela mo at ipapadala ito kapag may signal.",
     "openHeading": "Mga request mo para sa tulong",
     "openTitle": "Ang request mo: {{type}}",
     "trackLabel": "Takbo ng request na ito",

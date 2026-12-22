@@ -96,6 +96,64 @@ test.describe('resident', () => {
     await staffContext.close();
   });
 
+  test('cancelled without signal: both screens say so, and nothing else is sent', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Medical');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await context.setOffline(true);
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText('Saved on this phone — not sent yet')).toBeVisible();
+    await page.getByRole('button', { name: 'We no longer need help' }).click();
+    await page.getByRole('button', { name: 'Yes, cancel the request' }).click();
+    await expect(page.getByText('Cancelling…')).toBeVisible();
+    await expect(page.getByText('Your cancellation is saved on this phone')).toBeVisible();
+    await expect(page.getByText('It will be sent automatically')).toBeHidden();
+
+    await page.getByRole('link', { name: 'Back' }).click();
+    const card = page.getByRole('link', { name: /^Your request: Medical/ });
+    await expect(card).toContainText('Cancelling…');
+    await context.setOffline(false);
+    await expect(card).toBeHidden({ timeout: 30_000 }); // cancelled for real
+  });
+
+  test('says "on the way" about a refused cancellation only when someone is', async ({ page }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Medical');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+    const cancel = async () => {
+      await page.getByRole('button', { name: 'We no longer need help' }).click();
+      await page.getByRole('button', { name: 'Yes, cancel the request' }).click();
+    };
+    await refuseOps(page, 'not_found');
+    await cancel();
+    await expect(page.getByText('This request could not be cancelled here')).toBeVisible();
+    await expect(page.getByText('Responders are already on the way')).toBeHidden();
+
+    // Now a responder really has set out: the phone hears that when it asks for the status.
+    await page.route('**/api/v1/sync/pull*', async (route) => {
+      const news = await (await route.fetch()).json();
+      const helpRequests = [
+        {
+          id: page.url().split('/').at(-1),
+          refCode: 1,
+          type: 'medical',
+          status: 'en_route',
+          acknowledgedAt: new Date().toISOString(),
+          resolvedAt: null,
+          updatedAt: new Date(Date.now() + 60_000).toISOString(),
+        },
+      ];
+      await route.fulfill({ json: { ...news, helpRequests } });
+    });
+    await cancel();
+    await expect(page.getByText('Responders are already on the way')).toBeVisible();
+  });
+
   test('a refused request stays in sight on Home, with other ways to get help', async ({
     page,
   }) => {
