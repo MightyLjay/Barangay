@@ -155,6 +155,12 @@ describe('parseSms', () => {
       'safe?',
       'SAFE NO',
       'SAFE but trapped on the roof',
+      'SAFE 5 San Isidro pahingi po pagkain at tubig',
+      'SAFE kami 5, food and water please',
+      'Ligtas na kami, medical po si tatay',
+      'Ligtas kami, ambulansya po para kay lola',
+      // The end of a long text counts as much as its start.
+      `Ligtas na kami dito sa San Isidro ${'at maraming salamat po sa inyo '.repeat(6)} naiwan si lola`,
     ]) {
       expect([body, parseSms(body, BARANGAYS)]).toEqual([
         body,
@@ -167,6 +173,49 @@ describe('parseSms', () => {
       name: 'Noel Dizon',
       barangayId: 9,
     });
+  });
+
+  it('takes a call for help behind EVAC, STATUS, REG, STOP or CANCEL to staff', () => {
+    for (const body of [
+      'EVAC tulong po nalulunod na kami San Isidro',
+      'EVAC need rescue 5 San Isidro',
+      'STATUS tulong po nasa bubong na kami',
+      'REG tulong nalulunod kami San Isidro',
+      'STOP tulong po',
+      'CANCEL tulungan nyo kami',
+    ]) {
+      expect([body, parseSms(body, BARANGAYS)]).toEqual([
+        body,
+        { command: null, mentionsHelp: true },
+      ]);
+    }
+    // Asking where to go because of the flood, or about an earlier request, is what these are for.
+    for (const [body, command] of [
+      ['EVAC baha na po dito San Isidro', 'EVAC'],
+      ['STATUS tulong 4821', 'STATUS'],
+      ['STATUS ng tulong ko', 'STATUS'],
+      ['STATUS po ng rescue request 4821', 'STATUS'],
+    ] as const) {
+      expect([body, parseSms(body, BARANGAYS)]).toMatchObject([body, { command }]);
+    }
+  });
+
+  it('counts the people a SAFE text speaks for, not the whole family', () => {
+    for (const [body, count] of [
+      ['SAFE kami 3 San Isidro', 3],
+      ['Safe kaming 3 lang', 3],
+      ['SAFE ako', 1],
+      ['Ligtas na po ako', 1],
+      ['SAFE I am here San Isidro', 1],
+      ['SAFE kami', null],
+      ['Ligtas na po kaming lahat', null],
+      ['SAFE ako at ang pamilya ko', null],
+    ] as const) {
+      expect([body, parseSms(body, BARANGAYS)]).toMatchObject([
+        body,
+        { command: 'SAFE', count, name: null },
+      ]);
+    }
   });
 
   it('marks calls for help in other words, so staff read them first', () => {
@@ -229,17 +278,43 @@ describe('parseSms', () => {
       'Cancel na po',
       'cancel request 4821',
       'CANCEL 4821 salamat po',
+      'CANCEL ref 4821',
+      'CANCEL no. 4821',
+      'CANCEL 4821 ligtas na po kami',
+      'CANCEL 4821 San Isidro',
+      'CANCEL 4821 Juan Cruz',
     ]) {
-      expect([body, parseSms(body, BARANGAYS)]).toMatchObject([body, { command: 'CANCEL' }]);
+      expect([body, parseSms(body, BARANGAYS, ['Juan Cruz'])]).toMatchObject([
+        body,
+        { command: 'CANCEL' },
+      ]);
     }
-    for (const body of ['STOP', 'stop po', 'STOP ALL', 'Stop alerts please']) {
-      expect([body, parseSms(body, BARANGAYS)]).toMatchObject([body, { command: 'STOP' }]);
+    for (const body of [
+      'STOP',
+      'stop po',
+      'STOP ALL',
+      'Stop alerts please',
+      'STOP ALERTO',
+      'STOP sending me messages',
+      'Stop na po ang pagpadala ng alerto sa akin',
+      'STOP REG',
+      // The way they signed up: REG Juan Cruz San Isidro.
+      'STOP Juan Cruz San Isidro',
+    ]) {
+      expect([body, parseSms(body, BARANGAYS, ['Juan Cruz'])]).toMatchObject([
+        body,
+        { command: 'STOP' },
+      ]);
     }
     for (const body of [
       'Cancel na po ba ang klase bukas?',
       'Cancel ba?',
       'Stop na po ang ulan dito',
       'Stop na ba ang alerts?',
+      'Stop na po ba ang alerts',
+      'CANCEL hindi kami ligtas',
+      'CANCEL no',
+      'STOP Pedro Reyes San Isidro',
     ]) {
       expect([body, parseSms(body, BARANGAYS)]).toMatchObject([body, { command: null }]);
     }

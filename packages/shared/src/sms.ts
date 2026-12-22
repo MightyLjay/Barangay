@@ -170,23 +170,38 @@ const NOT_SAFE_WORDS = new Set([
   ...NOT_WORDS,
   ...wordSet('but pero except maliban ba nyo niyo ninyo place need needs needed kailangan'),
   ...wordSet('missing nawawala naiwan hinahanap sugatan nasugatan injured hurt'),
+  ...wordSet('medical medikal food water pagkain tubig gamot medicine doktor doctor ambulansya'),
+  ...wordSet('ambulance pahingi penge gutom uhaw sakit maysakit nilalagnat manganganak'),
 ]);
 
 /** "Ligtas na po kami lahat": words around SAFE that are not somebody's name. */
 const NAME_FILLERS = wordSet(
-  'po na ako kami kaming kmi lahat lang dito sa ng at okay ok i am we are all here now',
+  'po na ako kami kaming kmi lahat lang dito sa ng at okay ok i am we are all here now and ang ' +
+    'mga ko my our namin pamilya family tayo',
+);
+/** "SAFE ako" speaks for one person, "SAFE kami" or "SAFE ako at ang pamilya ko" for everyone. */
+const ME_WORDS = wordSet('ako i');
+const EVERYONE_WORDS = wordSet('kami kaming kmi tayo we our namin lahat all pamilya family');
+
+/** Words around a request's number: "STATUS ng tulong ko", "CANCEL request no. 4821". */
+const REQUEST_WORDS = wordSet(
+  'po na please pls the my our request help tulong rescue lang ang yung ng aking namin ko ' +
+    'salamat thanks thank you ok okay ref reference number numero num',
 );
 /**
- * CANCEL and STOP are carried out only when the text says nothing else than these words. "Cancel na
- * po ba ang klase bukas?" is a question for staff, and must not call off a rescue.
+ * CANCEL is carried out only when the text says nothing else than these words, a place and the
+ * sender's name. "Cancel na po ba ang klase bukas?" is for staff, and must not call off a rescue.
  */
-const CANCEL_FILLERS = wordSet(
-  'po na please pls the my our request help tulong rescue lang ang yung aking namin ko salamat ' +
-    'thanks thank you ok okay',
-);
+const CANCEL_FILLERS = new Set([
+  ...REQUEST_WORDS,
+  ...wordSet('ligtas safe kami kaming ako lahat we are i am all now'),
+]);
+/** STOP too, unless it speaks of the alerts themselves: then it is clear whatever else it says. */
 const STOP_FILLERS = wordSet(
-  'po na please pls all the alert alerts text texts sms message messages ang mga salamat thanks',
+  'po na please pls all the ang mga salamat thanks thank you ok okay reg registration me it these',
 );
+const ALERT_WORDS =
+  /^(alert(s|o)?|texts?|texting|sms|messages?|messaging|mensahe|notifications?|send|sending)$/;
 
 /** Lowercase, no accents, letters and digits only: "Sto." → "sto", "Niño" → "nino". */
 function fold(word: string): string {
@@ -394,7 +409,7 @@ function readHelpType(tokens: Token[]): HelpRequestType | null {
   return null;
 }
 
-/** Takes the barangay out of the words; what is left is returned as one line of text. */
+/** Takes the barangay out; what is left is returned as words, and as one line cut to fit. */
 function splitPlace(tokens: Token[], barangays: readonly SmsBarangay[], preferLast = false) {
   const found = findBarangay(tokens, barangays, preferLast);
   const rest = found ? [...tokens.slice(0, found.start), ...tokens.slice(found.end)] : tokens;
@@ -403,7 +418,7 @@ function splitPlace(tokens: Token[], barangays: readonly SmsBarangay[], preferLa
     .join(' ')
     .replace(/^[\s,.;:-]+|[\s,;:-]+$/g, '')
     .slice(0, MAX_TEXT);
-  return { barangayId: found?.id ?? null, rest: text || null };
+  return { barangayId: found?.id ?? null, rest: text || null, words: rest };
 }
 
 function readRef(tokens: Token[]): number | null {
@@ -417,6 +432,15 @@ function readRef(tokens: Token[]): number | null {
 /** True when nothing is left but words from this list, numbers and punctuation. */
 function onlySays(tokens: readonly Token[], fillers: ReadonlySet<string>): boolean {
   return tokens.every(({ folded }) => /^\d*$/.test(folded) || fillers.has(folded));
+}
+
+/** Without the words of the sender's own name, and the "no." of "no. 4821". */
+function withoutSender(tokens: readonly Token[], senderNames: readonly string[]): Token[] {
+  const own = new Set(senderNames.flatMap((name) => tokenize(name).map((t) => t.folded)));
+  return tokens.filter(
+    ({ folded }, i) =>
+      !own.has(folded) && !(folded === 'no' && /^\d+$/.test(tokens[i + 1]?.folded ?? '')),
+  );
 }
 
 function commandFor(word: string): SmsCommand | null {
@@ -449,8 +473,13 @@ function splitCommand(tokens: Token[]): void {
 /**
  * Reads a text sent to the LGU's number (DESIGN §6). Case and extra spaces don't matter.
  * Anything that starts with a help word is a HELP, however little else could be read.
+ * `senderNames`: what this number is known by, so "STOP Juan Cruz San Isidro" is a plain STOP.
  */
-export function parseSms(body: string, barangays: readonly SmsBarangay[]): ParsedSms {
+export function parseSms(
+  body: string,
+  barangays: readonly SmsBarangay[],
+  senderNames: readonly string[] = [],
+): ParsedSms {
   const tokens = tokenize(body);
   // An emoji, dash or bullet before the first word.
   while (tokens[0]?.folded === '') tokens.shift();
@@ -460,6 +489,7 @@ export function parseSms(body: string, barangays: readonly SmsBarangay[]): Parse
   if (!command) return { command: null, mentionsHelp: mentionsHelp(body, tokens) };
   tokens.shift();
   const base = { keyword, language: KEYWORD_LANGUAGE[keyword] ?? null };
+  const forStaff = { command: null, mentionsHelp: true } as const;
 
   switch (command) {
     case 'HELP': {
@@ -480,40 +510,57 @@ export function parseSms(body: string, barangays: readonly SmsBarangay[]): Parse
       };
     }
     case 'SAFE': {
-      const count = readCount(tokens) ?? readCountAnywhere(tokens);
-      const place = splitPlace(tokens, barangays, true);
+      let count = readCount(tokens) ?? readCountAnywhere(tokens);
+      const { barangayId, rest, words } = splitPlace(tokens, barangays, true);
       // "Safe po ba kami dito?", "Ligtas kami pero naiwan si lola": a person must read this one.
       // Marking someone safe by mistake can stop a search.
-      const rest = tokenize(place.rest ?? '');
       if (
         body.includes('?') ||
-        rest.some((t) => NOT_SAFE_WORDS.has(t.folded)) ||
-        mentionsHelp(body, rest)
+        words.some((t) => NOT_SAFE_WORDS.has(t.folded)) ||
+        mentionsHelp(body, words)
       ) {
-        return { command: null, mentionsHelp: true };
+        return forStaff;
       }
-      const name = onlySays(rest, NAME_FILLERS) ? null : place.rest;
-      return { ...base, command, count, name, barangayId: place.barangayId };
+      if (!onlySays(words, NAME_FILLERS))
+        return { ...base, command, count, name: rest, barangayId };
+      // "SAFE kami 3": with no name around it, the number can only be people.
+      for (let at = 0; count === null && at < words.length; at++) {
+        count = countAt(words, at)?.count ?? null;
+      }
+      const says = (list: ReadonlySet<string>) => words.some((t) => list.has(t.folded));
+      if (says(ME_WORDS) && !says(EVERYONE_WORDS)) count ??= 1;
+      return { ...base, command, count, name: null, barangayId };
     }
-    case 'CANCEL':
-      if (body.includes('?') || !onlySays(tokens, CANCEL_FILLERS)) {
+    case 'CANCEL': {
+      const words = withoutSender(splitPlace(tokens, barangays).words, senderNames);
+      if (body.includes('?') || !onlySays(words, CANCEL_FILLERS)) {
         return { command: null, mentionsHelp: mentionsHelp(body, tokens) };
       }
       return { ...base, command, ref: readRef(tokens) };
+    }
     case 'STATUS':
+      // "STATUS ng tulong ko" asks about a request; "STATUS tulong nasa bubong kami" is one.
+      if (!onlySays(tokens, REQUEST_WORDS) && mentionsHelp(body, tokens)) return forStaff;
       return { ...base, command, ref: readRef(tokens) };
     case 'EVAC': {
       const place = splitPlace(tokens, barangays);
+      // A flood is why people ask where to go; anything worse is a call for help.
+      const words = place.words.filter((t) => !/baha$/.test(squeeze(t.folded)));
+      if (mentionsHelp(body, words)) return forStaff;
       return { ...base, command, barangayId: place.barangayId, place: place.rest };
     }
     case 'REG': {
       const place = splitPlace(tokens, barangays, true);
+      if (mentionsHelp(body, place.words)) return forStaff;
       return { ...base, command, name: place.rest, barangayId: place.barangayId };
     }
-    case 'STOP':
-      if (body.includes('?') || !onlySays(tokens, STOP_FILLERS)) {
-        return { command: null, mentionsHelp: mentionsHelp(body, tokens) };
-      }
+    case 'STOP': {
+      const words = withoutSender(splitPlace(tokens, barangays).words, senderNames);
+      const calls = mentionsHelp(body, words);
+      const asks = body.includes('?') || words.some((t) => t.folded === 'ba');
+      const clear = onlySays(words, STOP_FILLERS) || words.some((t) => ALERT_WORDS.test(t.folded));
+      if (calls || asks || !clear) return { command: null, mentionsHelp: calls };
       return { ...base, command };
+    }
   }
 }

@@ -87,12 +87,13 @@ export async function handleInboundSms(
       .from(barangays)
       .where(and(eq(barangays.orgId, orgId), isNull(barangays.archivedAt)))
       .orderBy(asc(barangays.name));
-    const parsed = parseSms(sms.body, orgBarangays);
     const known = await tx
       .select()
       .from(residents)
       .where(and(eq(residents.orgId, orgId), eq(residents.phone, phone)))
       .orderBy(sql`${residents.consentAt} is null`, desc(residents.updatedAt));
+    const names = known.flatMap((resident) => resident.displayName ?? []);
+    const parsed = parseSms(sms.body, orgBarangays, names);
 
     const scope: Scope = {
       tx,
