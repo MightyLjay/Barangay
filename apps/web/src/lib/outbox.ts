@@ -67,6 +67,11 @@ export function backoffDelay(attempts: number): number {
   return Math.round(exponential * (0.5 + Math.random())); // ±50 % jitter
 }
 
+/** A wait longer than any backoff means the clock was ahead when it was set: over, then. */
+export function isDue(nextAttemptAt: number, now = Date.now()): boolean {
+  return nextAttemptAt <= now || nextAttemptAt - now > MAX_DELAY_MS * 1.5;
+}
+
 let retryTimer: number | undefined;
 function scheduleRetry(at: number) {
   window.clearTimeout(retryTimer);
@@ -112,7 +117,7 @@ async function doFlush(): Promise<void> {
     );
     if (pending.length === 0) return;
     // Keep order: stop at the first op that isn't due yet.
-    const firstNotDue = pending.findIndex((op) => op.nextAttemptAt > now);
+    const firstNotDue = pending.findIndex((op) => !isDue(op.nextAttemptAt, now));
     const due = (firstNotDue === -1 ? pending : pending.slice(0, firstNotDue)).slice(0, batchSize);
     if (due.length === 0) {
       scheduleRetry(pending[0]!.nextAttemptAt);

@@ -186,6 +186,19 @@ describe('waiting between tries', () => {
     expect((await waiting())[0]!.nextAttemptAt).toBeLessThanOrEqual(Date.now());
   });
 
+  it('is not stretched to hours when the phone corrects a clock that ran ahead', async () => {
+    const clock = vi.spyOn(Date, 'now');
+    const now = Date.parse('2026-12-22T04:00:00.000Z');
+    clock.mockReturnValue(now + 6 * 3_600_000);
+    stubServer(noSignal);
+    await add(1);
+    await flushOutbox();
+    clock.mockReturnValue(now);
+    stubServer((_path, body) => ({ body: accept((body as { ops: SentOp[] }).ops) }));
+    await flushOutbox();
+    expect(await waiting()).toEqual([]);
+  });
+
   it('a new report sends the older ones too, instead of queueing behind their wait', async () => {
     stubServer(noSignal);
     await add(1);

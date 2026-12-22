@@ -22,8 +22,8 @@ export type RefreshResult = 'updated' | 'fresh' | 'failed';
 /** Downloads evacuation centers, relief points, hotlines, barangays and the active incident. */
 export async function refreshReference({ force = false } = {}): Promise<RefreshResult> {
   const meta = await db.meta.get('reference');
-  if (!force && meta && !meta.copy && Date.now() - meta.fetchedAt < REFERENCE_MAX_AGE_MS)
-    return 'fresh';
+  const age = Date.now() - (meta?.fetchedAt ?? 0); // below 0: the clock was ahead back then
+  if (!force && meta && !meta.copy && age >= 0 && age < REFERENCE_MAX_AGE_MS) return 'fresh';
   try {
     // Always ask the server (`no-cache` = revalidate): the browser could otherwise answer from
     // its own copy for up to 10 minutes (stale-while-revalidate), and that old copy would be saved

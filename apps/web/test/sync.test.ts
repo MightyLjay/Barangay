@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/lib/db';
 import { createHelpRequest, type HelpForm } from '../src/lib/help';
 import { flushOutbox, retrySoon } from '../src/lib/outbox';
-import { runSync } from '../src/lib/sync';
+import { refreshReference, runSync } from '../src/lib/sync';
 import { accept, noSignal, stubServer, type SentOp } from './server';
 
 const FORM: HelpForm = {
@@ -21,6 +21,19 @@ const photo = () => ({ bytes: new Uint8Array([0xff, 0xd8, 1]).buffer, width: 1, 
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+describe('the centers, hotlines and alerts', () => {
+  it('are asked for again after the phone corrects a clock that ran ahead', async () => {
+    const calls = stubServer(noSignal);
+    const saved = (fetchedAt: number) =>
+      db.meta.put({ key: 'reference', org: {} as never, incident: null, fetchedAt });
+    await saved(Date.now() - 10_000);
+    expect(await refreshReference()).toBe('fresh');
+    await saved(Date.now() + 30 * 24 * 3_600_000);
+    await refreshReference();
+    expect(calls.map((call) => call.path)).toEqual(['/bootstrap']);
+  });
 });
 
 describe('a sync pass', () => {
