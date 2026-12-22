@@ -85,11 +85,14 @@ export async function apiFetch<T>(
   }
   let body: unknown = null;
   try {
-    if (text) body = JSON.parse(text);
+    // Our API says "done" in JSON or with nothing, and "no" always in JSON.
+    if (text || !res.ok) body = JSON.parse(text);
   } catch {
-    // Our API says "done" in JSON or with nothing. Anything else is a Wi-Fi login page: the
-    // request never arrived.
-    if (res.ok) throw noAnswer(new Error('The answer did not come from our server'));
+    // Anything else is a Wi-Fi login page: the request never arrived. Unless the host in front of
+    // our API says that it is broken, or that this is too big (413) or too often (429).
+    if (res.status < 500 && res.status !== 413 && res.status !== 429) {
+      throw noAnswer(new Error('The answer did not come from our server'));
+    }
     body = text;
   }
   reportReachable(true);

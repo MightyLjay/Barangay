@@ -87,6 +87,16 @@ describe('"Remove my information"', () => {
     expect(await db.device.count()).toBe(0);
   });
 
+  it('removes nothing when a Wi-Fi login page answered instead of the server', async () => {
+    stubServer(taken);
+    await createHelpRequest(FORM);
+    await flushOutbox();
+    vi.stubGlobal('fetch', async () => new Response('<html>Sign in</html>', { status: 401 }));
+    await expect(eraseMyData()).rejects.toThrow();
+    expect(await db.helpRequests.count()).toBe(1);
+    expect(await db.device.count()).toBe(1);
+  });
+
   it('stops when that request cannot be sent, and removes nothing', async () => {
     const id = await waitingRequest();
     const calls = stubServer((path, body) =>

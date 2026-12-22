@@ -97,6 +97,28 @@ describe('answers that are not ours', () => {
     expect(isOnline()).toBe(false);
   });
 
+  it('also one that says "sign in first": it is not our server that said no', async () => {
+    for (const [status, page] of [
+      [401, '<html>Please sign in</html>'],
+      [403, '<html>Please sign in</html>'],
+      [404, ''],
+    ] as const) {
+      reportReachable(true);
+      vi.stubGlobal('fetch', async () => new Response(page, { status }));
+      await expect(apiFetch('/x')).rejects.toBeInstanceOf(NetworkError);
+      expect(isOnline()).toBe(false);
+    }
+  });
+
+  it('but the host in front of our server can say "too big", "too often" or "broken"', async () => {
+    for (const status of [413, 429, 500]) {
+      vi.stubGlobal('fetch', async () => new Response(`<html>${status}</html>`, { status }));
+      const refused = await apiFetch('/x').catch((error: unknown) => error);
+      expect(refused).toBeInstanceOf(ApiError);
+      expect(refused).toMatchObject({ status });
+    }
+  });
+
   it('so does an answer that is cut off half-way', async () => {
     for (const status of [200, 500]) {
       vi.stubGlobal('fetch', async () => {
