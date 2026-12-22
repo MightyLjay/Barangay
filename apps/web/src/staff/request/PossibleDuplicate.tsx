@@ -1,0 +1,70 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { CopyPlus } from 'lucide-react';
+import { FieldError } from '../../components/Field';
+import { markNotDuplicate, mergeInto } from '../../lib/staff';
+import { primaryButton, secondaryButton } from '../ui';
+
+/**
+ * "This may be the same emergency as #1002": a person decides, never the app. Merging needs the
+ * server's current view of both requests, so it is online only.
+ */
+export function PossibleDuplicate({
+  requestId,
+  other,
+  canMerge,
+}: {
+  requestId: string;
+  other: { id: string; ref: number };
+  canMerge: boolean;
+}) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  async function runOnline(action: () => Promise<void>) {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await action();
+    } catch {
+      setActionError(t('staff.actionFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-md border-2 border-chart bg-white p-4">
+      <h3 className="flex items-center gap-2 text-lg font-bold">
+        <CopyPlus aria-hidden="true" className="size-5" />
+        {t('staff.duplicateHeading')}
+      </h3>
+      <p className="text-base">{t('staff.duplicateText', { ref: other.ref })}</p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <Link to={`/staff/requests/${other.id}`} className={`${secondaryButton} min-h-11 px-3`}>
+          {t('staff.openOther', { ref: other.ref })}
+        </Link>
+        <button
+          type="button"
+          disabled={!canMerge || busy}
+          onClick={() => runOnline(() => mergeInto(requestId, other.id))}
+          className={`${primaryButton} min-h-11 px-3`}
+        >
+          {t('staff.merge', { ref: other.ref })}
+        </button>
+        <button
+          type="button"
+          disabled={!canMerge || busy}
+          onClick={() => runOnline(() => markNotDuplicate(requestId))}
+          className={`${secondaryButton} min-h-11 border-rule px-3`}
+        >
+          {t('staff.notDuplicate')}
+        </button>
+      </div>
+      {!canMerge && <p className="text-sm text-chart-2">{t('staff.needsInternet')}</p>}
+      {actionError && <FieldError>{actionError}</FieldError>}
+    </section>
+  );
+}

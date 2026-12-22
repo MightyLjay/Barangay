@@ -14,14 +14,9 @@ import type { AppContext } from '../context';
 import { requireStaff } from '../auth/middleware';
 import { writeAudit, auditFrom } from '../audit';
 import { HttpError, parseInput } from '../http';
-import {
-  applyStaffEvent,
-  dismissPossibleDuplicate,
-  getHelpRequestDetail,
-  listHelpRequests,
-  logHelpRequest,
-  mergeHelpRequests,
-} from '../help/staff';
+import { applyStaffEvent, logHelpRequest } from '../help/actions';
+import { dismissPossibleDuplicate, mergeHelpRequests } from '../help/merge';
+import { getHelpRequestDetail, listHelpRequests } from '../help/staff';
 import { eq } from 'drizzle-orm';
 import { helpRequestPhotos } from '../db/schema';
 import type { OpOutcome } from '../sync/types';

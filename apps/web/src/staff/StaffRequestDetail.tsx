@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   CircleCheck,
   Clock,
-  CopyPlus,
   Eye,
   Info,
   Navigation,
@@ -13,24 +12,20 @@ import {
   TriangleAlert,
   Truck,
 } from 'lucide-react';
-import {
-  OPEN_HELP_STATUSES,
-  canTransition,
-  type HelpRequestEvent,
-  type HelpRequestStatus,
-  type StaffHelpRequest,
-} from '@barangay/shared';
+import { OPEN_HELP_STATUSES, canTransition, type HelpRequestStatus } from '@barangay/shared';
 import { Alert } from '../components/Alert';
 import { LABEL } from '../components/bulletin';
-import { FieldError } from '../components/Field';
 import { HELP_TYPE_ICONS } from '../components/HelpFields';
-import { inputClass } from '../components/formStyles';
-import { RequestTrack, type TrackStep } from '../components/RequestTrack';
+import { RequestTrack } from '../components/RequestTrack';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { useNow, useReference } from '../hooks/useReference';
 import { directionsUrl, formatRelativeTime, intlLocale, telHref } from '../lib/format';
-import { fetchDetail, markNotDuplicate, mergeInto, sendStaffEvent } from '../lib/staff';
+import { fetchDetail, sendStaffEvent } from '../lib/staff';
 import { useStaffOutbox, useStaffRequest, useStaffSession, useStaffTimeline } from './hooks';
+import { CloseAndNotes } from './request/CloseAndNotes';
+import { PossibleDuplicate } from './request/PossibleDuplicate';
+import { staffSteps } from './request/steps';
+import { Timeline } from './request/Timeline';
 import { StaffPhoto } from './StaffPhoto';
 import { StatusBadge, effectiveStatus } from './StatusBadge';
 import { TextThread } from './TextThread';
@@ -61,13 +56,6 @@ export function StaffRequestDetail() {
   const online = useConnectivity();
   useNow(30_000);
 
-  const [closing, setClosing] = useState(false);
-  const [reason, setReason] = useState('');
-  const [reasonError, setReasonError] = useState(false);
-  const [note, setNote] = useState('');
-  const [noteSaved, setNoteSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
 
   const canFetch = online && Boolean(session && !session.expired) && Boolean(id);
@@ -116,39 +104,11 @@ export function StaffRequestDetail() {
     new Intl.DateTimeFormat(intlLocale(i18n.language), { timeStyle: 'short' }).format(
       new Date(iso),
     );
-  const canMerge = online && session && !session.expired;
+  const canMerge = online && Boolean(session && !session.expired);
   const mergedRef = timeline?.events.findLast((e) => e.kind === 'merged')?.note ?? '…';
 
-  async function setStatus(to: Exclude<HelpRequestStatus, 'new'>, withNote: string | null = null) {
-    await sendStaffEvent(request!.id, { toStatus: to }, withNote);
-  }
-
-  async function closeRequest() {
-    if (!reason.trim()) return setReasonError(true);
-    await setStatus('cancelled', reason.trim());
-    setClosing(false);
-    setReason('');
-    setReasonError(false);
-  }
-
-  async function saveNote() {
-    if (!note.trim()) return;
-    await sendStaffEvent(request!.id, { note: note.trim() });
-    setNote('');
-    setNoteSaved(true);
-  }
-
-  async function runOnline(action: () => Promise<void>) {
-    setBusy(true);
-    setActionError(null);
-    try {
-      await action();
-    } catch {
-      setActionError(t('staff.actionFailed'));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const setStatus = (to: Exclude<HelpRequestStatus, 'new'>) =>
+    sendStaffEvent(request.id, { toStatus: to });
 
   // The next step is one big button; the step after it is offered too, for responders who
   // go straight out without acknowledging first.
@@ -312,43 +272,11 @@ export function StaffRequestDetail() {
           )}
 
           {request.possibleDuplicateOf && request.possibleDuplicateRef && !request.duplicateOf && (
-            <section className="flex flex-col gap-3 rounded-md border-2 border-chart bg-white p-4">
-              <h3 className="flex items-center gap-2 text-lg font-bold">
-                <CopyPlus aria-hidden="true" className="size-5" />
-                {t('staff.duplicateHeading')}
-              </h3>
-              <p className="text-base">
-                {t('staff.duplicateText', { ref: request.possibleDuplicateRef })}
-              </p>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                <Link
-                  to={`/staff/requests/${request.possibleDuplicateOf}`}
-                  className={`${secondaryButton} min-h-11 px-3`}
-                >
-                  {t('staff.openOther', { ref: request.possibleDuplicateRef })}
-                </Link>
-                <button
-                  type="button"
-                  disabled={!canMerge || busy}
-                  onClick={() =>
-                    runOnline(() => mergeInto(request.id, request.possibleDuplicateOf!))
-                  }
-                  className={`${primaryButton} min-h-11 px-3`}
-                >
-                  {t('staff.merge', { ref: request.possibleDuplicateRef })}
-                </button>
-                <button
-                  type="button"
-                  disabled={!canMerge || busy}
-                  onClick={() => runOnline(() => markNotDuplicate(request.id))}
-                  className={`${secondaryButton} min-h-11 border-rule px-3`}
-                >
-                  {t('staff.notDuplicate')}
-                </button>
-              </div>
-              {!canMerge && <p className="text-sm text-chart-2">{t('staff.needsInternet')}</p>}
-              {actionError && <FieldError>{actionError}</FieldError>}
-            </section>
+            <PossibleDuplicate
+              requestId={request.id}
+              other={{ id: request.possibleDuplicateOf, ref: request.possibleDuplicateRef }}
+              canMerge={canMerge}
+            />
           )}
 
           <section aria-labelledby="who-where" className="flex flex-col gap-3">
@@ -373,82 +301,7 @@ export function StaffRequestDetail() {
 
           <StaffPhoto request={request} />
 
-          {!request.duplicateOf && (
-            <section className="flex flex-col gap-3">
-              {open ? (
-                closing ? (
-                  <div className="flex flex-col gap-2 rounded-md border border-rule bg-white p-3">
-                    <label className="flex flex-col gap-1 text-base font-semibold">
-                      {t('staff.closeReason')}
-                      <span className="text-sm font-normal text-chart-2">
-                        {t('staff.closeReasonHint')}
-                      </span>
-                      <textarea
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        maxLength={500}
-                        rows={2}
-                        aria-invalid={reasonError}
-                        className={`${inputClass} py-2`}
-                      />
-                    </label>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void closeRequest()}
-                        className={`${primaryButton} flex-1`}
-                      >
-                        {t('staff.closeConfirm')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setClosing(false)}
-                        className={`${secondaryButton} flex-1 border-rule`}
-                      >
-                        {t('staff.cancel')}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setClosing(true)}
-                    className={`${secondaryButton} self-start border-rule text-chart-2`}
-                  >
-                    {t('staff.closeWithout')}
-                  </button>
-                )
-              ) : (
-                <p className="text-base text-chart-2">{t('staff.finalHint')}</p>
-              )}
-
-              <label className="flex flex-col gap-1 text-base font-semibold">
-                {t('staff.noteHeading')}
-                <textarea
-                  value={note}
-                  onChange={(e) => {
-                    setNote(e.target.value);
-                    setNoteSaved(false);
-                  }}
-                  placeholder={t('staff.notePlaceholder')}
-                  maxLength={500}
-                  rows={2}
-                  className={`${inputClass} py-2 font-normal`}
-                />
-              </label>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => void saveNote()}
-                  disabled={!note.trim()}
-                  className={secondaryButton}
-                >
-                  {t('staff.saveNote')}
-                </button>
-                {noteSaved && <span className="text-base text-sea">{t('staff.noteSaved')}</span>}
-              </div>
-            </section>
-          )}
+          {!request.duplicateOf && <CloseAndNotes requestId={request.id} open={open} />}
         </div>
 
         <div className="flex flex-col gap-8">
@@ -474,99 +327,11 @@ export function StaffRequestDetail() {
             </section>
           )}
 
-          <section className="flex flex-col gap-2">
-            <h3 className="border-b-2 border-chart pb-2 font-display text-2xl leading-none uppercase">
-              {t('staff.timelineHeading')}
-            </h3>
-            {timeline ? (
-              <>
-                {!online && (
-                  <p className="text-sm text-chart-2">
-                    {t('staff.timelineOffline', {
-                      time: formatRelativeTime(timeline.fetchedAt, i18n.language),
-                    })}
-                  </p>
-                )}
-                <ol className="flex flex-col">
-                  {timeline.events.map((event) => (
-                    <li key={event.id} className="flex flex-col gap-0.5 border-b border-rule py-3">
-                      <span className="text-base font-semibold">
-                        <EventLabel event={event} />
-                      </span>
-                      {event.note && event.kind !== 'merged' && event.kind !== 'merged_in' && (
-                        <span className="text-base">“{event.note}”</span>
-                      )}
-                      <span className="text-sm text-chart-2 tabular-nums">
-                        {time(event.at)} ·{' '}
-                        {event.actor === 'staff'
-                          ? (event.actorName ?? '—')
-                          : event.actor === 'resident'
-                            ? t('staff.actorResident')
-                            : t('staff.actorSystem')}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            ) : (
-              <p className="text-base text-chart-2">{t('staff.timelineNone')}</p>
-            )}
-          </section>
+          <Timeline timeline={timeline} online={online} time={time} />
         </div>
       </div>
     </div>
   );
-}
-
-/** The staff track: received, seen, on the way, resolved (or received, seen, closed). */
-function staffSteps(
-  request: StaffHelpRequest,
-  status: HelpRequestStatus,
-  clock: (iso: string) => string,
-  label: Record<'received' | 'acknowledged' | 'en_route' | 'resolved' | 'cancelled', string>,
-): TrackStep[] {
-  const rank = { new: 0, acknowledged: 1, en_route: 2, resolved: 3, cancelled: -1 }[status];
-  const state = (reached: boolean, isNext: boolean) =>
-    reached ? ('done' as const) : isNext ? ('current' as const) : ('todo' as const);
-  const received: TrackStep = {
-    key: 'received',
-    label: label.received,
-    state: 'done',
-    time: clock(request.receivedAt),
-  };
-  if (status === 'cancelled') {
-    return [
-      received,
-      {
-        key: 'acknowledged',
-        label: label.acknowledged,
-        state: request.acknowledgedAt ? 'done' : 'todo',
-        time: request.acknowledgedAt ? clock(request.acknowledgedAt) : undefined,
-      },
-      {
-        key: 'cancelled',
-        label: label.cancelled,
-        state: 'done',
-        time: request.resolvedAt ? clock(request.resolvedAt) : undefined,
-      },
-    ];
-  }
-  return [
-    received,
-    {
-      key: 'acknowledged',
-      label: label.acknowledged,
-      state: state(rank >= 1, rank === 0),
-      time: request.acknowledgedAt ? clock(request.acknowledgedAt) : undefined,
-    },
-    { key: 'en_route', label: label.en_route, state: state(rank >= 2, rank === 1) },
-    {
-      key: 'resolved',
-      label: label.resolved,
-      state: state(rank >= 3, rank === 2),
-      time: request.resolvedAt ? clock(request.resolvedAt) : undefined,
-    },
-  ];
 }
 
 function BackLink({ onSea }: { onSea?: boolean }) {
@@ -582,29 +347,4 @@ function BackLink({ onSea }: { onSea?: boolean }) {
       {t('staff.backToList')}
     </Link>
   );
-}
-
-function EventLabel({ event }: { event: HelpRequestEvent }) {
-  const { t } = useTranslation();
-  const status = event.toStatus ? t(`staff.status.${event.toStatus}`) : '';
-  switch (event.kind) {
-    case 'created':
-      return t('staff.event.created');
-    case 'status':
-      return t('staff.event.status', { status });
-    case 'note':
-      return t('staff.event.note');
-    case 'merged':
-      return t('staff.event.merged', { ref: event.note ?? '' });
-    case 'merged_in':
-      return t('staff.event.merged_in', { ref: event.note ?? '' });
-    case 'not_duplicate':
-      return t('staff.event.not_duplicate');
-    case 'cancel_requested':
-      return t('staff.event.cancel_requested');
-    case 'status_superseded':
-      return t('staff.event.status_superseded', { status });
-    default:
-      return event.kind;
-  }
 }

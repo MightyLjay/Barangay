@@ -1,0 +1,229 @@
+import { and, eq } from 'drizzle-orm';
+import {
+  canTransition,
+  type HelpRequestInput,
+  type HelpRequestStatus,
+  type StaffEventInput,
+} from '@barangay/shared';
+import type { AppContext } from '../context';
+import type { Tx } from '../db/client';
+import { barangays, helpRequestEvents, helpRequests, incidents } from '../db/schema';
+import { barangayScope, type StaffPrincipal } from '../auth/middleware';
+import { clampToNow, rejected, type OpOutcome } from '../sync/types';
+import { findPossibleDuplicate } from './duplicates';
+import { type HelpRow, loadInScope } from './scope';
+
+/** The timestamps and assignment a status change implies. */
+export function statusChanges(current: HelpRow, to: HelpRequestStatus, staffId: string, now: Date) {
+  return {
+    status: to,
+    updatedAt: now,
+    // Reaching "on the way" or "resolved" implies someone saw it.
+    acknowledgedAt: to !== 'cancelled' ? (current.acknowledgedAt ?? now) : current.acknowledgedAt,
+    resolvedAt: to === 'resolved' || to === 'cancelled' ? now : current.resolvedAt,
+    // Acknowledging claims an unassigned request; whoever goes out is the one assigned.
+    assignedTo:
+      to === 'en_route'
+        ? staffId
+        : to === 'acknowledged'
+          ? (current.assignedTo ?? staffId)
+          : current.assignedTo,
+  };
+}
+
+/**
+ * A responder's status change or note. Status only moves forward (DESIGN §7): if two responders
+ * update the same request offline, the furthest-along status wins whatever order they arrive in.
+ * A change that lost is still kept on the timeline (`status_superseded`) and answered as
+ * `duplicate`, so the responder's phone treats it as done and shows the real status on refresh.
+ */
+export async function applyStaffEvent(
+  ctx: AppContext,
+  staff: StaffPrincipal,
+  input: StaffEventInput,
+): Promise<OpOutcome> {
+  const { db } = ctx;
+  const [existing] = await db
+    .select({ id: helpRequestEvents.id })
+    .from(helpRequestEvents)
+    .where(eq(helpRequestEvents.id, input.eventId));
+  if (existing) return { status: 'duplicate' };
+
+  let request = await loadInScope(db, staff, input.helpRequestId);
+  if (!request) return rejected('not_found');
+  const at = clampToNow(input.at);
+  const note = input.note?.trim() || null;
+
+  if (input.kind === 'note') {
+    await db.transaction(async (tx) => {
+      await tx.insert(helpRequestEvents).values({
+        id: input.eventId,
+        helpRequestId: request!.id,
+        actorUserId: staff.id,
+        kind: 'note',
+        note,
+        clientCreatedAt: at,
+      });
+      await tx
+        .update(helpRequests)
+        .set({ updatedAt: new Date() })
+        .where(eq(helpRequests.id, request!.id));
+    });
+    return { status: 'applied', ref: request.refCode };
+  }
+
+  const to = input.toStatus!;
+  if (to === 'cancelled' && !note) return rejected('reason_required');
+
+  // Optimistic: the UPDATE only applies if nobody changed the status in between; retry if so.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const current: HelpRow = request!;
+    if (!canTransition(current.status, to, 'staff')) {
+      await db.insert(helpRequestEvents).values({
+        id: input.eventId,
+        helpRequestId: current.id,
+        actorUserId: staff.id,
+        kind: 'status_superseded',
+        fromStatus: current.status,
+        toStatus: to,
+        note,
+        clientCreatedAt: at,
+      });
+      return { status: 'duplicate', ref: current.refCode, reason: 'superseded' };
+    }
+
+    const now = new Date();
+    const applied = await db.transaction(async (tx) => {
+      const updated = await tx
+        .update(helpRequests)
+        .set(statusChanges(current, to, staff.id, now))
+        .where(and(eq(helpRequests.id, current.id), eq(helpRequests.status, current.status)))
+        .returning({ id: helpRequests.id });
+      if (updated.length === 0) return false;
+      await tx.insert(helpRequestEvents).values({
+        id: input.eventId,
+        helpRequestId: current.id,
+        actorUserId: staff.id,
+        kind: 'status',
+        fromStatus: current.status,
+        toStatus: to,
+        note,
+        clientCreatedAt: at,
+      });
+      await propagateToDuplicates(tx, current.id, to, staff.id, now);
+      return true;
+    });
+    if (applied) return { status: 'applied', ref: current.refCode };
+    request = await loadInScope(db, staff, input.helpRequestId);
+    if (!request) return rejected('not_found');
+  }
+  return rejected('conflict');
+}
+
+/** Requests merged into this one follow its status, so their senders see the same progress. */
+async function propagateToDuplicates(
+  tx: Tx,
+  primaryId: string,
+  to: HelpRequestStatus,
+  staffId: string,
+  now: Date,
+) {
+  const duplicates = await tx
+    .select()
+    .from(helpRequests)
+    .where(eq(helpRequests.duplicateOf, primaryId));
+  for (const duplicate of duplicates) {
+    if (!canTransition(duplicate.status, to, 'staff')) continue;
+    await tx
+      .update(helpRequests)
+      .set(statusChanges(duplicate, to, staffId, now))
+      .where(eq(helpRequests.id, duplicate.id));
+  }
+}
+
+/**
+ * A request a responder took by radio, phone call or in person (`source = staff`). Works offline
+ * through the outbox like everything else. Responders may log requests only in their barangays.
+ */
+export async function logHelpRequest(
+  ctx: AppContext,
+  staff: StaffPrincipal,
+  input: HelpRequestInput & { id: string; barangayId: number },
+): Promise<OpOutcome> {
+  const { db } = ctx;
+  const [already] = await db
+    .select({ refCode: helpRequests.refCode, createdBy: helpRequests.createdByUserId })
+    .from(helpRequests)
+    .where(eq(helpRequests.id, input.id));
+  if (already) {
+    return already.createdBy === staff.id
+      ? { status: 'duplicate', ref: already.refCode }
+      : rejected('id_conflict');
+  }
+
+  const [barangay] = await db
+    .select({ id: barangays.id })
+    .from(barangays)
+    .where(and(eq(barangays.id, input.barangayId), eq(barangays.orgId, staff.orgId)));
+  if (!barangay) return rejected('unknown_barangay');
+  const scope = barangayScope(staff);
+  if (scope !== null && !scope.includes(input.barangayId)) return rejected('out_of_scope');
+
+  const [incident] = await db
+    .select({ id: incidents.id })
+    .from(incidents)
+    .where(and(eq(incidents.orgId, staff.orgId), eq(incidents.status, 'active')));
+  const lat = input.lat ?? null;
+  const lng = input.lng ?? null;
+  const reporterPhone = input.reporterPhone ?? null;
+  const possibleDuplicateOf = await findPossibleDuplicate(db, {
+    id: input.id,
+    orgId: staff.orgId,
+    residentId: null,
+    reporterPhone,
+    type: input.type,
+    lat,
+    lng,
+  });
+  const clientCreatedAt = clampToNow(input.at);
+
+  const refCode = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(helpRequests)
+      .values({
+        id: input.id,
+        orgId: staff.orgId,
+        incidentId: incident?.id ?? null,
+        residentId: null,
+        reporterName: input.reporterName ?? null,
+        reporterPhone,
+        type: input.type,
+        peopleCount: input.peopleCount,
+        barangayId: input.barangayId,
+        landmark: input.landmark ?? null,
+        lat,
+        lng,
+        accuracyM: input.accuracyM ?? null,
+        notes: input.notes ?? null,
+        possibleDuplicateOf,
+        source: 'staff',
+        verified: true,
+        createdByUserId: staff.id,
+        clientCreatedAt,
+      })
+      .onConflictDoNothing({ target: helpRequests.id })
+      .returning({ refCode: helpRequests.refCode });
+    if (!row) return null;
+    await tx.insert(helpRequestEvents).values({
+      id: crypto.randomUUID(),
+      helpRequestId: input.id,
+      actorUserId: staff.id,
+      kind: 'created',
+      toStatus: 'new',
+      clientCreatedAt,
+    });
+    return row.refCode;
+  });
+  if (refCode === null) return { status: 'duplicate' };
+  return { status: 'applied', ref: refCode };
+}

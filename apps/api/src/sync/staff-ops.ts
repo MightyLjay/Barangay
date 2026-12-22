@@ -1,5 +1,5 @@
 import { HelpRequestInputSchema, StaffEventInputSchema } from '@barangay/shared';
-import { applyStaffEvent, logHelpRequest } from '../help/staff';
+import { applyStaffEvent, logHelpRequest } from '../help/actions';
 import { parseOp, rejected, type OpHandler } from './types';
 
 /**
