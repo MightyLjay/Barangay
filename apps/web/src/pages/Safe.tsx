@@ -180,7 +180,9 @@ export function Safe() {
               {justSent ? t('safe.doneTitle') : t('safe.lastHeading')}
             </h3>
             <div>
-              <p className="text-lg font-bold">{latest!.map((c) => c.personName).join(', ')}</p>
+              <p className="text-lg font-bold break-words">
+                {latest!.map((c) => c.personName).join(', ')}
+              </p>
               <p className="text-base text-chart-2">
                 {latestPlace} · {formatRelativeTime(latestFirst.createdAt, i18n.language)}
               </p>
@@ -256,7 +258,7 @@ export function Safe() {
             )}
           </fieldset>
 
-          <fieldset className="flex flex-col gap-2 border-t border-rule pt-6">
+          <fieldset className="flex min-w-0 flex-col gap-2 border-t border-rule pt-6">
             <legend className={`${styles.legend} float-left w-full`}>{t('safe.whoHeading')}</legend>
             <ul className="border-t-2 border-chart">
               {people.map((person) => (
@@ -275,7 +277,7 @@ export function Safe() {
                       }
                       className="size-6 shrink-0"
                     />
-                    {person.label}
+                    <span className="min-w-0 break-words">{person.label}</span>
                   </label>
                 </li>
               ))}

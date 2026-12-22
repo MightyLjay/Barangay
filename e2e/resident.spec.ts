@@ -357,4 +357,62 @@ test.describe('resident', () => {
     await page.goto('/centers');
     await expect(page.getByText('None listed here yet.')).toBeVisible();
   });
+
+  test('a barangay the LGU has archived must be chosen again', async ({ page }) => {
+    await registerResident(page, uniqueTag('Archived'), 'Poblacion');
+    await editBootstrap(page, (data) => ({
+      ...data,
+      barangays: data.barangays.filter((b) => b.name !== 'Poblacion'),
+    }));
+    await page.goto('/centers');
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await expect(page.getByRole('option', { name: 'Poblacion' })).toHaveCount(0);
+
+    await page.goto('/help');
+    await chooseNeed(page, 'Rescue');
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByLabel('Barangay')).toBeFocused();
+    await expect(page).toHaveURL(/\/help$/);
+
+    await page.goto('/me');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByLabel('Barangay')).toBeFocused();
+  });
+
+  test('long names and pasted map links stay inside the screen', async ({ page }) => {
+    const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+    const screen = page.viewportSize()!.width;
+    await registerResident(page, 'W'.repeat(80));
+    await page.goto('/safe');
+    await page.getByRole('button', { name: 'Send: we are safe' }).click();
+    await expect(page.getByText('Sent to your barangay')).toBeVisible({ timeout: 20_000 });
+    expect(await width()).toBeLessThanOrEqual(screen);
+
+    await page.goto('/help');
+    await chooseNeed(page, 'Other');
+    await page
+      .getByLabel('Landmark or address')
+      .fill('https://www.google.com/maps/place/San+Isidro+Chapel/@14.5995124,120.9842195,17z/data');
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText('What you sent')).toBeVisible();
+    expect(await width()).toBeLessThanOrEqual(screen);
+  });
+
+  test('every screen names itself in the browser tab', async ({ page }) => {
+    await page.goto('/hotlines');
+    await expect(page).toHaveTitle('Hotlines · Project Barangay');
+    await page.goto('/help');
+    await expect(page).toHaveTitle('Request Help · Project Barangay');
+    await page.getByRole('link', { name: 'Back' }).click();
+    await expect(page).toHaveTitle('Project Barangay');
+  });
+
+  test('closing the menu with Escape goes back to its button', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Home' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+  });
 });

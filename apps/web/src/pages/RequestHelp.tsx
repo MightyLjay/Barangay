@@ -80,10 +80,14 @@ export function RequestHelp() {
 
   // Prefilled from the profile when there is one; the person can still change anything.
   const people = peopleCount ?? 1 + (profile?.household.length ?? 0);
-  const brgy = barangayId ?? profile?.barangayId ?? '';
+  const activeBarangays = barangays.filter((b) => !b.archived);
+  // Not in the list any more (archived by the LGU): it has to be chosen again. With no list on the
+  // phone at all, the profile's is good enough: that must never block a request.
+  const listed = activeBarangays.some((b) => b.id === profile?.barangayId);
+  const ownBarangayId = listed || barangays.length === 0 ? profile?.barangayId : undefined;
+  const brgy = barangayId ?? ownBarangayId ?? '';
   const reporterName = name ?? profile?.displayName ?? '';
   const reporterPhone = phone ?? profile?.phone ?? '';
-  const activeBarangays = barangays.filter((b) => !b.archived);
   const sameType = type ? open.find((r) => r.type === type) : undefined;
 
   async function locate() {
@@ -100,7 +104,7 @@ export function RequestHelp() {
           km: distanceKm(position, { lat: b.centerLat!, lng: b.centerLng! }),
         }))
         .sort((a, b) => a.km - b.km)[0];
-      if (nearest) setBarangayId((chosen) => (chosen ?? profile?.barangayId) || nearest.id);
+      if (nearest) setBarangayId((chosen) => (chosen ?? ownBarangayId) || nearest.id);
     } catch {
       setLocation({ kind: 'failed' });
     }

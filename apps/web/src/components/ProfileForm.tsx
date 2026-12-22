@@ -27,13 +27,16 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
   const ids = useId();
   const styles = useFieldStyles();
   const [displayName, setDisplayName] = useState(initial?.displayName ?? '');
-  const [barangayId, setBarangayId] = useState<number | ''>(initial?.barangayId ?? '');
+  const [chosen, setChosen] = useState<number | ''>(initial?.barangayId ?? '');
   const [phone, setPhone] = useState(initial?.phone ?? '');
   const [smsAlerts, setSmsAlerts] = useState(initial?.smsAlerts ?? true);
   const [household, setHousehold] = useState<HouseholdMember[]>(initial?.household ?? []);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [notSaved, setNotSaved] = useState(false);
+
+  // Not in the list any more (archived by the LGU): it has to be chosen again.
+  const barangayId = barangays.some((b) => b.id === chosen) ? chosen : '';
 
   function updateMember(id: string, changes: Partial<HouseholdMember>) {
     setHousehold((rows) => rows.map((m) => (m.id === id ? { ...m, ...changes } : m)));
@@ -119,7 +122,7 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
           <select
             id={`${ids}-brgy`}
             value={barangayId}
-            onChange={(e) => setBarangayId(e.target.value ? Number(e.target.value) : '')}
+            onChange={(e) => setChosen(e.target.value ? Number(e.target.value) : '')}
             aria-invalid={Boolean(errors.barangayId)}
             aria-describedby={`${ids}-brgy-error`}
             className={styles.input}

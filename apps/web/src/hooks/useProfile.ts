@@ -2,9 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
 
 /**
- * The person registered on this phone, if any. `loaded` is false while IndexedDB is read;
- * `hasDevice`: this phone has registered or asked for help, so the server may know it.
- * `noStorage` means it can't be read at all (the phone's storage is full or blocked).
+ * The person registered on this phone, if any.
+ * - `loaded` is false while IndexedDB is read.
+ * - `hasDevice`: this phone has registered or asked for help, so the server may know it.
+ * - `noStorage`: IndexedDB can't be read at all (the phone's storage is full or blocked).
  */
 export function useProfile() {
   const result = useLiveQuery(async () => {
