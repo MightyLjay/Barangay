@@ -139,6 +139,7 @@
     "demoResponder": "Subukan bilang responder",
     "demoResponderHint": "Mga request mula sa Poblacion at San Isidro",
     "demoWaking": "Sinisimulan ang demo server. Sa libreng hosting, maaaring umabot ito nang isang minuto.",
+    "connecting": "Kumokonekta sa server. Kung naka-sleep ito, maaaring umabot nang isang minuto. Lalabas dito ang mga paraan ng pag-sign in kapag sumagot na ito.",
     "demoOr": "O mag-sign in gamit ang account ng staff",
     "detailsHeading": "Sino at saan",
     "track": {

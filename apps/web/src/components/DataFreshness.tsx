@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CloudDownload, RefreshCw } from 'lucide-react';
-import { useConnectivity } from '../hooks/useConnectivity';
+import { useConnectivity, useDeviceOnline } from '../hooks/useConnectivity';
 import { useNow } from '../hooks/useReference';
 import { formatClock, formatRelativeTime } from '../lib/format';
 import { refreshReference } from '../lib/sync';
@@ -58,15 +58,23 @@ export function useFreshness(fetchedAt: number | undefined) {
   return { stamp, button };
 }
 
-/** Before the first download: nothing saved on this phone yet, and why it matters. */
+/**
+ * Before the first download: nothing saved on this phone yet, and why it matters. With a network,
+ * the server is what we are waiting for, so it says that instead of "connect to the internet".
+ */
 export function NotDownloaded() {
   const { t } = useTranslation();
+  const deviceOnline = useDeviceOnline();
   return (
     <div className="flex items-start gap-3 rounded-md border border-sea/40 bg-sea-wash p-4">
       <CloudDownload aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-sea" />
       <div>
-        <p className="text-lg font-bold">{t('data.notDownloaded')}</p>
-        <p className="text-base text-chart-2">{t('data.notDownloadedHint')}</p>
+        <p className="text-lg font-bold">
+          {t(deviceOnline ? 'data.connecting' : 'data.notDownloaded')}
+        </p>
+        <p className="text-base text-chart-2">
+          {t(deviceOnline ? 'data.connectingHint' : 'data.notDownloadedHint')}
+        </p>
       </div>
     </div>
   );

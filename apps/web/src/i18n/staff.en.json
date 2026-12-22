@@ -139,6 +139,7 @@
     "demoResponder": "Try as responder",
     "demoResponderHint": "Requests from Poblacion and San Isidro",
     "demoWaking": "Starting the demo server. On free hosting this can take up to a minute.",
+    "connecting": "Connecting to the server. If it was asleep, this can take up to a minute. Your sign-in options appear here when it answers.",
     "demoOr": "Or sign in with a staff account",
     "detailsHeading": "Who and where",
     "track": {

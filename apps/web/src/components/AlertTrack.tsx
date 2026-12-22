@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import { ALERT_VISIBLE_HOURS, type Alert as LguAlert } from '@barangay/shared';
-import { useConnectivity } from '../hooks/useConnectivity';
+import { useConnectivity, useDeviceOnline } from '../hooks/useConnectivity';
 import { useProfile } from '../hooks/useProfile';
 import { useNow, useReference } from '../hooks/useReference';
 import { formatClock, formatDay, formatRelativeTime, sameDay } from '../lib/format';
@@ -58,6 +58,7 @@ export function AlertTrack() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const { loaded, meta, barangays } = useReference();
+  const deviceOnline = useDeviceOnline();
   const { profile } = useProfile();
   const online = useConnectivity();
   const now = useNow();
@@ -136,7 +137,7 @@ export function AlertTrack() {
     ? `${t(`incident.type.${incident.type}`)}: ${incident.name}`
     : meta
       ? t('bulletin.none')
-      : t('data.notDownloaded');
+      : t(deviceOnline ? 'data.connecting' : 'data.notDownloaded');
   // Phones drop the "From {org}" part: there the time is what matters, and space is short.
   const stamp =
     refresh === 'busy' ? (
@@ -149,7 +150,7 @@ export function AlertTrack() {
         {t('bulletin.asOf', { time: when(meta.fetchedAt) })}
       </>
     ) : (
-      t('data.notDownloadedHint')
+      t(deviceOnline ? 'data.connectingHint' : 'data.notDownloadedHint')
     );
   // With no emergency and no alerts there is nothing to plot: the band just says so.
   const track = points.length >= 2;

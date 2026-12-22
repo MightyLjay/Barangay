@@ -25,6 +25,7 @@
   },
   "connectivity": {
     "offline": "No connection. The app still works offline.",
+    "unreachable": "Can't reach the server yet. It may be starting up, which can take up to a minute. The app still works and keeps trying.",
     "noSignal": "Signal switched off for the demo. The app still works: ask for help, and the request waits on this phone until you bring the signal back (top of the page).",
     "signalBack": "Bring the signal back"
   },
@@ -62,6 +63,8 @@
     "offline": "You are offline. Showing information saved on this phone.",
     "notDownloaded": "Not downloaded yet",
     "notDownloadedHint": "Connect to the internet once and this list will be saved on your phone for use without signal.",
+    "connecting": "Connecting to the server",
+    "connectingHint": "If it was asleep, this can take up to a minute. The list is then saved on your phone for use without signal.",
     "refreshing": "Updating…",
     "refreshFailed": "Could not update. Showing saved information."
   },

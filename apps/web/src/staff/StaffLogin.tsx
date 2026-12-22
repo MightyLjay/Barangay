@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { LayoutDashboard, LoaderCircle, LogIn, Truck, type LucideIcon } from 'lucide-react';
 import type { StaffRole } from '@barangay/shared';
 import { PageHeader } from '../components/PageHeader';
 import { errorClass, inputClass } from '../components/formStyles';
+import { useDeviceOnline } from '../hooks/useConnectivity';
 import { useReference } from '../hooks/useReference';
 import { ApiError, NetworkError } from '../lib/api';
 import { signIn, signInDemo } from '../lib/staff';
@@ -94,10 +95,37 @@ function DemoSignIn() {
   );
 }
 
+/**
+ * First visit and the server hasn't answered yet, so this page can't know if it is the demo. Say
+ * what we are waiting for (after a second: an awake server answers before anyone could read it).
+ */
+function ServerStarting() {
+  const { t } = useTranslation();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShow(true), 1000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!show) return null;
+  return (
+    <p
+      role="status"
+      className="flex items-start gap-3 rounded-md border-2 border-chart/15 bg-white p-4 text-base text-chart"
+    >
+      <LoaderCircle
+        aria-hidden="true"
+        className="mt-0.5 size-6 shrink-0 motion-safe:animate-spin"
+      />
+      {t('staff.connecting')}
+    </p>
+  );
+}
+
 export function StaffLogin() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { meta } = useReference();
+  const { loaded, meta } = useReference();
+  const deviceOnline = useDeviceOnline();
   const { session } = useStaffSession();
   const { events, logs } = useStaffOutbox();
   const waiting = [...events, ...logs].filter((op) => op.state === 'pending').length;
@@ -139,6 +167,8 @@ export function StaffLogin() {
           {waiting > 0 ? t('staff.expiredPending', { count: waiting }) : t('staff.expired')}
         </p>
       )}
+
+      {loaded && !meta && deviceOnline && <ServerStarting />}
 
       {meta?.demo && (
         <>

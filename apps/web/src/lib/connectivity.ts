@@ -11,8 +11,12 @@ import { pingServer } from './api';
  */
 
 const RECHECK_MS = 2 * 60 * 1000;
-/** After a failed check with the phone online: try again soon, then less often (10 s … 2 min). */
+/**
+ * After a failed check with the phone online: every 10 s for the first minute (a sleeping free host
+ * takes about 30 s to wake), then less and less often, up to 2 min.
+ */
 const RETRY_FIRST_MS = 10_000;
+const QUICK_RETRIES = 5;
 
 /**
  * The public demo's "No signal" switch: the app behaves exactly as with no network (every API
@@ -38,7 +42,7 @@ export function deviceOnline(): boolean {
 let online = deviceOnline();
 const listeners = new Set<() => void>();
 let started = false;
-let retryDelay = RETRY_FIRST_MS;
+let retries = 0;
 let retryTimer: number | undefined;
 
 function notify() {
@@ -107,21 +111,22 @@ export async function checkConnectivity(): Promise<boolean> {
 }
 
 /**
- * Signal but no server (a weak connection, or a server still starting up): check again in 10 s,
- * 20 s, 40 s… instead of waiting for the 2-minute timer, so the app recovers by itself quickly.
+ * Signal but no server (a weak connection, or a server still starting up): check again every 10 s
+ * at first instead of waiting for the 2-minute timer, so the app recovers by itself quickly.
  */
 function scheduleRetry(reachable: boolean) {
   window.clearTimeout(retryTimer);
   retryTimer = undefined;
   if (reachable) {
-    retryDelay = RETRY_FIRST_MS;
+    retries = 0;
     return;
   }
+  const delay = Math.min(RETRY_FIRST_MS * 2 ** Math.max(0, retries - QUICK_RETRIES), RECHECK_MS);
+  retries += 1;
   retryTimer = window.setTimeout(() => {
     retryTimer = undefined;
     if (document.visibilityState === 'visible') void checkConnectivity();
-  }, retryDelay);
-  retryDelay = Math.min(retryDelay * 2, RECHECK_MS);
+  }, delay);
 }
 
 export function startConnectivityMonitor() {
@@ -130,8 +135,16 @@ export function startConnectivityMonitor() {
   const checkIfVisible = () => {
     if (document.visibilityState === 'visible') void checkConnectivity();
   };
-  window.addEventListener('online', () => void checkConnectivity());
-  window.addEventListener('offline', () => setOnline(false));
+  // notify() as well: "no network" and "no answer from the server" are both offline, but the
+  // screens word them differently (useDeviceOnline).
+  window.addEventListener('online', () => {
+    notify();
+    void checkConnectivity();
+  });
+  window.addEventListener('offline', () => {
+    setOnline(false);
+    notify();
+  });
   document.addEventListener('visibilitychange', checkIfVisible);
   window.setInterval(checkIfVisible, RECHECK_MS);
   void checkConnectivity();

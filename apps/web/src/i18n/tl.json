@@ -25,6 +25,7 @@
   },
   "connectivity": {
     "offline": "Walang koneksyon. Gumagana pa rin ang app kahit offline.",
+    "unreachable": "Hindi pa maabot ang server. Baka nagsisimula pa lang ito, at maaaring umabot nang isang minuto. Gumagana pa rin ang app at patuloy itong sumusubok.",
     "noSignal": "Pinatay ang signal para sa demo. Gumagana pa rin ang app: humingi ng tulong, at maghihintay ang request sa teleponong ito hanggang ibalik mo ang signal (sa itaas ng pahina).",
     "signalBack": "Ibalik ang signal"
   },
@@ -62,6 +63,8 @@
     "offline": "Offline ka. Ipinapakita ang impormasyong naka-save sa teleponong ito.",
     "notDownloaded": "Hindi pa na-download",
     "notDownloadedHint": "Kumonekta sa internet kahit isang beses at mase-save ang listahang ito sa iyong telepono para magamit kahit walang signal.",
+    "connecting": "Kumokonekta sa server",
+    "connectingHint": "Kung naka-sleep ito, maaaring umabot nang isang minuto. Pagkatapos, mase-save ang listahan sa telepono mo para magamit kahit walang signal.",
     "refreshing": "Ina-update…",
     "refreshFailed": "Hindi ma-update. Ipinapakita ang naka-save na impormasyon."
   },
