@@ -2,18 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Camera,
-  ChevronRight,
   CircleCheck,
   Clock,
-  CopyPlus,
   LogOut,
   Plus,
   RefreshCw,
   TriangleAlert,
   WifiOff,
   MessageSquareText,
-  type LucideIcon,
 } from 'lucide-react';
 import {
   HELP_REQUEST_TYPES,
@@ -22,18 +18,21 @@ import {
   type StaffHelpRequest,
 } from '@barangay/shared';
 import { Alert } from '../components/Alert';
-import { HELP_TYPE_ICONS } from '../components/HelpFields';
 import { inputClass } from '../components/formStyles';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { useNow, useReference } from '../hooks/useReference';
 import { formatElapsed, formatRelativeTime } from '../lib/format';
 import { refreshStaffList, signOut } from '../lib/staff';
-import { useStaffOutbox, useStaffRequests, useStaffSession } from './hooks';
+import { useBarangayName, useStaffOutbox, useStaffRequests, useStaffSession } from './hooks';
 import { RefusedLog } from './request/RefusedLog';
 import { RefusedUpdate } from './request/RefusedUpdate';
-import { STATUS_RANK, StatusBadge, effectiveStatus } from './StatusBadge';
+import { RequestRow } from './request/RequestRow';
+import { STATUS_RANK, effectiveStatus } from './StatusBadge';
+import { secondaryButton } from './ui';
 
 const POLL_MS = 30_000;
+/** Rows drawn at a time: hundreds of them freeze a cheap phone. */
+const PAGE = 100;
 
 function isOpen(request: StaffHelpRequest) {
   return (OPEN_HELP_STATUSES as readonly string[]).includes(request.status);
@@ -54,6 +53,10 @@ export function StaffRequests() {
   const navigate = useNavigate();
   const arrival = (useLocation().state as { logged?: string } | null)?.logged;
   const [logged] = useState(arrival);
+  const barangayName = useBarangayName([
+    ...requests.map((r) => r.barangayId),
+    ...outbox.logs.map((op) => op.data.barangayId),
+  ]);
   useEffect(() => {
     // Said once: a reload of the page must not say "saved" again.
     if (arrival) navigate('.', { replace: true, state: null });
@@ -62,6 +65,7 @@ export function StaffRequests() {
   const [tab, setTab] = useState<'open' | 'closed'>('open');
   const [type, setType] = useState<HelpRequestType | ''>('');
   const [barangayId, setBarangayId] = useState<number | ''>('');
+  const [limit, setLimit] = useState(PAGE);
   const [refreshing, setRefreshing] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
@@ -110,8 +114,6 @@ export function StaffRequests() {
   const myBarangays = isAdmin
     ? barangays
     : barangays.filter((b) => session.user.barangayIds.includes(b.id));
-  const barangayName = (id: number | null) =>
-    barangays.find((b) => b.id === id)?.name ?? t('staff.noBarangay');
   const waitingOps = [...outbox.events, ...outbox.logs].filter((op) => op.state === 'pending');
   const refusedEvents = outbox.events.filter((op) => op.state === 'rejected');
   const refusedLogs = outbox.logs.filter((op) => op.state === 'rejected');
@@ -270,7 +272,10 @@ export function StaffRequests() {
             role="tab"
             type="button"
             aria-selected={tab === value}
-            onClick={() => setTab(value)}
+            onClick={() => {
+              setTab(value);
+              setLimit(PAGE);
+            }}
             className={`min-h-11 rounded-md text-base font-semibold ${
               tab === value ? 'bg-chart text-white' : 'text-chart hover:bg-paper'
             }`}
@@ -287,7 +292,10 @@ export function StaffRequests() {
           {t('staff.filterType')}
           <select
             value={type}
-            onChange={(e) => setType(e.target.value as HelpRequestType | '')}
+            onChange={(e) => {
+              setType(e.target.value as HelpRequestType | '');
+              setLimit(PAGE);
+            }}
             className={inputClass}
           >
             <option value="">{t('staff.allTypes')}</option>
@@ -303,7 +311,10 @@ export function StaffRequests() {
             {t('staff.filterBarangay')}
             <select
               value={barangayId}
-              onChange={(e) => setBarangayId(e.target.value ? Number(e.target.value) : '')}
+              onChange={(e) => {
+                setBarangayId(e.target.value ? Number(e.target.value) : '');
+                setLimit(PAGE);
+              }}
               className={inputClass}
             >
               <option value="">{t('staff.allBarangays')}</option>
@@ -341,95 +352,34 @@ export function StaffRequests() {
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {shown.map(({ request, status }) => {
-            const Icon = HELP_TYPE_ICONS[request.type];
-            const pending = pendingByRequest.has(request.id);
-            return (
-              <li key={request.id}>
-                <Link
-                  to={`/staff/requests/${request.id}`}
-                  className={`flex items-start gap-3 rounded-md border bg-white px-4 py-3 hover:bg-paper ${
-                    status === 'new' ? 'border-2 border-chart' : 'border-rule'
-                  }`}
-                >
-                  <Icon aria-hidden="true" className="mt-1 size-7 shrink-0 text-chart" />
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-lg font-bold text-chart">
-                        {t(`help.type.${request.type}`)}
-                      </span>
-                      <span className="text-base text-chart-2">#{request.refCode}</span>
-                      <StatusBadge status={status} />
-                    </span>
-                    <span className="text-base text-chart">
-                      {t('staff.people', { count: request.peopleCount })} ·{' '}
-                      {barangayName(request.barangayId)}
-                      {request.landmark ? ` — ${request.landmark}` : ''}
-                    </span>
-                    <span className="text-sm text-chart-2">
-                      {tab === 'open'
-                        ? t('staff.waiting', {
-                            time: formatElapsed(request.receivedAt, i18n.language),
-                          })
-                        : t('staff.received', {
-                            time: formatRelativeTime(Date.parse(request.receivedAt), i18n.language),
-                          })}
-                      {request.assignedToName
-                        ? ` · ${t('staff.assigned', { name: request.assignedToName })}`
-                        : ''}
-                    </span>
-                    {(pending ||
-                      request.possibleDuplicateRef ||
-                      (request.cancelRequested && isOpen(request)) ||
-                      !request.verified ||
-                      request.hasPhoto) && (
-                      <span className="flex flex-wrap gap-1">
-                        {pending && <Flag tone="amber">{t('staff.pendingUpdate')}</Flag>}
-                        {request.possibleDuplicateRef && (
-                          <Flag tone="amber" icon={CopyPlus}>
-                            {t('staff.flagDuplicate', { ref: request.possibleDuplicateRef })}
-                          </Flag>
-                        )}
-                        {request.cancelRequested && isOpen(request) && (
-                          <Flag tone="amber">{t('staff.flagCancel')}</Flag>
-                        )}
-                        {!request.verified && <Flag tone="slate">{t('staff.flagUnverified')}</Flag>}
-                        {request.hasPhoto && (
-                          <Flag tone="slate" icon={Camera}>
-                            {t('staff.flagPhoto')}
-                          </Flag>
-                        )}
-                      </span>
-                    )}
-                  </span>
-                  <ChevronRight aria-hidden="true" className="mt-1 size-5 shrink-0 text-chart-2" />
-                </Link>
-              </li>
-            );
-          })}
+          {shown.slice(0, limit).map(({ request, status }) => (
+            <RequestRow
+              key={request.id}
+              request={request}
+              open={isOpen(request)}
+              status={status}
+              pending={pendingByRequest.has(request.id)}
+              barangay={barangayName(request.barangayId)}
+              since={
+                tab === 'open'
+                  ? t('staff.waiting', { time: formatElapsed(request.receivedAt, i18n.language) })
+                  : t('staff.received', {
+                      time: formatRelativeTime(request.receivedAt, i18n.language),
+                    })
+              }
+            />
+          ))}
         </ul>
       )}
+      {shown.length > limit && (
+        <button
+          type="button"
+          onClick={() => setLimit(limit + PAGE)}
+          className={`${secondaryButton} self-center`}
+        >
+          {t('staff.showMore', { count: Math.min(PAGE, shown.length - limit) })}
+        </button>
+      )}
     </div>
-  );
-}
-
-function Flag({
-  tone,
-  icon: Icon,
-  children,
-}: {
-  tone: 'amber' | 'slate';
-  icon?: LucideIcon;
-  children: string;
-}) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-sm font-medium ${
-        tone === 'amber' ? 'bg-white text-chart' : 'bg-paper text-chart-2'
-      }`}
-    >
-      {Icon && <Icon aria-hidden="true" className="size-4" />}
-      {children}
-    </span>
   );
 }

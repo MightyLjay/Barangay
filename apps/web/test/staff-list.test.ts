@@ -1,10 +1,12 @@
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HelpRequestInput } from '@barangay/shared';
+import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
 import { flushOutbox } from '../src/lib/outbox';
 import { refreshStaffList } from '../src/lib/staff';
 import { StaffNewRequest } from '../src/staff/StaffNewRequest';
+import { StaffRequestDetail } from '../src/staff/StaffRequestDetail';
 import { StaffRequests } from '../src/staff/StaffRequests';
 import {
   RESPONDER_USER,
@@ -14,6 +16,7 @@ import {
   fill,
   openScreens,
   pageText,
+  request,
   signedIn,
   until,
 } from './screen';
@@ -152,6 +155,57 @@ describe('a phoned-in request the server refuses', () => {
     button('Save request').click();
     await until(() => expect(router.state.location.pathname).toBe('/staff'));
     expect(calls.map((c) => c.path)).not.toContain('/sms/text-1/handled');
+  });
+});
+
+describe('the request list', () => {
+  const rows = () => document.querySelectorAll('a[href^="/staff/requests/"]').length;
+
+  it('shows the first 100, the longest waiting on top, and more when asked', async () => {
+    const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+    await db.staffRequests.bulkPut(
+      Array.from({ length: 230 }, (_, i) =>
+        request({ landmark: `House ${i}`, receivedAt: minutesAgo(i) }),
+      ),
+    );
+    openScreens(screens, '/staff');
+    await until(() => expect(rows()).toBe(100));
+    expect(pageText()).toContain('Open (230)');
+    expect(document.querySelector('a[href^="/staff/requests/"]')!.textContent).toContain(
+      'House 229',
+    );
+    button('Show 100 more').click();
+    await until(() => expect(rows()).toBe(200));
+    button('Show 30 more').click();
+    await until(() => expect(rows()).toBe(230));
+    expect(all('button', /^Show/)).toEqual([]);
+    // Another view of the list starts from its top again.
+    fill(field(/^Need/), 'rescue');
+    await until(() => expect(rows()).toBe(100));
+  });
+
+  it('names a barangay that was archived while its requests are open', async () => {
+    reportReachable(true);
+    const old = { id: 9, name: 'San Roque', psgcCode: null, centerLat: null, centerLng: null };
+    stubServer((path) =>
+      path === '/barangays' ? { body: [{ ...old, archived: true }] } : { status: 500 },
+    );
+    const help = request({ barangayId: 9 });
+    await db.staffRequests.bulkPut([help, request({ barangayId: null })]);
+    const { router } = openScreens(
+      { ...screens, '/staff/requests/:id': createElement(StaffRequestDetail) },
+      '/staff',
+    );
+    await until(() => expect(pageText()).toContain('3 people · San Roque'));
+    expect(pageText()).toContain('3 people · Barangay unknown');
+    await router.navigate(`/staff/requests/${help.id}`);
+    await until(() => expect(pageText()).toContain('WhereSan Roque'));
+  });
+
+  it('does not call an archived barangay unknown without signal', async () => {
+    await db.staffRequests.put(request({ barangayId: 9 }));
+    openScreens(screens, '/staff');
+    await until(() => expect(pageText()).toContain('3 people · Barangay no longer listed'));
   });
 });
 

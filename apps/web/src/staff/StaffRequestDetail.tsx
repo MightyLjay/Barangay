@@ -18,10 +18,16 @@ import { LABEL } from '../components/bulletin';
 import { HELP_TYPE_ICONS } from '../components/HelpFields';
 import { RequestTrack } from '../components/RequestTrack';
 import { useConnectivity } from '../hooks/useConnectivity';
-import { useNow, useReference } from '../hooks/useReference';
+import { useNow } from '../hooks/useReference';
 import { directionsUrl, formatRelativeTime, intlLocale, telHref } from '../lib/format';
 import { fetchDetail, sendStaffEvent } from '../lib/staff';
-import { useStaffOutbox, useStaffRequest, useStaffSession, useStaffTimeline } from './hooks';
+import {
+  useBarangayName,
+  useStaffOutbox,
+  useStaffRequest,
+  useStaffSession,
+  useStaffTimeline,
+} from './hooks';
 import { CloseAndNotes } from './request/CloseAndNotes';
 import { PossibleDuplicate } from './request/PossibleDuplicate';
 import { RefusedUpdate } from './request/RefusedUpdate';
@@ -53,7 +59,7 @@ export function StaffRequestDetail() {
   const { loaded, request } = useStaffRequest(id);
   const timeline = useStaffTimeline(id);
   const outbox = useStaffOutbox();
-  const { barangays } = useReference();
+  const barangayName = useBarangayName(request ? [request.barangayId] : []);
   const online = useConnectivity();
   useNow(30_000);
 
@@ -96,7 +102,6 @@ export function StaffRequestDetail() {
   );
   const open = (OPEN_HELP_STATUSES as readonly string[]).includes(status);
   const Icon = HELP_TYPE_ICONS[request.type];
-  const barangay = barangays.find((b) => b.id === request.barangayId)?.name;
   const time = (iso: string) =>
     new Intl.DateTimeFormat(intlLocale(i18n.language), {
       dateStyle: 'medium',
@@ -134,7 +139,7 @@ export function StaffRequestDetail() {
     ],
     [
       t('staff.detailWhere'),
-      [barangay ?? t('staff.noBarangay'), request.landmark].filter(Boolean).join(' — '),
+      [barangayName(request.barangayId), request.landmark].filter(Boolean).join(' — '),
     ],
     [
       t('staff.detailGps'),

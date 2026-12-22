@@ -171,7 +171,9 @@
     "gotIt": "OK, got it",
     "closeReasonMissing": "Write why it is closed.",
     "mergeClosed": "#{{ref}} is already closed and this request is still open, so it can't be merged. Open #{{ref}} to check.",
-    "mergeMoved": "#{{ref}} was itself merged into another request. Open #{{ref}} to see which one."
+    "mergeMoved": "#{{ref}} was itself merged into another request. Open #{{ref}} to see which one.",
+    "barangayGone": "Barangay no longer listed",
+    "showMore": "Show {{count}} more"
   },
   "dashboard": {
     "title": "Dashboard",

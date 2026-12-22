@@ -171,7 +171,9 @@
     "gotIt": "OK, nakuha ko",
     "closeReasonMissing": "Isulat kung bakit isasara.",
     "mergeClosed": "Sarado na ang #{{ref}} at bukas pa ang request na ito, kaya hindi puwedeng pagsamahin. Buksan ang #{{ref}} para suriin.",
-    "mergeMoved": "Isinama na sa ibang request ang #{{ref}}. Buksan ang #{{ref}} para makita kung alin."
+    "mergeMoved": "Isinama na sa ibang request ang #{{ref}}. Buksan ang #{{ref}} para makita kung alin.",
+    "barangayGone": "Wala na sa listahan ang barangay",
+    "showMore": "Magpakita pa ng {{count}}"
   },
   "dashboard": {
     "title": "Dashboard",
