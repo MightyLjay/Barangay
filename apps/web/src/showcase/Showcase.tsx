@@ -15,7 +15,7 @@ import {
 import { effectiveFacilityStatus, UI_LANGUAGES, type Facility } from '@barangay/shared';
 import { setLanguage } from '../i18n';
 import { useReference } from '../hooks/useReference';
-import { formatCount, formatDateTime, intlLocale } from '../lib/format';
+import { formatClock, formatCount, formatDateTime, sameDay } from '../lib/format';
 import { StageInset } from './StageInset';
 import { TrackChart, type Stop } from './TrackChart';
 import './i18n';
@@ -312,13 +312,7 @@ function useClock() {
   const language = i18n.resolvedLanguage ?? 'en';
   return (timestamp: number | string) => {
     const time = typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp;
-    if (new Date(time).toDateString() !== new Date().toDateString()) {
-      return formatDateTime(time, language);
-    }
-    return new Intl.DateTimeFormat(intlLocale(language), {
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(time);
+    return sameDay(time, Date.now()) ? formatClock(time, language) : formatDateTime(time, language);
   };
 }
 

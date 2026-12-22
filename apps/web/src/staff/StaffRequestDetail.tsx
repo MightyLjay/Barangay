@@ -20,7 +20,13 @@ import { HELP_TYPE_ICONS } from '../components/HelpFields';
 import { RequestTrack } from '../components/RequestTrack';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { useNow } from '../hooks/useReference';
-import { directionsUrl, formatRelativeTime, intlLocale, telHref } from '../lib/format';
+import {
+  directionsUrl,
+  formatClock,
+  formatDateTime,
+  formatRelativeTime,
+  telHref,
+} from '../lib/format';
 import { fetchDetail, sendStaffEvent } from '../lib/staff';
 import {
   useBarangayName,
@@ -103,15 +109,8 @@ export function StaffRequestDetail() {
   );
   const open = (OPEN_HELP_STATUSES as readonly string[]).includes(status);
   const Icon = HELP_TYPE_ICONS[request.type];
-  const time = (iso: string) =>
-    new Intl.DateTimeFormat(intlLocale(i18n.language), {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(iso));
-  const clock = (iso: string) =>
-    new Intl.DateTimeFormat(intlLocale(i18n.language), { timeStyle: 'short' }).format(
-      new Date(iso),
-    );
+  const time = (iso: string) => formatDateTime(iso, i18n.language);
+  const clock = (iso: string) => formatClock(iso, i18n.language);
   const canMerge = online && Boolean(session && !session.expired);
   const mergedRef = timeline?.events.findLast((e) => e.kind === 'merged')?.note ?? '…';
 

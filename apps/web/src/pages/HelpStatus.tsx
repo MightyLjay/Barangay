@@ -26,7 +26,7 @@ import { useNow, useReference } from '../hooks/useReference';
 import { usePhotoUrl } from '../components/Photo';
 import { db, type LocalHelpRequest, type LocalPhoto } from '../lib/db';
 import { cancelHelpRequest, isActive, pullUpdates } from '../lib/help';
-import { formatRelativeTime, intlLocale } from '../lib/format';
+import { formatClock, formatRelativeTime } from '../lib/format';
 
 const POLL_MS = 30_000;
 /**
@@ -72,8 +72,7 @@ export function HelpStatus() {
     );
   }
 
-  const time = (ms: number | string) =>
-    new Intl.DateTimeFormat(intlLocale(i18n.language), { timeStyle: 'short' }).format(new Date(ms));
+  const time = (ms: number | string) => formatClock(ms, i18n.language);
   const barangayName = barangays.find((b) => b.id === request.barangayId)?.name ?? '';
   const steps = buildSteps(request, t, time);
   const headline = headlineFor(request);

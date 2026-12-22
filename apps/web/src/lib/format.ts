@@ -5,6 +5,12 @@ export function intlLocale(language: string): string {
   return language === 'tl' ? 'fil-PH' : 'en-PH';
 }
 
+/**
+ * What happens here happens in Philippine time, also for family abroad or a computer whose zone was
+ * never set: "Evacuate before 6:00 PM" and the time beside it must mean the same clock.
+ */
+export const TIME_ZONE = 'Asia/Manila';
+
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['day', 86_400_000],
   ['hour', 3_600_000],
@@ -59,6 +65,7 @@ export function formatDateTime(timestamp: number | string, language: string): st
   return new Intl.DateTimeFormat(intlLocale(language), {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone: TIME_ZONE,
   }).format(typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp);
 }
 
@@ -82,19 +89,23 @@ export function formatPeso(value: number, language: string): string {
 
 /** "1:31 PM" — a clock time in the reader's language. */
 export function formatClock(timestamp: number | string, language: string): string {
-  return new Intl.DateTimeFormat(intlLocale(language), { timeStyle: 'short' }).format(
-    typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp,
-  );
+  return new Intl.DateTimeFormat(intlLocale(language), {
+    timeStyle: 'short',
+    timeZone: TIME_ZONE,
+  }).format(typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp);
 }
 
 /** "8 Dec" — the day, for times that are not today. */
 export function formatDay(timestamp: number | string, language: string): string {
-  return new Intl.DateTimeFormat(intlLocale(language), { day: 'numeric', month: 'short' }).format(
-    typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp,
-  );
+  return new Intl.DateTimeFormat(intlLocale(language), {
+    day: 'numeric',
+    month: 'short',
+    timeZone: TIME_ZONE,
+  }).format(typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp);
 }
 
-/** True when both times fall on the same calendar day on this phone. */
+/** True when both times fall on the same calendar day here. */
 export function sameDay(a: number, b: number): boolean {
-  return new Date(a).toDateString() === new Date(b).toDateString();
+  const day = (time: number) => new Date(time).toLocaleDateString('en-CA', { timeZone: TIME_ZONE });
+  return day(a) === day(b);
 }

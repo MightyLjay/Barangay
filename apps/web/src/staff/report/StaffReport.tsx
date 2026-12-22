@@ -7,11 +7,11 @@ import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
+import { formatDateTime } from '../../lib/format';
 import { useBarangayName, useMyCenters, useStaffSession } from '../hooks';
 import { LoadProblem, PageTitle, primaryButton, useServerData } from '../ui';
 import { Figures, PerHour, AckTimes } from './charts';
 import { ByBarangay, ByNeed, Centers } from './tables';
-import { reportDateTime } from './time';
 
 /**
  * The situation report: one page an LGU can print or forward after (or during) an incident.
@@ -69,7 +69,7 @@ export default function StaffReport() {
             <option value="">{t('dashboard.currentIncident')}</option>
             {past.map((incident) => (
               <option key={incident.id} value={incident.id}>
-                {incident.name} ({reportDateTime(incident.startedAt, lang)})
+                {incident.name} ({formatDateTime(incident.startedAt, lang)})
               </option>
             ))}
           </select>
@@ -103,14 +103,14 @@ export default function StaffReport() {
             </h3>
             <p className="text-base text-chart-2 tabular-nums">
               {t('report.period', {
-                from: reportDateTime(data.from, lang),
+                from: formatDateTime(data.from, lang),
                 to: data.incident?.closedAt
-                  ? reportDateTime(data.incident.closedAt, lang)
+                  ? formatDateTime(data.incident.closedAt, lang)
                   : t('report.now'),
               })}{' '}
               ·{' '}
               {t('report.asOf', {
-                time: reportDateTime(data.generatedAt, lang),
+                time: formatDateTime(data.generatedAt, lang),
                 name: session?.user.name ?? '',
               })}
             </p>

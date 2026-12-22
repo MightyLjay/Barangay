@@ -27,7 +27,7 @@ import { useNow, useReference } from '../hooks/useReference';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { db, type LocalCheckIn } from '../lib/db';
 import { markSafe, type SafePerson } from '../lib/resident';
-import { formatRelativeTime, intlLocale } from '../lib/format';
+import { formatDateTime, formatRelativeTime } from '../lib/format';
 
 type Where = 'home' | 'center';
 const WHERE_ICONS: Record<Where, LucideIcon> = { home: House, center: School };
@@ -140,10 +140,7 @@ export function Safe() {
     ? t('safe.shareText', {
         names: latest!.map((c) => c.personName).join(', '),
         place: latestPlace,
-        time: new Intl.DateTimeFormat(intlLocale(i18n.language), {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        }).format(latestFirst.createdAt),
+        time: formatDateTime(latestFirst.createdAt, i18n.language),
       })
     : '';
 

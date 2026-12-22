@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   directionsUrl,
+  formatClock,
+  formatDateTime,
+  formatDay,
   formatDistance,
   formatElapsed,
   formatPhone,
   formatRelativeTime,
+  sameDay,
   telHref,
 } from '../src/lib/format';
 
@@ -15,6 +19,18 @@ describe('times', () => {
     expect(formatRelativeTime('2026-12-22T07:55:00Z', 'en')).toBe('5 minutes ago');
     expect(formatRelativeTime('2026-12-22T07:59:40Z', 'en')).toBe('now');
     expect(formatRelativeTime('2026-12-22T05:00:00Z', 'tl')).toMatch(/3 .*oras/);
+  });
+
+  it('shows Philippine time, whatever zone the phone or computer is set to', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    const startOfDay = '2026-12-22T16:05:00Z'; // 12:05 AM on the 23rd in the Philippines
+    expect(new Date(startOfDay).getDate()).toBe(22);
+    expect(formatDateTime(startOfDay, 'en')).toBe('Dec 23, 2026, 12:05 AM');
+    expect(formatClock(startOfDay, 'en')).toBe('12:05 AM');
+    expect(formatDay(startOfDay, 'en')).toMatch(/23/);
+    expect(sameDay(at(startOfDay), at('2026-12-22T15:55:00Z'))).toBe(false);
+    expect(sameDay(at(startOfDay), at('2026-12-23T15:55:00Z'))).toBe(true);
+    vi.unstubAllEnvs();
   });
 
   it('says how long a request has waited, never "0 min"', () => {

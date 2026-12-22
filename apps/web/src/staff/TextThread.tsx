@@ -10,7 +10,7 @@ import {
 import { inputClass } from '../components/formStyles';
 import { FieldError } from '../components/Field';
 import { ApiError, NetworkError } from '../lib/api';
-import { intlLocale } from '../lib/format';
+import { formatDateTime } from '../lib/format';
 import { fetchTexts, sendText } from '../lib/staff';
 import { useErrorMessage } from './ui';
 
@@ -70,11 +70,7 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
     }
   }
 
-  const time = (iso: string) =>
-    new Intl.DateTimeFormat(intlLocale(i18n.language), {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(iso));
+  const time = (iso: string) => formatDateTime(iso, i18n.language);
   const texts = countSmsSegments(body.trim()).segments;
 
   return (

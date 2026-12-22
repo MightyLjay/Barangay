@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
-import { ALERT_VISIBLE_HOURS, type Alert as LguAlert } from '@barangay/shared';
+import { ALERTS_IN_BOOTSTRAP, ALERT_VISIBLE_HOURS, type Alert as LguAlert } from '@barangay/shared';
 import { useConnectivity, useDeviceOnline } from '../hooks/useConnectivity';
 import { useProfile } from '../hooks/useProfile';
 import { useNow, useReference, useRefresh } from '../hooks/useReference';
@@ -69,15 +69,19 @@ export function AlertTrack() {
   const org = meta?.org.name ?? '';
   const incident = meta?.incident ?? null;
   const oldest = now - ALERT_VISIBLE_HOURS * 3_600_000;
-  const alerts = (meta?.alerts ?? []).filter(
-    (alert) =>
-      // A phone that was offline for days may hold alerts the server has already dropped.
-      Date.parse(alert.createdAt) >= oldest &&
-      // Registered: everyone's alerts and their barangay's. Not registered: show all, labelled.
-      (alert.targetBarangayIds.length === 0 ||
-        !profile ||
-        alert.targetBarangayIds.includes(profile.barangayId)),
-  );
+  const alerts = (meta?.alerts ?? [])
+    .filter(
+      (alert) =>
+        // A phone that was offline for days may hold alerts the server has already dropped.
+        Date.parse(alert.createdAt) >= oldest &&
+        // Registered: everyone's alerts and their barangay's. Not registered: any, labelled.
+        (alert.targetBarangayIds.length === 0 ||
+          !profile ||
+          alert.targetBarangayIds.includes(profile.barangayId)),
+    )
+    // The server sends the newest few for each barangay; the line has room for this many.
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, ALERTS_IN_BOOTSTRAP);
 
   const points: Point[] = [];
   if (incident) points.push({ key: 'start', kind: 'start', time: Date.parse(incident.startedAt) });
