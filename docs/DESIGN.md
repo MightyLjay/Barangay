@@ -348,6 +348,14 @@ Two kinds of data, opposite strategies:
    (`packages/shared/src/sms.ts` builds it, the same table the SMS parser reads).
 6. Status comes back via `GET /sync/pull` — every 30 s while the status screen is open, and in each sync pass,
    only while the phone has an open request.
+7. Only the API's own answer counts: a Wi-Fi login page or a cut-off answer is treated as no signal, so nothing
+   is shown as sent that wasn't.
+8. Nothing ends in silence. If the phone's storage is full or blocked, the screen says so and offers 911. A
+   request the server refused stays on Home for a day with other ways to get help. If the server retired this
+   phone's identity ("Remove my information" went through but its answer was lost), the phone takes a new one
+   and sends the request once more.
+9. A location rougher than 5 km is left out: it is a guess from the internet address, and would point
+   responders the wrong way.
 
 ### Duplicate submissions — three layers
 
