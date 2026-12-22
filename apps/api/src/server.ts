@@ -112,8 +112,8 @@ if (env.DEMO_MODE) {
   };
   schedule(demoBuildFailed ? RETRY_MS : untilNextReset());
 
-  // On the free host, stay awake while people may visit (never at night: demo/keep-awake.ts).
-  if (env.RENDER_EXTERNAL_URL) startKeepAwake(env.RENDER_EXTERNAL_URL);
+  // Only when asked for: stay awake while people may visit, never at night (demo/keep-awake.ts).
+  if (env.DEMO_KEEP_AWAKE && env.RENDER_EXTERNAL_URL) startKeepAwake(env.RENDER_EXTERNAL_URL);
 }
 
 console.log(`SMS: replies via ${env.SMS_PROVIDER}, bulk via ${env.SMS_BULK_PROVIDER}`);

@@ -51,9 +51,11 @@ export const EnvSchema = z.object({
    */
   DEMO_MODE: z.stringbool().default(false),
   /**
-   * This API's own public address. Render sets it on every service by itself. With it, the demo
-   * stays awake in the daytime (demo/keep-awake.ts); without it, or outside the demo, nothing.
+   * Off by default. On, the demo visits its own address in the daytime so a free host doesn't put
+   * it to sleep (demo/keep-awake.ts). Read the host's rules for free services before using it.
    */
+  DEMO_KEEP_AWAKE: z.stringbool().default(false),
+  /** This API's own public address. Render sets it on every service by itself. */
   RENDER_EXTERNAL_URL: optional,
 
   // ── Demo data (development only) ──

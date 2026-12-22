@@ -2,8 +2,8 @@ import { API_PREFIX } from '@barangay/shared';
 
 /**
  * The public demo runs on a free host that puts the API to sleep after about 15 minutes without a
- * visit; the next visitor then waits up to a minute. So in the daytime the API visits itself: a
- * tiny request to /health at its own public address every 10 minutes. /health never reads the
+ * visit; the next visitor then waits up to a minute. With DEMO_KEEP_AWAKE=true the API visits
+ * itself in the daytime: a tiny request to /health at its own public address every 10 minutes. /health never reads the
  * database, so the free database still gets to sleep.
  *
  * Not at night: every free service on the account shares 750 hours a month. 7 AM to 11 PM uses at
