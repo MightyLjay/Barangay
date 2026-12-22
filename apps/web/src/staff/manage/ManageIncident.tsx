@@ -13,6 +13,7 @@ import {
   primaryButton,
   secondaryButton,
   useErrorMessage,
+  usePause,
   useServerData,
 } from '../ui';
 
@@ -218,6 +219,7 @@ function ActiveIncident({
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [paused, pause] = usePause();
 
   async function run(action: () => Promise<unknown>, message: string) {
     setBusy(true);
@@ -281,7 +283,11 @@ function ActiveIncident({
             <button
               type="button"
               disabled={busy}
-              onClick={() => void run(() => closeIncident(incident.id), t('manage.incidentClosed'))}
+              aria-disabled={paused}
+              onClick={() => {
+                if (paused) return;
+                void run(() => closeIncident(incident.id), t('manage.incidentClosed'));
+              }}
               className={primaryButton}
             >
               {t('manage.closeConfirm')}
@@ -297,7 +303,10 @@ function ActiveIncident({
         ) : (
           <button
             type="button"
-            onClick={() => setConfirmClose(true)}
+            onClick={() => {
+              pause(); // "Yes" appears right here: a double tap must not press it too
+              setConfirmClose(true);
+            }}
             className={`${secondaryButton} self-start`}
           >
             {t('manage.closeIncident')}

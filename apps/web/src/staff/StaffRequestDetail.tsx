@@ -29,7 +29,7 @@ import { Timeline } from './request/Timeline';
 import { StaffPhoto } from './StaffPhoto';
 import { StatusBadge, effectiveStatus } from './StatusBadge';
 import { TextThread } from './TextThread';
-import { primaryButton, secondaryButton } from './ui';
+import { primaryButton, secondaryButton, usePause } from './ui';
 
 const POLL_MS = 30_000;
 
@@ -57,6 +57,7 @@ export function StaffRequestDetail() {
   useNow(30_000);
 
   const [notFound, setNotFound] = useState(false);
+  const [paused, pause] = usePause();
 
   const canFetch = online && Boolean(session && !session.expired) && Boolean(id);
   useEffect(() => {
@@ -107,8 +108,13 @@ export function StaffRequestDetail() {
   const canMerge = online && Boolean(session && !session.expired);
   const mergedRef = timeline?.events.findLast((e) => e.kind === 'merged')?.note ?? '…';
 
-  const setStatus = (to: Exclude<HelpRequestStatus, 'new'>) =>
-    sendStaffEvent(request.id, { toStatus: to });
+  /** The next step takes this one's place, so hold the buttons until a double tap is over. */
+  async function setStatus(to: Exclude<HelpRequestStatus, 'new'>) {
+    if (!request || paused) return;
+    pause();
+    await sendStaffEvent(request.id, { toStatus: to });
+    pause();
+  }
 
   // The next step is one big button; the step after it is offered too, for responders who
   // go straight out without acknowledging first.
@@ -225,6 +231,7 @@ export function StaffRequestDetail() {
                 <button
                   key={step.to}
                   type="button"
+                  aria-disabled={paused}
                   onClick={() => void setStatus(step.to)}
                   className={index === 0 ? SEA_PRIMARY : SEA_QUIET}
                 >
