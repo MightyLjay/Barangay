@@ -370,7 +370,8 @@
     "windSignal": "Wind signal ng PAGASA",
     "windSignalHint": "Ayon sa pinakabagong bulletin ng PAGASA para sa inyong lugar. Makikita ito ng mga residente sa itaas ng Home; i-update sa bawat bulletin.",
     "windSignalNone": "Wala",
-    "incidentTaken": "May ibang kakadeklara lang ng emergency. Ito na ang ipinapakita rito."
+    "incidentTaken": "May ibang kakadeklara lang ng emergency. Ito na ang ipinapakita rito.",
+    "incidentChanged": "May ibang nagbago sa emergency na ito. Ipinapakita rito kung ano na ito ngayon."
   },
   "texts": {
     "waiting_one": "May {{count}} text na hindi nabasa ng system at kailangang basahin ng tao.",

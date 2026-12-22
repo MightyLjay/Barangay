@@ -137,6 +137,78 @@ describe('two admins editing at once', () => {
     expect(sent(calls, '/incidents')[1]).toEqual({ windSignal: 3 });
   });
 
+  it('the emergency is shown as another admin left it, not as it was when the form opened', async () => {
+    let server = typhoon;
+    const calls = stubServer((path, body) => {
+      if (path === '/incidents') return { body: [server] };
+      if (path !== `/incidents/${typhoon.id}`) return noSignal();
+      server = { ...server, ...(body as object) };
+      return { body: server };
+    });
+    openScreens({ '/': createElement(ManageIncident) }, '/');
+    const signal = () => field('PAGASA wind signal').value;
+    await until(() => expect(signal()).toBe('2'));
+
+    server = { ...server, windSignal: 4 };
+    button('Save').click();
+    await until(() => expect(signal()).toBe('4'));
+    expect(pageText()).toContain('Someone else changed this emergency.');
+    expect(sent(calls, '/incidents')).toEqual([]);
+
+    // Seen, so the next save says nothing about it, and leaves the 4 alone.
+    fill(field('Name'), 'Typhoon Pepito (Man-yi)');
+    button('Save').click();
+    await until(() => expect(sent(calls, '/incidents')).toHaveLength(1));
+    expect(sent(calls, '/incidents')).toEqual([{ name: 'Typhoon Pepito (Man-yi)' }]);
+    await until(() => expect(pageText()).not.toContain('Someone else changed this emergency.'));
+
+    // Changed together with this person's own change: theirs shows as soon as it is known.
+    server = { ...server, windSignal: 5 };
+    fill(field('Name'), 'Typhoon Pepito');
+    button('Save').click();
+    await until(() => expect(signal()).toBe('5'));
+    expect(field('Name').value).toBe('Typhoon Pepito');
+    expect(pageText()).toContain('Someone else changed this emergency.');
+  });
+
+  it('a change to the organization fills in around what someone is typing', async () => {
+    const org = { slug: 'demo', name: 'Demo', smsNumber: '+639170000000', privacyContact: 'Hall' };
+    const copy = { key: 'reference' as const, incident: null, fetchedAt: 1 };
+    await db.meta.put({ ...copy, org });
+    let server = org;
+    const calls = stubServer((path, body) => {
+      if (path !== '/organization') return noSignal();
+      server = { ...server, ...(body as object) };
+      return { body: server };
+    });
+    openScreens({ '/': createElement(ManageOrganization) }, '/');
+    await until(() => expect(field(/^Name/).value).toBe('Demo'));
+    fill(field(/^Data Protection/), 'Room 2');
+    server = { ...org, smsNumber: '+639170000009' };
+    await db.meta.put({ ...copy, org: server });
+    await until(() => expect(field(/SMS number/).value).toBe('+639170000009'));
+    expect(field(/^Data Protection/).value).toBe('Room 2');
+
+    button('Save').click();
+    await until(() => expect(pageText()).toContain('Saved.'));
+    expect(calls.filter((call) => call.body).map((call) => call.body)).toEqual([
+      { privacyContact: 'Room 2' },
+    ]);
+    // Shown from the server's answer, also when the next download is late.
+    await until(() => expect(field(/^Data Protection/).value).toBe('Room 2'));
+    expect((await db.meta.get('reference'))!.org.privacyContact).toBe('Room 2');
+  });
+
+  it('saving the organization unchanged looks up how it is now', async () => {
+    const org = { slug: 'demo', name: 'Demo', smsNumber: null, privacyContact: null };
+    await db.meta.put({ key: 'reference', org, incident: null, fetchedAt: Date.now() });
+    const calls = stubServer(noSignal);
+    openScreens({ '/': createElement(ManageOrganization) }, '/');
+    await until(() => expect(field(/^Name/).value).toBe('Demo'));
+    button('Save').click();
+    await until(() => expect(calls.map((call) => call.path)).toContain('/bootstrap'));
+  });
+
   it.each([
     ['/hotlines', ManageHotlines, 'Name', { label: 'New name' }],
     ['/barangays', ManageBarangays, 'Barangay name', { name: 'New name' }],
