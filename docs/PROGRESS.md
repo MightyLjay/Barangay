@@ -16,8 +16,9 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 9 to 10 December  | The "Typhoon Bulletin" look on every screen, supply levels, text threads, situation report, wind signal |
 | 10 to 13 December | A photo with a help request; clean-up                                                                   |
 | 22 December       | A check before release: fixes for small phones, texts and the sleeping server; more tests               |
+| 22 to 23 December | A full audit: every main flow, security, SMS, offline; what was found is in [AUDIT.md](../AUDIT.md)     |
 
-**Tests:** 131 API tests, 46 web unit tests, 17 end-to-end tests (21 runs).
+**Tests:** 219 API tests, 176 web tests, 44 end-to-end tests (71 runs).
 
 ## Phase 1 checklist
 

@@ -1171,6 +1171,21 @@ of the app were broken on purpose, one at a time: each time a test failed.
 
 **Checked:** 131 API tests, 46 web unit tests, 17 end-to-end tests (21 runs), lint, types, Prettier, build.
 
+## Full audit (2026-12-22 to 23)
+
+**Why:** to use the whole project the way a resident, a responder, an admin and an attacker would, before showing it.
+
+**How:** every main flow with normal, empty, invalid and error cases at laptop and phone size; then the code, one area
+at a time; then a fresh review of all the changes. Each bug got a test that failed first. The findings, by severity
+and with file and line, the open questions and what could not be checked are in [AUDIT.md](../AUDIT.md).
+
+**The ones that mattered most:** a text such as "SAFE 5, need food" no longer marks people safe; a lost answer no
+longer sends an alert twice; a request for help survives a full phone, a Wi-Fi login page and a removal that goes
+wrong; a responder's phone no longer shows or loses requests that changed hands.
+
+**Checked:** 219 API tests, 176 web tests, 44 end-to-end tests (71 runs), lint, types, Prettier, build. The
+residents' JavaScript is still about 210 KB gzipped.
+
 ## Versions at setup (2026-12-05)
 
 Node 24.15 · npm 11.12 · TypeScript 7.0 · Vite 8.4 · React 19.3 · React Router 8.5 · Tailwind CSS 4.3 ·
