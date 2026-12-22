@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { ADMIN, API_PORT, RESPONDER, WEB_PORT } from './e2e/accounts';
+import { ADMIN, API_PORT, DEMO_API_PORT, DEMO_WEB_PORT, RESPONDER, WEB_PORT } from './e2e/accounts';
 
 /**
  * End-to-end tests: a real browser against the real API and a real (in-memory) Postgres, through
@@ -30,12 +30,22 @@ export default defineConfig({
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+      testIgnore: /demo/,
     },
     // Residents use phones: the resident journeys run again on a phone-sized, touch screen.
     {
       name: 'phone',
       use: { ...devices['Pixel 7'] },
       testMatch: /resident|offline/,
+    },
+    {
+      name: 'demo',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 800 },
+        baseURL: `http://localhost:${DEMO_WEB_PORT}`,
+      },
+      testMatch: /demo/,
     },
   ],
   webServer: [
@@ -70,6 +80,35 @@ export default defineConfig({
       reuseExistingServer: !CI,
       timeout: 180_000,
       env: { API_PROXY_TARGET: `http://localhost:${API_PORT}`, VITE_API_URL: '' },
+    },
+    {
+      command: 'npx tsx src/server.ts',
+      cwd: 'apps/api',
+      port: DEMO_API_PORT,
+      reuseExistingServer: !CI,
+      timeout: 60_000,
+      env: {
+        NODE_ENV: 'development',
+        DEMO_MODE: 'true',
+        PORT: String(DEMO_API_PORT),
+        DATABASE_URL: '',
+        PGLITE_DIR: 'memory://',
+        DEFAULT_ORG_SLUG: 'demo',
+        SMS_PROVIDER: 'console',
+        SMS_BULK_PROVIDER: 'console',
+      },
+    },
+    {
+      command: `npx vite build --outDir dist-e2e-demo && npx vite preview --outDir dist-e2e-demo --port ${DEMO_WEB_PORT} --strictPort --bypass-lock`,
+      cwd: 'apps/web',
+      port: DEMO_WEB_PORT,
+      reuseExistingServer: !CI,
+      timeout: 180_000,
+      env: {
+        API_PROXY_TARGET: `http://localhost:${DEMO_API_PORT}`,
+        VITE_API_URL: '',
+        VITE_SHOWCASE: 'true',
+      },
     },
   ],
 });

@@ -10,3 +10,6 @@ export const RESPONDER = {
 
 export const API_PORT = 3100;
 export const WEB_PORT = 4300;
+/** The public demo, as it is online: its own API and its own build. */
+export const DEMO_API_PORT = 3110;
+export const DEMO_WEB_PORT = 4310;
