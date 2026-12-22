@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { DashboardSummary } from '@barangay/shared';
 import { signInStaff, uniqueTag } from './helpers';
 
 test('a HELP text from a basic phone becomes a help request with a reply', async ({ page }) => {
@@ -44,12 +45,21 @@ test('an alert written by the admin reaches residents', async ({ page, browser }
 
 test('the dashboard counts what is in the database', async ({ page }) => {
   await signInStaff(page, 'admin');
+  // The figures the server counted (dashboard.test.ts checks those) must be the ones on screen.
+  const answer = page.waitForResponse((res) => res.url().includes('/dashboard/summary'));
   await page.goto('/staff/dashboard');
+  const { helpRequests, checkIns } = (await (await answer).json()) as DashboardSummary;
+  const { new: waiting, acknowledged, en_route: onTheWay } = helpRequests.byStatus;
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-  for (const kpi of ['Waiting for a responder', 'Open requests', 'People checked in']) {
-    await expect(page.getByText(kpi).first()).toBeVisible();
+  for (const [label, count] of [
+    ['Waiting for a responder', waiting],
+    ['Open requests', waiting + acknowledged + onTheWay],
+    ['People checked in', checkIns.safe + checkIns.evacuated],
+  ] as const) {
+    const tile = page.getByText(label, { exact: true }).first().locator('..');
+    await expect(tile.getByText(String(count), { exact: true })).toBeVisible();
   }
-  await expect(page.getByText(/Requests by status \(\d+ total\)/)).toBeVisible();
+  await expect(page.getByText(`Requests by status (${helpRequests.total} total)`)).toBeVisible();
 });
 
 test("the situation report's table by need counts only open requests as open", async ({ page }) => {
