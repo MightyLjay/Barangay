@@ -17,6 +17,34 @@ describe('hosting settings', () => {
     expect(() => parseEnv({ TRUST_PROXY: 'yes' })).toThrow();
   });
 
+  it('counts sign-in tries per visitor behind three proxies, whatever the visitor claims', async () => {
+    const t = await startTestApp({ TRUST_PROXY: '3' });
+    /** The limiter's answer names who it counted, as a short hash of the address. */
+    const countedAs = async (forwardedFor: string) => {
+      const res = await fetch(`${t.base}/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': forwardedFor },
+        body: JSON.stringify({ email: 'nobody@example.test', password: 'wrong-password' }),
+      });
+      expect(res.status).toBe(401);
+      return /pk=:([^:]+):/.exec(res.headers.get('ratelimit-policy') ?? '')?.[1];
+    };
+    try {
+      // As Render sends it: visitor, Cloudflare, Render's internal proxy (both proxies vary).
+      const visitor = await countedAs('198.51.100.7, 172.70.1.1, 10.24.196.205');
+      expect(visitor).toBeTruthy();
+      expect(await countedAs('198.51.100.7, 172.71.9.9, 10.30.252.94')).toBe(visitor);
+      // A made-up address in front doesn't buy a password guesser more tries.
+      expect(await countedAs('203.0.113.99, 198.51.100.7, 172.70.1.1, 10.24.196.205')).toBe(
+        visitor,
+      );
+      // Another visitor has their own limit.
+      expect(await countedAs('198.51.100.8, 172.70.1.1, 10.24.196.205')).not.toBe(visitor);
+    } finally {
+      await t.close();
+    }
+  });
+
   describe('a web app on another host', () => {
     let t: TestApp;
     beforeAll(async () => {

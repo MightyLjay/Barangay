@@ -154,6 +154,11 @@ otherwise every phone appears to come from that proxy's addresses and they all s
 limit. The sign of a wrong value: many people get "Too many attempts" at the same moment. Never set
 it higher than the real number of proxies, or a phone could fake its address to dodge the limits.
 
+**Render needs `TRUST_PROXY=3`** (Cloudflare, Render's edge, Render's internal network), which
+`render.yaml` sets for the demo. To check any host: send a wrong sign-in twice, the second time with
+a made-up `X-Forwarded-For` header. The `pk` value in the `RateLimit-Policy` response header (a short
+hash of the address the API counted) must be the same both times, and different from another network.
+
 ## 4. Web app (Cloudflare Pages)
 
 1. Create a Pages project from the Git repository.

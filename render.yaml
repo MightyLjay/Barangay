@@ -27,6 +27,10 @@ services:
         value: console
       - key: SMS_BULK_PROVIDER
         value: console
+      # Render puts three proxies in front of the API (Cloudflare, its edge, its internal network).
+      # With fewer, rate limits count a proxy's address instead of the visitor's (DEPLOYMENT.md).
+      - key: TRUST_PROXY
+        value: '3'
       # Asked for when the Blueprint is created; never stored in the repository.
       - key: DATABASE_URL # Neon connection string (Singapore)
         sync: false
