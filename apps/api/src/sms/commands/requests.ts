@@ -43,6 +43,30 @@ async function findRequest(s: Scope, ref: number | null, openOnly = false, follo
   return follow ? followMerge(s, row) : row;
 }
 
+/**
+ * A text without a command. It waits for a person, but if this number has an open request it is
+ * probably about that one ("sa likod po ng simbahan"): responders see it there too.
+ */
+export async function unreadable(s: Scope): Promise<Outcome> {
+  const request = await findRequest(s, null, true);
+  if (request && isOpen(request.status)) {
+    const now = new Date();
+    await s.tx.insert(helpRequestEvents).values({
+      id: crypto.randomUUID(),
+      helpRequestId: request.id,
+      kind: 'note',
+      note: `SMS: ${s.body}`.slice(0, MAX_NOTE),
+      clientCreatedAt: s.at,
+    });
+    await s.tx.update(helpRequests).set({ updatedAt: now }).where(eq(helpRequests.id, request.id));
+    return {
+      reply: replies.unreadable(s.lang),
+      related: { type: 'help_request', id: request.id },
+    };
+  }
+  return { reply: replies.unreadable(s.lang) };
+}
+
 export async function status(s: Scope, ref: number | null): Promise<Outcome> {
   const request = await findRequest(s, ref);
   if (!request) {

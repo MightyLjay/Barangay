@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
 import { toGsm7 } from '@barangay/shared';
 import type { Db, Tx } from '../db/client';
 import { smsMessages } from '../db/schema';
@@ -56,8 +56,16 @@ export async function queueSms(db: Db | Tx, sms: QueuedSms) {
   return row!;
 }
 
-/** Replies (not broadcasts) queued for this number in the last hour. */
-export async function repliesInLastHour(db: Db | Tx, orgId: number, phone: string) {
+/**
+ * Texts queued for this number in the last hour: automatic replies (`sms`) or what staff wrote
+ * (`help_request`). Counted apart, so a family texting STATUS doesn't stop staff from answering.
+ */
+export async function repliesInLastHour(
+  db: Db | Tx,
+  orgId: number,
+  phone: string,
+  kind: 'sms' | 'help_request',
+) {
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(smsMessages)
@@ -66,7 +74,7 @@ export async function repliesInLastHour(db: Db | Tx, orgId: number, phone: strin
         eq(smsMessages.orgId, orgId),
         eq(smsMessages.direction, 'out'),
         eq(smsMessages.phone, phone),
-        isNull(smsMessages.broadcastId),
+        eq(smsMessages.relatedType, kind),
         gte(smsMessages.createdAt, new Date(Date.now() - 3_600_000)),
       ),
     );

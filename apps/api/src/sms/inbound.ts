@@ -3,11 +3,10 @@ import { normalizePhMobile, parseSms, type ParsedSms } from '@barangay/shared';
 import type { AppContext } from '../context';
 import { barangays, residents, smsMessages } from '../db/schema';
 import { queueSms, repliesInLastHour } from './queue';
-import { replies } from './replies';
 import { replyLanguage } from './language';
 import type { Outcome, Scope } from './commands/scope';
 import { help } from './commands/help';
-import { status, cancel } from './commands/requests';
+import { status, cancel, unreadable } from './commands/requests';
 import { safe } from './commands/safe';
 import { evac } from './commands/evac';
 import { register, stop } from './commands/register';
@@ -38,8 +37,17 @@ export type InboundResult =
  * transaction, so if anything fails the gateway's retry starts clean — an emergency is never
  * stored as "already seen" without having been handled.
  */
-export async function handleInboundSms(ctx: AppContext, sms: InboundSms): Promise<InboundResult> {
+export async function handleInboundSms(
+  ctx: AppContext,
+  received: InboundSms,
+): Promise<InboundResult> {
   const orgId = ctx.defaultOrgId;
+  // Postgres can't store a NUL character, and a text must never be lost over one.
+  const sms = {
+    ...received,
+    from: received.from.replaceAll('\0', ''),
+    body: received.body.replaceAll('\0', '').slice(0, 2000),
+  };
   const phone = normalizePhMobile(sms.from);
   const at = new Date(Math.min(sms.receivedAt?.getTime() ?? Date.now(), Date.now()));
 
@@ -50,7 +58,7 @@ export async function handleInboundSms(ctx: AppContext, sms: InboundSms): Promis
         orgId,
         direction: 'in',
         phone: phone ?? sms.from.slice(0, 40),
-        body: sms.body.slice(0, 2000),
+        body: sms.body,
         provider: sms.provider,
         providerMsgId: sms.providerMsgId,
         status: 'received',
@@ -118,7 +126,7 @@ export async function handleInboundSms(ctx: AppContext, sms: InboundSms): Promis
 
     const replyIds: string[] = [];
     if (outcome.reply) {
-      const sent = await repliesInLastHour(tx, orgId, phone);
+      const sent = await repliesInLastHour(tx, orgId, phone, 'sms');
       // Over the cap: the command still counts (a HELP is still created), only the reply is skipped.
       if (sent < ctx.env.SMS_REPLY_LIMIT_PER_HOUR) {
         const row = await queueSms(tx, {
@@ -153,6 +161,6 @@ function carryOut(s: Scope, parsed: ParsedSms): Promise<Outcome> {
     case 'STOP':
       return stop(s);
     case null:
-      return Promise.resolve({ reply: replies.unreadable(s.lang) });
+      return unreadable(s);
   }
 }

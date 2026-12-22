@@ -3,7 +3,7 @@ import { Router, type RequestHandler } from 'express';
 import { and, eq } from 'drizzle-orm';
 import {
   GatewayBatchPayloadSchema,
-  GatewayReceivedPayloadSchema,
+  GatewaySmsSchema,
   GatewayStatusPayloadSchema,
   GatewayWebhookSchema,
   PlainInboundSmsSchema,
@@ -20,6 +20,7 @@ import { auditFrom, writeAudit } from '../audit';
 import { requireStaff } from '../auth/middleware';
 import { helpRequests, smsMessages } from '../db/schema';
 import { HttpError, isUuid, parseInput } from '../http';
+import { loadInScope } from '../help/scope';
 import { handleInboundSms, type InboundSms } from '../sms/inbound';
 import { recordDeliveryReport } from '../sms/queue';
 import { repliesTo, smsById, smsInbox, smsLog } from '../sms/staff';
@@ -70,7 +71,7 @@ function verifyWebhook(env: Env): RequestHandler {
   };
 }
 
-function receivedAt(value: string | undefined): Date | undefined {
+function receivedAt(value: string | null | undefined): Date | undefined {
   const time = value ? Date.parse(value) : NaN;
   return Number.isNaN(time) ? undefined : new Date(time);
 }
@@ -85,16 +86,8 @@ function readWebhook(body: unknown): Parsed {
   const envelope = GatewayWebhookSchema.safeParse(body);
   if (envelope.success) {
     const { event, id, payload } = envelope.data;
-    const fromGateway = (
-      p: {
-        messageId?: string;
-        message: string;
-        sender?: string;
-        phoneNumber?: string;
-        receivedAt?: string;
-      },
-      fallbackId?: string,
-    ): InboundSms => {
+    const fromGateway = (message: unknown, fallbackId?: string): InboundSms => {
+      const p = parseInput(GatewaySmsSchema, message);
       const from = p.sender ?? p.phoneNumber;
       if (!from) throw new HttpError(400, 'validation_error', 'The text has no sender');
       return {
@@ -109,12 +102,20 @@ function readWebhook(body: unknown): Parsed {
       case 'sms:received':
         return {
           kind: 'texts',
-          texts: [fromGateway(parseInput(GatewayReceivedPayloadSchema, payload), id)],
+          texts: [fromGateway(payload, id)],
         };
       case 'sms:batch:received':
         return {
           kind: 'texts',
-          texts: parseInput(GatewayBatchPayloadSchema, payload).messages.map((m) => fromGateway(m)),
+          texts: parseInput(GatewayBatchPayloadSchema, payload).messages.flatMap((message) => {
+            try {
+              return [fromGateway(message)];
+            } catch (error) {
+              // The same batch would fail for ever: keep the readable ones.
+              console.warn('SMS webhook: skipped an unusable text in a batch', String(error));
+              return [];
+            }
+          }),
         };
       case 'sms:sent':
       case 'sms:delivered':
@@ -203,11 +204,11 @@ export function smsRouter(ctx: AppContext): Router {
       if (row.handledAt) return; // someone else got there first — fine
       if (helpRequestId) {
         // The request may still be on its way from the responder's outbox; link it anyway.
-        const [request] = await tx
-          .select({ orgId: helpRequests.orgId })
+        const [saved] = await tx
+          .select({ id: helpRequests.id })
           .from(helpRequests)
           .where(eq(helpRequests.id, helpRequestId));
-        if (request && request.orgId !== staff.orgId)
+        if (saved && !(await loadInScope(tx, staff, helpRequestId)))
           throw new HttpError(404, 'not_found', 'Request not found');
       }
       await tx

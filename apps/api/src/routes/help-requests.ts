@@ -141,8 +141,10 @@ export function helpRequestsRouter(ctx: AppContext): Router {
     const { id, phone } = await threadFor(req);
     if (!phone) throw new HttpError(409, 'no_phone', 'Nobody to text back on this request');
     const staff = req.staff!;
-    // The same cap as automatic replies: a busy number can't be flooded (or cost the LGU).
-    if ((await repliesInLastHour(ctx.db, staff.orgId, phone)) >= STAFF_TEXTS_PER_HOUR) {
+    // A cap like the one on automatic replies: a number can't be flooded (or cost the LGU).
+    if (
+      (await repliesInLastHour(ctx.db, staff.orgId, phone, 'help_request')) >= STAFF_TEXTS_PER_HOUR
+    ) {
       throw new HttpError(429, 'too_many_texts', 'Too many texts to this number this hour');
     }
     await ctx.db.transaction(async (tx) => {

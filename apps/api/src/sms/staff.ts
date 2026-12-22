@@ -19,6 +19,12 @@ type Row = {
   helpRequestRef: number | null;
 };
 
+function asksForHelp(body: string): boolean {
+  const parsed = parseSms(body, []);
+  // A HELP waits in the inbox too when it came from a number abroad (sms/inbound.ts).
+  return parsed.command === null ? parsed.mentionsHelp : parsed.command === 'HELP';
+}
+
 function toSmsMessage({ row, handledByName, helpRequestRef }: Row): SmsMessage {
   const isRequest = row.relatedType === 'help_request';
   return {
@@ -29,14 +35,7 @@ function toSmsMessage({ row, handledByName, helpRequestRef }: Row): SmsMessage {
     status: row.status,
     parsedCommand: row.parsedCommand,
     parseStatus: row.parseStatus,
-    mentionsHelp:
-      row.direction === 'in' && row.parseStatus === 'failed'
-        ? (() => {
-            const parsed = parseSms(row.body, []);
-            // A HELP waits here too when it came from a number abroad (sms/inbound.ts).
-            return parsed.command === null ? parsed.mentionsHelp : parsed.command === 'HELP';
-          })()
-        : false,
+    mentionsHelp: row.direction === 'in' && row.parseStatus === 'failed' && asksForHelp(row.body),
     handledAt: row.handledAt?.toISOString() ?? null,
     handledByName,
     helpRequestId: isRequest ? row.relatedId : null,
@@ -74,10 +73,26 @@ const waiting = (orgId: number) =>
     isNull(smsMessages.handledAt),
   );
 
-/** Texts no command could be read from, waiting for a person — help words first. */
+/**
+ * Texts no command could be read from, waiting for a person. Calls for help come first, the one
+ * waiting longest on top; then the rest, newest first. They are chosen before the list is cut to
+ * size, so chatter can never push a call for help out of sight.
+ */
 export async function smsInbox(db: Db, orgId: number): Promise<SmsMessage[]> {
-  const items = await select(db, waiting(orgId), INBOX_LIMIT);
-  return items.sort((a, b) => Number(b.mentionsHelp) - Number(a.mentionsHelp));
+  const all = await db
+    .select({ id: smsMessages.id, body: smsMessages.body })
+    .from(smsMessages)
+    .where(waiting(orgId))
+    .orderBy(desc(smsMessages.createdAt), desc(smsMessages.id));
+  const calls = all.filter((m) => asksForHelp(m.body)).reverse();
+  const isCall = new Set(calls.map((m) => m.id));
+  const ids = [...calls, ...all.filter((m) => !isCall.has(m.id))]
+    .slice(0, INBOX_LIMIT)
+    .map((m) => m.id);
+  if (ids.length === 0) return [];
+  const items = await select(db, inArray(smsMessages.id, ids), INBOX_LIMIT);
+  const place = new Map(ids.map((id, i) => [id, i]));
+  return items.sort((a, b) => place.get(a.id)! - place.get(b.id)!);
 }
 
 export async function countTextsWaiting(db: Db, orgId: number): Promise<number> {

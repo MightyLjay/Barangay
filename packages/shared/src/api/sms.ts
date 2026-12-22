@@ -10,13 +10,16 @@ import { PhoneSchema } from './common';
 
 // ── Webhook (gateway → API) ───────────────────────────────────────────────────────────────────
 
-/** One received text in the gateway's format (`sms:received`). Older app versions send `phoneNumber`. */
-const GatewaySmsSchema = z.object({
-  messageId: z.string().max(200).optional(),
-  message: z.string().max(2000),
-  sender: z.string().max(40).optional(),
-  phoneNumber: z.string().max(40).optional(),
-  receivedAt: z.string().max(64).optional(),
+/**
+ * One received text in the gateway's format (`sms:received`). Older app versions send `phoneNumber`.
+ * Read loosely (a very long text is cut when it is saved): refusing one would lose a call for help.
+ */
+export const GatewaySmsSchema = z.object({
+  messageId: z.string().max(200).nullish(),
+  message: z.string(),
+  sender: z.string().max(40).nullish(),
+  phoneNumber: z.string().max(40).nullish(),
+  receivedAt: z.string().max(64).nullish(),
 });
 
 /** The envelope SMS Gateway for Android posts for every event. */
@@ -25,10 +28,8 @@ export const GatewayWebhookSchema = z.object({
   id: z.string().max(200).optional(),
   payload: z.unknown(),
 });
-export const GatewayReceivedPayloadSchema = GatewaySmsSchema;
-export const GatewayBatchPayloadSchema = z.object({
-  messages: z.array(GatewaySmsSchema).max(100),
-});
+/** Each message is read on its own, so one bad text doesn't refuse the others. */
+export const GatewayBatchPayloadSchema = z.object({ messages: z.array(z.unknown()).max(1000) });
 /** `sms:sent` / `sms:delivered` / `sms:failed` for a reply we sent. */
 export const GatewayStatusPayloadSchema = z.object({
   messageId: z.string().max(200),
@@ -38,7 +39,7 @@ export const GatewayStatusPayloadSchema = z.object({
 /** A plain form other gateways (and the test suite) can use: `{ from, message, id? }`. */
 export const PlainInboundSmsSchema = z.object({
   from: z.string().max(40),
-  message: z.string().max(2000),
+  message: z.string(),
   id: z.string().max(200).optional(),
   receivedAt: z.string().max(64).optional(),
 });

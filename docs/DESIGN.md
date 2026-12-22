@@ -284,13 +284,11 @@ Parser rules:
 - Same number + same command within 15 min → reply "Natanggap na ang #4821" instead of a new request.
   For HELP the new text is added to the request's timeline and fills what it was missing (barangay, type,
   landmark) — so "HELP" then "HELP RESCUE 5 San Isidro" is one request. A **different** need or place is a
-  new request, flagged `possible_duplicate_of` for a person to judge (a rescue must not hide inside a food
-  request).
+  new request, flagged `possible_duplicate_of` for a person to judge (a rescue must not hide inside a food request). So is another number of people at an unrelated landmark: one phone, two families.
 - Reply in the language of the keyword used, GSM-7 characters only, always include the ref code.
   Neutral words (STATUS, EVAC…) → the resident's language; unknown number → Tagalog if the text has Tagalog
   words (po, tulong, mga…), else English. Bisaya keywords get English until Bisaya replies are written (Q4).
-- Cap replies per number per hour (`SMS_REPLY_LIMIT_PER_HOUR`, default 10) so a stuck phone can't drain
-  credits. Over the cap the command is still carried out — a HELP is still created — only the reply is skipped.
+- Cap replies per number per hour (`SMS_REPLY_LIMIT_PER_HOUR`, default 10) so a stuck phone can't drain credits. What staff write back has its own cap, so the family's texts never use it up. Over the cap the command is still carried out — a HELP is still created — only the reply is skipped.
 - STATUS / CANCEL only ever answer about requests from that number (or its registered resident); someone
   else's ref gets "no request #… from this number". CANCEL with no ref cancels the latest **open** one,
   texted ones first; STATUS with no ref prefers an open one too.
@@ -314,7 +312,7 @@ Parser rules:
   who texted us are always sent before queued alerts.
 - Texts from non-mobile senders (network promos, short codes) are stored as `ignored` and never answered.
   A full number from another country is not answered either, but its text waits in the staff inbox.
-- Unreadable texts get one short reply ("Our staff will read this…") and wait in the staff inbox.
+- Unreadable texts get one short reply ("Our staff will read this…") and wait in the staff inbox, calls for help first (the longest waiting on top). If the number has an open request, the text is also added to it as a note.
 
 Example reply:
 `Natanggap ang TULONG #4821 (SAGIP, 5 tao, San Isidro). Reply STATUS 4821 para sa update. Kung lumala, tumawag sa 911.`

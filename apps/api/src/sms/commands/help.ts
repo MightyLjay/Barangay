@@ -16,6 +16,23 @@ import {
 } from './scope';
 import { followMerge, isOpen } from './requests';
 
+const placeWords = (landmark: string) =>
+  landmark
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length > 3 && !['tabi', 'likod', 'harap', 'near', 'malapit'].includes(w));
+
+/** Another number of people at a place with nothing in common: one phone, two families. */
+function isAnotherFamily(
+  p: { peopleCount: number | null; landmark: string | null },
+  main: { peopleCount: number; landmark: string | null },
+): boolean {
+  if (p.peopleCount === null || p.peopleCount === main.peopleCount) return false;
+  if (!p.landmark || !main.landmark) return false;
+  const known = placeWords(main.landmark);
+  return !placeWords(p.landmark).some((w) => known.includes(w));
+}
+
 /** HELP / TULONG: a request for help, or more detail for the one just sent. */
 export async function help(s: Scope, p: Extract<ParsedSms, { command: 'HELP' }>): Promise<Outcome> {
   const { tx } = s;
@@ -44,7 +61,8 @@ export async function help(s: Scope, p: Extract<ParsedSms, { command: 'HELP' }>)
   const sameEmergency =
     main !== null &&
     (!p.typeGiven || main.type === 'other' || main.type === p.type) &&
-    (p.barangayId === null || main.barangayId === null || main.barangayId === p.barangayId);
+    (p.barangayId === null || main.barangayId === null || main.barangayId === p.barangayId) &&
+    !isAnotherFamily(p, main);
   if (main && sameEmergency) {
     await tx
       .update(helpRequests)
