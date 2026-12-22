@@ -3,9 +3,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HelpRequestInput } from '@barangay/shared';
 import { db } from '../src/lib/db';
 import { flushOutbox } from '../src/lib/outbox';
+import { refreshStaffList } from '../src/lib/staff';
 import { StaffNewRequest } from '../src/staff/StaffNewRequest';
 import { StaffRequests } from '../src/staff/StaffRequests';
-import { all, button, field, fill, openScreens, pageText, signedIn, until } from './screen';
+import {
+  RESPONDER_USER,
+  all,
+  button,
+  field,
+  fill,
+  openScreens,
+  pageText,
+  signedIn,
+  until,
+} from './screen';
 import { accept, noSignal, opsOf, stubServer, type SentOp } from './server';
 
 const screens = {
@@ -141,6 +152,41 @@ describe('a phoned-in request the server refuses', () => {
     button('Save request').click();
     await until(() => expect(router.state.location.pathname).toBe('/staff'));
     expect(calls.map((c) => c.path)).not.toContain('/sms/text-1/handled');
+  });
+});
+
+describe('a responder whose account the admin changed', () => {
+  const emptyList = { items: [], cursor: 'c1', serverTime: '2026-12-22T01:00:00.000Z' };
+
+  it('gets the new barangays and role without signing in again', async () => {
+    await signedIn(RESPONDER_USER);
+    let me = RESPONDER_USER;
+    stubServer((path) =>
+      path === '/auth/me'
+        ? { body: me }
+        : path.startsWith('/help-requests')
+          ? { body: emptyList }
+          : noSignal(),
+    );
+    openScreens(screens, '/staff');
+    await until(() => expect(pageText()).toContain('Rico Responder · Poblacion'));
+    await refreshStaffList(); // the one the screen started
+    me = { ...RESPONDER_USER, barangayIds: [1, 2] };
+    await refreshStaffList();
+    await until(() => expect(pageText()).toContain('Rico Responder · Mabini, Poblacion'));
+    expect((await db.staffSession.get('me'))!.user.barangayIds).toEqual([1, 2]);
+  });
+
+  it('still gets the list when only that question fails', async () => {
+    await signedIn(RESPONDER_USER);
+    stubServer((path) => {
+      if (path === '/auth/me') return { status: 500, body: {} };
+      return path.startsWith('/help-requests') ? { body: emptyList } : noSignal();
+    });
+    await refreshStaffList();
+    const session = (await db.staffSession.get('me'))!;
+    expect(session.listCursor).toBe('c1');
+    expect(session.user).toEqual(RESPONDER_USER);
   });
 });
 

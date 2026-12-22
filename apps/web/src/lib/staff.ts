@@ -4,6 +4,7 @@ import {
   HelpRequestDetailSchema,
   HelpRequestListResponseSchema,
   LoginResponseSchema,
+  StaffUserSchema,
   isStaffOp,
   type HelpRequestDetail,
   type HelpRequestInput,
@@ -186,6 +187,7 @@ async function stillSignedIn(token: string) {
 async function doRefresh(): Promise<void> {
   const session = await db.staffSession.get('me');
   if (!session || session.expired) return;
+  const me = refreshAccount(session.token);
   let cursor = session.listCursor;
   // A busy hour comes in pages; the limit only stops a runaway loop.
   for (let page = 0; page < 20; page++) {
@@ -205,8 +207,24 @@ async function doRefresh(): Promise<void> {
       });
       return true;
     });
-    if (!written || !data.more) return;
+    if (!written || !data.more) break;
     cursor = data.cursor;
+  }
+  await me;
+}
+
+/**
+ * The account as it is now: an admin may have changed the barangays or the role since sign-in, and
+ * the form for phoned-in requests offers barangays from this copy.
+ */
+async function refreshAccount(token: string): Promise<void> {
+  try {
+    const user = StaffUserSchema.parse(await staffFetch<unknown>('/auth/me'));
+    await db.transaction('rw', [db.staffSession], async () => {
+      if (await stillSignedIn(token)) await db.staffSession.update('me', { user });
+    });
+  } catch {
+    // The list matters more; the next refresh asks again.
   }
 }
 
