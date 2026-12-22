@@ -39,11 +39,14 @@ export function onSettled(type: SyncOpType, handler: SettleHandler) {
  */
 export async function enqueue(type: SyncOpType, data: unknown, opId = crypto.randomUUID()) {
   const now = Date.now();
+  // Always after the op before it, also when the clock was set back or both fall in the same
+  // millisecond: a cancellation must not go out before its request.
+  const last = await db.outbox.orderBy('createdAt').last();
   await db.outbox.put({
     opId,
     type,
     data,
-    createdAt: now,
+    createdAt: Math.max(now, (last?.createdAt ?? 0) + 1),
     state: 'pending',
     attempts: 0,
     nextAttemptAt: now,
