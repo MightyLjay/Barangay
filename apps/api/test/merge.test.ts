@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { helpRequests, helpRequestEvents, users } from '../src/db/schema';
+import { applyStaffEvent } from '../src/help/actions';
 import { mergeHelpRequests } from '../src/help/merge';
 import type { StaffPrincipal } from '../src/auth/middleware';
 import { ADMIN, startTestApp, type TestApp } from './helpers';
@@ -104,6 +105,39 @@ describe('merging', () => {
     await merge(report.id, main.id);
     // The responder had no signal and still saw the report as its own request.
     await setStatus(report.id, 'en_route');
+    const events = await t.db
+      .select()
+      .from(helpRequestEvents)
+      .where(and(eq(helpRequestEvents.helpRequestId, main.id), eq(helpRequestEvents.kind, 'note')));
+    expect(events).toMatchObject([{ note: `#${report.ref}: on the way` }]);
+  });
+
+  it('also when the merge lands while that change is being saved', async () => {
+    const main = await request();
+    const report = await request();
+    const [user] = await t.db.select().from(users).where(eq(users.email, ADMIN.email));
+    const staff = { ...user!, barangayIds: [] } as unknown as StaffPrincipal;
+    // The change has read the report; before it writes, someone else merges it.
+    let merged = false;
+    const db = new Proxy(t.db, {
+      get(target, key) {
+        const value = Reflect.get(target, key) as unknown;
+        if (key !== 'transaction') return typeof value === 'function' ? value.bind(target) : value;
+        return async (...args: Parameters<typeof target.transaction>) => {
+          if (!merged) await merge(report.id, main.id);
+          merged = true;
+          return target.transaction(...args);
+        };
+      },
+    });
+    await applyStaffEvent({ ...t.ctx, db }, staff, {
+      eventId: randomUUID(),
+      helpRequestId: report.id,
+      kind: 'status',
+      toStatus: 'en_route',
+      note: null,
+      at: new Date().toISOString(),
+    });
     const events = await t.db
       .select()
       .from(helpRequestEvents)

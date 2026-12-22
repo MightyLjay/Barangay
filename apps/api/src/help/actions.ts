@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, or, sql } from 'drizzle-orm';
 import {
   canTransition,
   type HelpRequestInput,
@@ -32,6 +32,26 @@ export function statusChanges(current: HelpRow, to: HelpRequestStatus, staffId: 
 }
 
 /**
+ * Locks a request before a change and returns it as it is now, which may be merged since it was
+ * read. Its main request is locked first: a change to that one reaches its merged reports in the
+ * same order, so two changes at once wait for each other instead of blocking each other.
+ */
+async function lockForChange(tx: Tx, id: string): Promise<HelpRow> {
+  const rows = await tx
+    .select()
+    .from(helpRequests)
+    .where(
+      or(
+        eq(helpRequests.id, id),
+        sql`${helpRequests.id} = (select r.duplicate_of from help_requests r where r.id = ${id})`,
+      ),
+    )
+    .orderBy(sql`${helpRequests.duplicateOf} is not null`, asc(helpRequests.id))
+    .for('update');
+  return rows.find((row) => row.id === id)!;
+}
+
+/**
  * A responder's status change or note. Status only moves forward (DESIGN §7): if two responders
  * update the same request offline, the furthest-along status wins whatever order they arrive in.
  * A change that lost is still kept on the timeline (`status_superseded`) and answered as
@@ -56,6 +76,7 @@ export async function applyStaffEvent(
 
   if (input.kind === 'note') {
     const saved = await db.transaction(async (tx) => {
+      const report = await lockForChange(tx, request!.id);
       const [row] = await tx
         .insert(helpRequestEvents)
         .values({
@@ -74,7 +95,7 @@ export async function applyStaffEvent(
         .update(helpRequests)
         .set({ updatedAt: new Date() })
         .where(eq(helpRequests.id, request!.id));
-      await noteOnMainRequest(tx, request!, staff.id, { status: null, note, at });
+      await noteOnMainRequest(tx, report, staff.id, { status: null, note, at });
       return true;
     });
     return { status: saved ? 'applied' : 'duplicate', ref: request.refCode };
@@ -83,7 +104,7 @@ export async function applyStaffEvent(
   const to = input.toStatus!;
   if (to === 'cancelled' && !note) return rejected('reason_required');
 
-  // Optimistic: the UPDATE only applies if nobody changed the status in between; retry if so.
+  // Only if nobody changed the status since it was read; look again if so.
   for (let attempt = 0; attempt < 3; attempt++) {
     const current: HelpRow = request!;
     if (!canTransition(current.status, to, 'staff')) {
@@ -106,12 +127,12 @@ export async function applyStaffEvent(
 
     const now = new Date();
     const applied = await db.transaction(async (tx) => {
-      const updated = await tx
+      const locked = await lockForChange(tx, current.id);
+      if (locked.status !== current.status) return false;
+      await tx
         .update(helpRequests)
-        .set(statusChanges(current, to, staff.id, now))
-        .where(and(eq(helpRequests.id, current.id), eq(helpRequests.status, current.status)))
-        .returning({ id: helpRequests.id });
-      if (updated.length === 0) return false;
+        .set(statusChanges(locked, to, staff.id, now))
+        .where(eq(helpRequests.id, current.id));
       await tx.insert(helpRequestEvents).values({
         id: input.eventId,
         helpRequestId: current.id,
@@ -123,7 +144,7 @@ export async function applyStaffEvent(
         clientCreatedAt: at,
       });
       await propagateToDuplicates(tx, current.id, to, staff.id, now);
-      await noteOnMainRequest(tx, current, staff.id, { status: to, note, at });
+      await noteOnMainRequest(tx, locked, staff.id, { status: to, note, at });
       return true;
     });
     if (applied) return { status: 'applied', ref: current.refCode };

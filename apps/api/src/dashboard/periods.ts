@@ -5,7 +5,7 @@ import { helpRequests } from '../db/schema';
 
 const HOUR_MS = 3_600_000;
 
-/** About 12 to 36 periods, whatever the length of the emergency. */
+/** Up to 36 periods in the first four days and a half; after that, two a day. */
 function hoursPerPeriod(spanMs: number): number {
   if (spanMs <= 36 * HOUR_MS) return 1;
   return spanMs <= 108 * HOUR_MS ? 3 : 12;

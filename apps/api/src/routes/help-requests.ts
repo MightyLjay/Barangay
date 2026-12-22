@@ -23,7 +23,7 @@ import type { OpOutcome } from '../sync/types';
 import { queueSms, repliesInLastHour } from '../sms/queue';
 import { countTextsWaiting, requestThread } from '../sms/staff';
 
-/** Texts (automatic replies included) one number may get in an hour before staff replies wait. */
+/** Texts staff may send one number in an hour. Automatic replies have their own limit. */
 const STAFF_TEXTS_PER_HOUR = 10;
 
 /** Op rejection reason → HTTP status, for the REST versions of the responder ops. */

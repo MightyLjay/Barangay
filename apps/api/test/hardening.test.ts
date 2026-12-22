@@ -105,6 +105,15 @@ describe('server log', () => {
       }),
     });
     expect(describeError(invalid)).not.toContain('Maria');
+    // A note can have a line that looks like part of an error's trace.
+    const pasted = Object.assign(
+      new Error('Failed query\nparams: Bahay\n    at 12 Rizal St, +6391'),
+      {
+        query: 'insert into "help_requests"',
+      },
+    );
+    expect(describeError(pasted)).not.toContain('Rizal');
+    expect(describeError(pasted)).toContain('hardening.test');
   });
 
   it('is what an unexpected failure prints', async () => {
@@ -122,6 +131,21 @@ describe('server log', () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain('secret-value');
     log.mockRestore();
   });
+});
+
+it('a value the database refuses is answered as the sender’s mistake, and still logged', async () => {
+  const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const select = vi.spyOn(t.db, 'select').mockImplementationOnce(() => {
+    throw Object.assign(new Error('Failed query'), {
+      query: 'select 1 / 0',
+      cause: Object.assign(new Error('division by zero'), { code: '22012' }),
+    });
+  });
+  const res = await t.call('POST', '/auth/login', { body: ADMIN });
+  select.mockRestore();
+  expect(res.status).toBe(400);
+  expect(JSON.stringify(log.mock.calls)).toContain('select 1 / 0');
+  log.mockRestore();
 });
 
 describe('sign-in limit', () => {

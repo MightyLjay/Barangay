@@ -22,6 +22,8 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   const status: number = typeof err?.status === 'number' ? err.status : 500;
   if (status >= 500) {
     if (isBadValue(err)) {
+      // Most likely the sender's mistake, but a query of ours could be wrong too.
+      console.warn(describeError(err));
       res.status(400).json({ error: 'bad_value', message: 'A value in the request is not valid' });
       return;
     }

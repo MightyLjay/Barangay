@@ -38,8 +38,7 @@ export function createApp(ctx: AppContext, bootstrapCache = new BootstrapCache()
   // so a phone on 2G pays that extra round trip once, not before every request.
   app.use(cors({ origin: ctx.env.CORS_ORIGINS, maxAge: 7200 }));
   app.use(compression()); // gzip responses — big savings on 2G
-  // The SMS gateway may deliver a batch of texts that piled up while its phone was offline (up
-  // to 100 × 2,000 characters). Refusing it would refuse every retry too: those HELP texts would
+  // The SMS gateway may deliver a batch of texts that piled up while its phone was offline. Refusing it would refuse every retry too: those HELP texts would
   // never arrive. Only this path takes more, and the route checks its secret before using it.
   // An invisible NUL character (pasted text) can't be stored by Postgres: leave it out here, so it
   // never costs anyone the message around it.

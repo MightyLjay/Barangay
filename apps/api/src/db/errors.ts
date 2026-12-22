@@ -36,7 +36,12 @@ export function describeError(error: unknown): string {
   const reason = errors.at(-1)!;
   // The text of a class 22 error quotes the value.
   const why = reason === failed || isBadValue(error) ? '' : ` ${reason.message}`;
-  const where = (failed.stack ?? '').split('\n').filter((line) => /^\s+at /.test(line));
+  // The stack starts with the message, and a pasted note can hold a line that looks like the rest.
+  const stack = failed.stack ?? '';
+  const trace = stack.includes(failed.message)
+    ? stack.slice(stack.indexOf(failed.message) + failed.message.length)
+    : '';
+  const where = trace.split('\n').filter((line) => /^\s+at /.test(line));
   return [`Query failed${code ? ` [${code}]` : ''}${why}: ${String(failed.query)}`, ...where].join(
     '\n',
   );
