@@ -299,7 +299,8 @@
     "state": {
       "queued": "Naka-save sa teleponong ito — hindi pa naipapadala",
       "rejected": "Hindi tinanggap ng sistema",
-      "cancelling": "Kinakansela…"
+      "cancelling": "Kinakansela…",
+      "lost": "Hindi na masusundan ng teleponong ito ang request na ito"
     },
     "status": {
       "new": "Natanggap — naghihintay ng responder",
@@ -343,6 +344,7 @@
     "cancelRefused": "Papunta na ang mga responder, kaya hindi na ito makakansela rito. Tumawag sa barangay kung hindi mo na kailangan ng tulong.",
     "cancelFailed": "Hindi makansela rito ang request na ito. Kung hindi mo na kailangan ng tulong, tumawag sa inyong barangay.",
     "cancellingExplain": "Naka-save sa teleponong ito ang pagkansela mo at ipapadala ito kapag may signal.",
+    "lostExplain": "Hindi na ito nakaugnay sa teleponong ito sa sistema. Kung kailangan mo pa ng tulong, magpadala ng bagong request, o tumawag sa inyong barangay o sa 911.",
     "openHeading": "Mga request mo para sa tulong",
     "openTitle": "Ang request mo: {{type}}",
     "trackLabel": "Takbo ng request na ito",

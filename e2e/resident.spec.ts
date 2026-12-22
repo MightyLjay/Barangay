@@ -192,6 +192,27 @@ test.describe('resident', () => {
     await expect(page.getByText('You already asked for Rescue')).toBeHidden();
   });
 
+  test('a request from before the server forgot this phone is not shown as still open', async ({
+    page,
+  }) => {
+    await page.goto('/help');
+    await chooseNeed(page, 'Shelter');
+    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+    // As after the demo's nightly reset.
+    await page.route('**/api/v1/sync/pull*', (route) =>
+      route.fulfill({ status: 401, json: { error: 'unknown_device', message: 'Unknown' } }),
+    );
+    await page.getByRole('button', { name: 'Check for updates' }).click();
+    await expect(page.getByText('This phone can no longer follow this request')).toBeVisible();
+    await expect(page.getByText('If you still need help, send a new request')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'We no longer need help' })).toBeHidden();
+    await expect(page.getByText('waiting on this now')).toBeHidden();
+    await page.goto('/help');
+    await expect(page.getByText('You have a request for help that is still open.')).toBeHidden();
+  });
+
   test('says when the server did not accept a changed profile', async ({ page }) => {
     await registerResident(page, uniqueTag('Refused Save'));
     await page.goto('/me');

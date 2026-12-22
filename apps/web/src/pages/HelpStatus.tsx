@@ -25,7 +25,7 @@ import { useHelpRequest } from '../hooks/useHelpRequests';
 import { useNow, useReference } from '../hooks/useReference';
 import { usePhotoUrl } from '../components/Photo';
 import { db, type LocalHelpRequest, type LocalPhoto } from '../lib/db';
-import { cancelHelpRequest, isActive, isOpen, pullUpdates } from '../lib/help';
+import { cancelHelpRequest, isActive, pullUpdates } from '../lib/help';
 import { formatRelativeTime, intlLocale } from '../lib/format';
 
 const POLL_MS = 30_000;
@@ -52,7 +52,7 @@ export function HelpStatus() {
   const [confirming, setConfirming] = useState(false);
   const [checking, setChecking] = useState(false);
 
-  const shouldPoll = Boolean(request && request.delivery === 'sent' && isOpen(request.status));
+  const shouldPoll = Boolean(request && request.delivery === 'sent' && isActive(request));
   useEffect(() => {
     if (!shouldPoll || !online) return;
     const poll = () => {
@@ -78,7 +78,7 @@ export function HelpStatus() {
   const steps = buildSteps(request, t, time);
   const headline = headlineFor(request);
   const canCancel =
-    request.delivery !== 'rejected' &&
+    isActive(request) &&
     !request.cancelRequested &&
     canTransition(request.status, 'cancelled', 'resident');
   const smsNumber = meta?.org.smsNumber;
@@ -158,7 +158,7 @@ export function HelpStatus() {
     >
       <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
         <div className="flex flex-col gap-6">
-          {(request.delivery !== 'sent' || shouldPoll || showSms) && (
+          {(request.delivery !== 'sent' || request.lostAt || shouldPoll || showSms) && (
             <section className="flex flex-col gap-3">
               {request.cancelRequested ? (
                 <p className="text-base">{t('help.cancellingExplain')}</p>
@@ -170,6 +170,7 @@ export function HelpStatus() {
               {request.delivery === 'rejected' && (
                 <p className="text-base">{t('help.rejectedExplain')}</p>
               )}
+              {request.lostAt && <p className="text-base">{t('help.lostExplain')}</p>}
               <div className="flex flex-col gap-2 sm:flex-row">
                 {showSms && (
                   <a
@@ -357,11 +358,13 @@ function headlineFor(request: LocalHelpRequest): {
   key:
     | 'help.state.queued'
     | 'help.state.rejected'
+    | 'help.state.lost'
     | 'help.state.cancelling'
     | `help.status.${LocalHelpRequest['status']}`;
   icon: LucideIcon;
 } {
   if (request.delivery === 'rejected') return { key: 'help.state.rejected', icon: CircleAlert };
+  if (request.lostAt) return { key: 'help.state.lost', icon: CircleAlert };
   if (request.cancelRequested) return { key: 'help.state.cancelling', icon: Clock };
   if (request.delivery === 'queued') return { key: 'help.state.queued', icon: Clock };
   return { key: `help.status.${request.status}`, icon: CircleCheck };
@@ -376,7 +379,7 @@ function buildSteps(
   const sent = request.delivery === 'sent';
   const rank = { new: 0, acknowledged: 1, en_route: 2, resolved: 3, cancelled: -1 }[request.status];
   const state = (reached: boolean, next: boolean): TrackState =>
-    reached ? 'done' : next ? 'current' : 'todo';
+    reached ? 'done' : next && !request.lostAt ? 'current' : 'todo';
 
   const steps: TrackStep[] = [
     {

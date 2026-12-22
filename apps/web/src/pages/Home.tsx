@@ -20,7 +20,7 @@ import { useHomeHelpRequests } from '../hooks/useHelpRequests';
 /**
  * Home reads like the latest bulletin for the resident's barangay, top to bottom:
  * 1. The bulletin band: the emergency, its alerts plotted as a dated track, the newest open.
- * 2. Requests for help still open on this phone, or refused, if any.
+ * 2. Requests for help still open on this phone, or just refused or lost, if any.
  * 3. Request Help (solid red, the only one) beside I'm Safe (ink outline).
  * 4. A changed privacy notice to read again, if any (below the actions, never above them).
  * 5. Laptops: the centers and hotlines tables side by side. Phones: links to those screens.
@@ -81,13 +81,15 @@ export function Home() {
                     {request.refCode ? ` · ${t('help.ref', { ref: request.refCode })}` : ''}
                   </span>
                   <span className="text-base text-chart-2">
-                    {request.delivery === 'rejected'
-                      ? `${t('help.state.rejected')}. ${t('help.rejectedExplain')}`
-                      : request.cancelRequested
-                        ? t('help.state.cancelling')
-                        : request.delivery === 'queued'
-                          ? t('help.state.queued')
-                          : t(`help.status.${request.status}`)}
+                    {request.lostAt
+                      ? t('help.state.lost')
+                      : request.delivery === 'rejected'
+                        ? `${t('help.state.rejected')}. ${t('help.rejectedExplain')}`
+                        : request.cancelRequested
+                          ? t('help.state.cancelling')
+                          : request.delivery === 'queued'
+                            ? t('help.state.queued')
+                            : t(`help.status.${request.status}`)}
                   </span>
                 </span>
                 <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-help" />

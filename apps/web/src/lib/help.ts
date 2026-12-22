@@ -1,6 +1,7 @@
 import {
   OPEN_HELP_STATUSES,
   SyncPullResponseSchema,
+  isStaffOp,
   type HelpRequestCancel,
   type HelpRequestInput,
   type HelpRequestStatus,
@@ -31,28 +32,28 @@ export type HelpForm = {
   reporterPhone: string | null;
 };
 
-export function isOpen(status: HelpRequestStatus): boolean {
+function isOpen(status: HelpRequestStatus): boolean {
   return (OPEN_HELP_STATUSES as readonly string[]).includes(status);
 }
 
 /** With the responders, or still on its way to them. */
 export function isActive(request: LocalHelpRequest): boolean {
-  return request.delivery !== 'rejected' && isOpen(request.status);
+  return request.delivery !== 'rejected' && !request.lostAt && isOpen(request.status);
 }
 
-const REFUSED_SHOWN_MS = 24 * 3_600_000;
+const ENDED_SHOWN_MS = 24 * 3_600_000;
 
 /**
- * What Home shows, newest first: the active requests, and refused ones for a day or until a newer
- * request got through. Without them a request refused after the person left its screen would just
- * disappear, as if help were coming.
+ * What Home shows, newest first: the active requests, and refused or lost ones for a day or until
+ * a newer request got through. Without them a request refused after the person left its screen
+ * would just disappear, as if help were coming.
  */
 export function requestsForHome(all: LocalHelpRequest[], now = Date.now()): LocalHelpRequest[] {
   return all
     .filter(
       (request) =>
         isActive(request) ||
-        (now - (request.refusedAt ?? 0) < REFUSED_SHOWN_MS &&
+        (now - (request.refusedAt ?? request.lostAt ?? 0) < ENDED_SHOWN_MS &&
           !all.some((r) => r.delivery === 'sent' && r.createdAt > request.createdAt)),
     )
     .sort((a, b) => b.createdAt - a.createdAt);
@@ -120,8 +121,10 @@ async function resendAsNewPhone(data: HelpRequestInput): Promise<boolean> {
   return db.transaction('rw', [db.device, db.profile, db.helpRequests, db.outbox], async () => {
     const local = await db.helpRequests.get(data.id);
     if (!local || local.retried) return false;
+    const older = (await followed()).map((request) => request.id);
     const device = await renewDevice();
     await db.profile.update('me', { id: device.id });
+    await markLost(older); // they belong to the old identity
     await db.helpRequests.update(data.id, { retried: true });
     await enqueue('help_request.create', data);
     return true;
@@ -165,12 +168,29 @@ onSettled('help_request.cancel', async (op, result) => {
   }
 });
 
-/** Are there requests on this phone whose status can still change? */
-export async function hasOpenRequests(): Promise<boolean> {
-  const open = await db.helpRequests
-    .filter((r) => r.delivery === 'sent' && isOpen(r.status))
-    .count();
-  return open > 0;
+/** The requests on this phone whose status can still change. */
+function followed(): Promise<LocalHelpRequest[]> {
+  return db.helpRequests.filter((r) => r.delivery === 'sent' && isActive(r)).toArray();
+}
+
+/** No more news will come about these: stop asking, and stop showing them as open. */
+async function markLost(ids: string[]) {
+  await db.helpRequests.where('id').anyOf(ids).modify({ lostAt: Date.now() });
+}
+
+/**
+ * The server doesn't know this phone (the public demo is rebuilt every night, DESIGN §10). Unless
+ * something is still waiting to go: a request for help registers the phone again.
+ */
+async function loseRequests(ids: string[]) {
+  await db.transaction('rw', [db.helpRequests, db.outbox], async () => {
+    const waiting = await db.outbox
+      .where('state')
+      .equals('pending')
+      .and((op) => !isStaffOp(op.type))
+      .count();
+    if (waiting === 0) await markLost(ids);
+  });
 }
 
 let pulling: Promise<void> | null = null;
@@ -181,10 +201,12 @@ let pulling: Promise<void> | null = null;
  */
 export function pullUpdates(): Promise<void> {
   pulling ??= (async () => {
+    let asked: string[] = [];
     try {
       const startedAt = Date.now();
       const device = await db.device.get('me');
-      if (!device || !(await hasOpenRequests())) return;
+      asked = (await followed()).map((request) => request.id);
+      if (!device || asked.length === 0) return;
       const query = device.pullCursor ? `?since=${encodeURIComponent(device.pullCursor)}` : '';
       const raw = await apiFetch<unknown>(`/sync/pull${query}`, { headers: await deviceHeader() });
       const data = SyncPullResponseSchema.parse(raw);
@@ -207,10 +229,8 @@ export function pullUpdates(): Promise<void> {
         await db.device.update('me', { pullCursor: data.cursor });
       });
     } catch (error) {
-      // No signal, or the server has not seen this phone yet (its request is still queued).
-      if (!(error instanceof ApiError && error.status === 401)) {
-        console.warn('Status update failed', error);
-      }
+      if (error instanceof ApiError && error.code === 'unknown_device') await loseRequests(asked);
+      else console.warn('Status update failed', error);
     } finally {
       pulling = null;
     }

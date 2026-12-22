@@ -209,6 +209,53 @@ describe('hearing back', () => {
   });
 });
 
+describe('when the server no longer knows this phone', () => {
+  const forgotten = () => ({ status: 401, body: { error: 'unknown_device' } });
+
+  async function sentRequest() {
+    stubServer(taken);
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    return id;
+  }
+
+  it('stops following its requests, and says so on Home for a day', async () => {
+    const id = await sentRequest();
+    const calls = stubServer(forgotten);
+    await pullUpdates();
+    expect((await get(id)).lostAt).toBeGreaterThan(0);
+    expect(await onHome()).toEqual([id]);
+    expect(await onHome(Date.now() + 25 * 3_600_000)).toEqual([]);
+    await pullUpdates();
+    expect(calls).toHaveLength(1); // nothing left to ask about
+  });
+
+  it('keeps following while something is still waiting to go: that may register it again', async () => {
+    const id = await sentRequest();
+    stubServer(noSignal);
+    await createHelpRequest(FORM);
+    await flushOutbox();
+    stubServer(forgotten);
+    await pullUpdates();
+    expect((await get(id)).lostAt).toBeUndefined();
+  });
+
+  it('also stops following older requests when the phone takes a new identity', async () => {
+    const older = await sentRequest();
+    let refused = false;
+    stubServer((path, body) => {
+      if (refused) return taken(path, body);
+      refused = true;
+      return refuse('device_mismatch')(path, body);
+    });
+    const newer = await createHelpRequest(FORM);
+    await flushOutbox();
+    expect((await get(older)).lostAt).toBeGreaterThan(0);
+    expect(await get(newer)).toMatchObject({ delivery: 'sent' });
+    expect((await get(newer)).lostAt).toBeUndefined();
+  });
+});
+
 describe('cancelling', () => {
   it('waits for the server before saying it is cancelled', async () => {
     stubServer(taken);
