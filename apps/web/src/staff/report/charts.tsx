@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { OPEN_HELP_STATUSES, type DashboardSummary, type StaffHelpRequest } from '@barangay/shared';
+import { OPEN_HELP_STATUSES, type DashboardReport, type DashboardSummary } from '@barangay/shared';
 import { LABEL } from '../../components/bulletin';
 import { formatCount } from '../../lib/format';
-
-const HOUR = 3_600_000;
 
 export function Head({ id, title, note }: { id: string; title: string; note?: string }) {
   return (
@@ -18,20 +16,11 @@ export function Head({ id, title, note }: { id: string; title: string; note?: st
 
 // ── Key figures ───────────────────────────────────────────────────────────────────────────────
 
-export function Figures({
-  data,
-  covered,
-}: {
-  data: DashboardSummary;
-  covered: StaffHelpRequest[];
-}) {
+export function Figures({ data }: { data: DashboardSummary }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const h = data.helpRequests;
   const open = OPEN_HELP_STATUSES.reduce((sum, s) => sum + h.byStatus[s], 0);
-  const helped = covered
-    .filter((r) => r.status === 'resolved')
-    .reduce((sum, r) => sum + r.peopleCount, 0);
   const c = data.evacuationCenters;
   const figures: [string, string, string?][] = [
     [t('report.figReceived'), formatCount(h.total, lang)],
@@ -43,7 +32,7 @@ export function Figures({
     [
       t('report.figResolved'),
       formatCount(h.byStatus.resolved, lang),
-      t('report.figHelped', { count: helped }),
+      data.report && t('report.figHelped', { count: data.report.peopleHelped }),
     ],
     [
       t('report.figAck'),
@@ -82,43 +71,12 @@ export function Figures({
 
 // ── Requests per hour, with the open backlog ────────────────────────────────────────────────
 
-export function PerHour({
-  data,
-  covered,
-}: {
-  data: DashboardSummary;
-  covered: StaffHelpRequest[];
-}) {
+export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const start = Date.parse(data.from);
-  const end = data.incident?.closedAt
-    ? Date.parse(data.incident.closedAt)
-    : Date.parse(data.generatedAt);
-  const span = Math.max(HOUR, end - start);
-  // About 12 to 36 columns, whatever the incident's length.
-  const step = span <= 36 * HOUR ? HOUR : span <= 108 * HOUR ? 3 * HOUR : 12 * HOUR;
-  const first = Math.floor(start / step) * step;
-  const count = Math.max(1, Math.ceil((end - first) / step));
-  const buckets = Array.from({ length: count }, (_, i) => {
-    const from = first + i * step;
-    const to = from + step;
-    const received = covered.filter((r) => {
-      const at = Date.parse(r.receivedAt);
-      return at >= from && at < to;
-    }).length;
-    // Open at the end of the bucket: arrived by then, not yet closed by then.
-    const openAt = covered.filter((r) => {
-      const at = Date.parse(r.receivedAt);
-      const closed =
-        r.status === 'resolved' || r.status === 'cancelled'
-          ? Date.parse(r.resolvedAt ?? r.updatedAt)
-          : Infinity;
-      return at < to && closed >= to;
-    }).length;
-    return { from, received, openAt };
-  });
-  const max = Math.max(1, ...buckets.map((b) => Math.max(b.received, b.openAt)));
+  const { hours, items } = periods;
+  const count = items.length;
+  const max = Math.max(1, ...items.map((b) => Math.max(b.received, b.open)));
   const W = 720;
   const H = 220;
   const left = 28;
@@ -129,20 +87,20 @@ export function PerHour({
   const y = (v: number) => 10 + plotH - (v / max) * plotH;
   const ticks = [0, Math.round(max / 2), max].filter((v, i, a) => a.indexOf(v) === i);
   const labelEvery = Math.ceil(count / 8);
-  const line = buckets
-    .map((b, i) => `${i === 0 ? 'M' : 'L'}${left + i * colW + colW / 2},${y(b.openAt)}`)
+  const line = items
+    .map((b, i) => `${i === 0 ? 'M' : 'L'}${left + i * colW + colW / 2},${y(b.open)}`)
     .join(' ');
-  const timeLabel = (ms: number) =>
+  const timeLabel = (iso: string) =>
     new Intl.DateTimeFormat(lang === 'tl' ? 'fil-PH' : 'en-PH', {
       hour: 'numeric',
-      ...(step >= 12 * HOUR ? { day: 'numeric', month: 'short' } : {}),
-    }).format(ms);
+      ...(hours >= 12 ? { day: 'numeric', month: 'short' } : {}),
+    }).format(new Date(iso));
 
   return (
     <section aria-labelledby="per-hour" className="flex flex-col gap-3">
       <Head
         id="per-hour"
-        title={t(step === HOUR ? 'report.perHour' : 'report.perPeriod', { hours: step / HOUR })}
+        title={t(hours === 1 ? 'report.perHour' : 'report.perPeriod', { hours })}
       />
       <svg
         viewBox={`0 0 ${W} ${H}`}
@@ -152,8 +110,8 @@ export function PerHour({
       >
         <desc id="per-hour-desc">
           {t('report.perHourDesc', {
-            total: covered.length,
-            peak: Math.max(...buckets.map((b) => b.received)),
+            total: items.reduce((sum, b) => sum + b.received, 0),
+            peak: Math.max(...items.map((b) => b.received)),
           })}
         </desc>
         {ticks.map((v) => (
@@ -176,7 +134,7 @@ export function PerHour({
             </text>
           </g>
         ))}
-        {buckets.map((b, i) =>
+        {items.map((b, i) =>
           b.received > 0 ? (
             <rect
               key={b.from}
@@ -204,7 +162,7 @@ export function PerHour({
           className="stroke-chart"
           strokeWidth="2"
         />
-        {buckets.map((b, i) =>
+        {items.map((b, i) =>
           i % labelEvery === 0 ? (
             <text
               key={b.from}
@@ -234,31 +192,21 @@ export function PerHour({
 
 // ── Time to acknowledge ─────────────────────────────────────────────────────────────────────
 
-const ACK_BUCKETS = [
-  { key: 'under15', max: 15 },
-  { key: 'under30', max: 30 },
-  { key: 'under60', max: 60 },
-  { key: 'under120', max: 120 },
-  { key: 'over120', max: Infinity },
-] as const;
+const ACK_GROUPS = ['under15', 'under30', 'under60', 'under120', 'over120'] as const;
 
-export function AckTimes({ covered }: { covered: StaffHelpRequest[] }) {
+export function AckTimes({
+  answered,
+  waiting,
+}: {
+  answered: DashboardReport['answered'];
+  waiting: number;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const counts = ACK_BUCKETS.map(() => 0);
-  let waiting = 0;
-  for (const r of covered) {
-    if (!r.acknowledgedAt) {
-      if (r.status === 'new') waiting++;
-      continue;
-    }
-    const minutes = (Date.parse(r.acknowledgedAt) - Date.parse(r.receivedAt)) / 60_000;
-    counts[ACK_BUCKETS.findIndex((b) => minutes < b.max)]!++;
-  }
   const rows = [
-    ...ACK_BUCKETS.map((b, i) => ({
-      label: t(`report.ack.${b.key}`),
-      value: counts[i]!,
+    ...ACK_GROUPS.map((group) => ({
+      label: t(`report.ack.${group}`),
+      value: answered[group],
       wait: false,
     })),
     { label: t('report.ack.waiting'), value: waiting, wait: true },

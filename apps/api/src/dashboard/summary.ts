@@ -27,6 +27,7 @@ import { barangays, checkIns, facilities, helpRequests, incidents } from '../db/
 import { barangayScope, type StaffPrincipal } from '../auth/middleware';
 import { HttpError } from '../http';
 import { toIncident } from '../mappers';
+import { requestsPerPeriod } from './periods';
 
 const DAY_MS = 86_400_000;
 const OPEN: HelpRequestStatus[] = [...OPEN_HELP_STATUSES];
@@ -78,7 +79,15 @@ export async function dashboardSummary(
       : inScope(helpRequests.barangayId),
   );
 
-  const [groups, [extra]] = await Promise.all([
+  /** Answered after at least `from` and less than `to` minutes. */
+  const answeredWithin = (from: number, to: number | null) => {
+    const waited = sql`${helpRequests.acknowledgedAt} - ${helpRequests.receivedAt}`;
+    return sql<number>`(count(*) filter (where ${and(
+      from > 0 ? sql`${waited} >= make_interval(mins => ${from}::int)` : undefined,
+      to === null ? undefined : sql`${waited} < make_interval(mins => ${to}::int)`,
+    )}))::int`;
+  };
+  const [groups, [extra], [answered], periods] = await Promise.all([
     db
       .select({
         status: helpRequests.status,
@@ -104,6 +113,17 @@ export async function dashboardSummary(
       })
       .from(helpRequests)
       .where(helpWhere),
+    db
+      .select({
+        under15: answeredWithin(0, 15),
+        under30: answeredWithin(15, 30),
+        under60: answeredWithin(30, 60),
+        under120: answeredWithin(60, 120),
+        over120: answeredWithin(120, null),
+      })
+      .from(helpRequests)
+      .where(helpWhere),
+    requestsPerPeriod(db, helpWhere, from, incident?.closedAt ?? now),
   ]);
 
   // ── Check-ins: each person's latest status ────────────────────────────────────────────────
@@ -171,7 +191,13 @@ export async function dashboardSummary(
     HelpRequestStatus,
     number
   >;
-  const byType = HELP_REQUEST_TYPES.map((type) => ({ type, open: 0, total: 0 }));
+  const needs = HELP_REQUEST_TYPES.map((type) => ({
+    type,
+    total: 0,
+    open: 0,
+    peopleOpen: 0,
+    resolved: 0,
+  }));
   const rows = new Map<number | null, DashboardBarangayRow>();
   const row = (barangayId: number | null) => {
     let found = rows.get(barangayId);
@@ -193,21 +219,27 @@ export async function dashboardSummary(
 
   let total = 0;
   let peopleWaiting = 0;
+  let peopleHelped = 0;
   for (const group of groups) {
     const open = OPEN.includes(group.status);
     total += group.count;
     byStatus[group.status] += group.count;
-    const typeRow = byType.find((t) => t.type === group.type)!;
-    typeRow.total += group.count;
+    const need = needs.find((n) => n.type === group.type)!;
+    need.total += group.count;
     const brgy = row(group.barangayId);
     if (open) {
-      typeRow.open += group.count;
+      need.open += group.count;
+      need.peopleOpen += group.people;
       peopleWaiting += group.people;
       brgy.open += group.count;
       brgy.peopleWaiting += group.people;
     }
     if (group.status === 'new') brgy.waiting += group.count;
-    if (group.status === 'resolved') brgy.resolved += group.count;
+    if (group.status === 'resolved') {
+      brgy.resolved += group.count;
+      need.resolved += group.count;
+      peopleHelped += group.people;
+    }
   }
 
   const checkInTotals = { safe: 0, evacuated: 0 };
@@ -231,7 +263,7 @@ export async function dashboardSummary(
     helpRequests: {
       total,
       byStatus,
-      byType,
+      byType: needs.map(({ type, open, total: all }) => ({ type, open, total: all })),
       peopleWaiting,
       oldestWaitingAt: extra?.oldestWaitingAt?.toISOString() ?? null,
       medianAckMinutes:
@@ -242,6 +274,7 @@ export async function dashboardSummary(
     checkIns: checkInTotals,
     evacuationCenters,
     barangays: [...rows.values()],
+    report: { peopleHelped, needs, answered: answered!, periods },
     generatedAt: now.toISOString(),
   };
 }

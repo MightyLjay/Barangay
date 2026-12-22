@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import {
-  HELP_REQUEST_TYPES,
-  OPEN_HELP_STATUSES,
   effectiveFacilityStatus,
+  type DashboardReport,
   type DashboardSummary,
   type Facility,
-  type StaffHelpRequest,
 } from '@barangay/shared';
 import { TABLE_HEAD } from '../../components/bulletin';
 import { FacilityStatusFlag, SpaceBar } from '../../components/Facilities';
@@ -73,21 +71,10 @@ export function ByBarangay({
   );
 }
 
-export function ByNeed({ covered }: { covered: StaffHelpRequest[] }) {
+export function ByNeed({ needs }: { needs: DashboardReport['needs'] }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const rows = HELP_REQUEST_TYPES.map((type) => {
-    const all = covered.filter((r) => r.type === type);
-    const open = all.filter((r) => (OPEN_HELP_STATUSES as readonly string[]).includes(r.status));
-    return {
-      type,
-      total: all.length,
-      open: open.length,
-      // Open requests only, as in the table by barangay.
-      people: open.reduce((sum, r) => sum + r.peopleCount, 0),
-      resolved: all.filter((r) => r.status === 'resolved').length,
-    };
-  }).filter((r) => r.total > 0);
+  const rows = needs.filter((need) => need.total > 0);
   return (
     <section aria-labelledby="by-need" className="flex flex-col gap-3">
       <h4 id="by-need" className="font-display text-2xl leading-none uppercase">
@@ -117,7 +104,10 @@ export function ByNeed({ covered }: { covered: StaffHelpRequest[] }) {
                 {t(`help.type.${row.type}`)}
               </th>
               <td className="px-2 py-2 text-right tabular-nums">{formatCount(row.open, lang)}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{formatCount(row.people, lang)}</td>
+              {/* People in open requests only, as in the table by barangay. */}
+              <td className="px-2 py-2 text-right tabular-nums">
+                {formatCount(row.peopleOpen, lang)}
+              </td>
               <td className="py-2 pl-2 text-right tabular-nums">
                 {formatCount(row.resolved, lang)}
               </td>

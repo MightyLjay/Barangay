@@ -32,6 +32,38 @@ export const DashboardBarangayRowSchema = z.object({
 });
 export type DashboardBarangayRow = z.infer<typeof DashboardBarangayRowSchema>;
 
+/** What only the situation report shows, for the same requests as the rest of the summary. */
+export const DashboardReportSchema = z.object({
+  /** People in requests that were resolved. */
+  peopleHelped: z.number().int(),
+  needs: z.array(
+    z.object({
+      type: z.enum(HELP_REQUEST_TYPES),
+      total: z.number().int(),
+      open: z.number().int(),
+      peopleOpen: z.number().int(),
+      resolved: z.number().int(),
+    }),
+  ),
+  /** Requests by how long they waited until a responder answered. */
+  answered: z.object({
+    under15: z.number().int(),
+    under30: z.number().int(),
+    under60: z.number().int(),
+    under120: z.number().int(),
+    over120: z.number().int(),
+  }),
+  periods: z.object({
+    /** Length of one period. */
+    hours: z.number().int(),
+    /** `open` is how many requests were open when the period ended. */
+    items: z.array(
+      z.object({ from: z.iso.datetime(), received: z.number().int(), open: z.number().int() }),
+    ),
+  }),
+});
+export type DashboardReport = z.infer<typeof DashboardReportSchema>;
+
 export const DashboardSummarySchema = z.object({
   /** The incident the numbers are for; null = the last DASHBOARD_FALLBACK_DAYS days. */
   incident: IncidentSchema.nullable(),
@@ -70,6 +102,8 @@ export const DashboardSummarySchema = z.object({
     headcount: z.number().int(),
   }),
   barangays: z.array(DashboardBarangayRowSchema),
+  /** Older servers don't send it. */
+  report: DashboardReportSchema.optional(),
   generatedAt: z.iso.datetime(),
 });
 export type DashboardSummary = z.infer<typeof DashboardSummarySchema>;
