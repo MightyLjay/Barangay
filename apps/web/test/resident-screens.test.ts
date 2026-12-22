@@ -89,6 +89,11 @@ describe('the screen of a request for help', () => {
     });
     expect(server.requests.get(id)).toMatchObject({ status: 'new' });
     expect(await db.helpRequests.get(id)).toMatchObject({ cancelRequested: false });
+    // They keep the request after all: nothing is wrong any more.
+    await until(() => button('We no longer need help').click());
+    await until(() => button('No, keep it').click());
+    await until(() => button('We no longer need help'));
+    expect(document.querySelector('[role="alert"]')).toBeNull();
 
     full.mockRestore();
     await cancel();
