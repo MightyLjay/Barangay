@@ -62,8 +62,12 @@ cover this demo.
 
 **Free-plan behaviour.** Render's free API sleeps after about 15 minutes without visitors and takes
 about a minute to wake; the app keeps retrying and says "Starting the demo server…" on the staff
-sign-in. To keep it awake, an uptime monitor (for example UptimeRobot's free plan) can call
-`/api/v1/health` every 5 minutes. That is also how a real deployment is watched (section 8).
+sign-in. Once a visitor has woken it, the demo keeps itself awake until 11 PM Manila time: every 10
+minutes from 7 AM it calls `/api/v1/health` at its own public address, which Render provides as
+`RENDER_EXTERNAL_URL` (`apps/api/src/demo/keep-awake.ts`). Not at night, because all free services in
+a Render workspace share 750 hours a month and stop when they are used up: 16 hours a day is at most
+496. A sleeping server can't wake itself, so the first visitor of the day still waits. An uptime
+monitor calling the same address is how a real deployment is watched (section 8).
 
 Neon's free database sleeps after 5 idle minutes and wakes in about a second. Its free plan has a
 monthly compute allowance (100 CU-hours at the time of writing; the smallest size uses 0.25 an

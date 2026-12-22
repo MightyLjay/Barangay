@@ -6,6 +6,7 @@ import { organizations } from './db/schema';
 import { createApp } from './app';
 import { BootstrapCache } from './cache';
 import type { AppContext } from './context';
+import { startKeepAwake } from './demo/keep-awake';
 import { resetDemoIfDue } from './demo/reset';
 import { nextDemoReset } from './demo/schedule';
 import { createSmsProviders } from './sms/providers';
@@ -110,6 +111,9 @@ if (env.DEMO_MODE) {
     timer.unref();
   };
   schedule(demoBuildFailed ? RETRY_MS : untilNextReset());
+
+  // On the free host, stay awake while people may visit (never at night: demo/keep-awake.ts).
+  if (env.RENDER_EXTERNAL_URL) startKeepAwake(env.RENDER_EXTERNAL_URL);
 }
 
 console.log(`SMS: replies via ${env.SMS_PROVIDER}, bulk via ${env.SMS_BULK_PROVIDER}`);

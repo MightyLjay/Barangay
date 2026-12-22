@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { count, eq, sql } from 'drizzle-orm';
 import { createDatabase, type Database } from '../src/db/client';
 import {
@@ -11,6 +11,7 @@ import {
   smsMessages,
   users,
 } from '../src/db/schema';
+import { isDemoDaytime, startKeepAwake } from '../src/demo/keep-awake';
 import { resetDemo, resetDemoIfDue } from '../src/demo/reset';
 import { demoNeedsReset, lastDemoReset, nextDemoReset } from '../src/demo/schedule';
 import { parseEnv } from '../src/env';
@@ -44,6 +45,39 @@ describe('demo reset schedule (3:00 AM Manila = 19:00 UTC)', () => {
     expect(demoNeedsReset(null, now)).toBe(true);
     expect(demoNeedsReset(new Date('2026-12-08T18:00:00Z'), now)).toBe(true);
     expect(demoNeedsReset(new Date('2026-12-08T19:30:00Z'), now)).toBe(false);
+  });
+});
+
+describe('keeping the demo awake on a free host', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('counts 7:00 AM to 11:00 PM in Manila as daytime', () => {
+    expect(isDemoDaytime(new Date('2026-12-21T22:59:00Z'))).toBe(false); // 6:59 AM
+    expect(isDemoDaytime(new Date('2026-12-21T23:00:00Z'))).toBe(true); // 7:00 AM
+    expect(isDemoDaytime(new Date('2026-12-22T14:59:00Z'))).toBe(true); // 10:59 PM
+    expect(isDemoDaytime(new Date('2026-12-22T15:00:00Z'))).toBe(false); // 11:00 PM
+  });
+
+  it('visits its own /health every 10 minutes in the daytime, and lets the host sleep at night', async () => {
+    vi.useFakeTimers();
+    const visits: string[] = [];
+    let now = new Date('2026-12-22T14:35:00Z'); // 10:35 PM
+    const stop = startKeepAwake('https://demo.example.test/', {
+      visit: (url) => {
+        visits.push(url);
+        return visits.length === 1 ? Promise.reject(new Error('no answer')) : Promise.resolve();
+      },
+      now: () => now,
+    });
+    await vi.advanceTimersByTimeAsync(20 * 60_000); // one failed visit doesn't stop the next
+    expect(visits).toEqual([
+      'https://demo.example.test/api/v1/health',
+      'https://demo.example.test/api/v1/health',
+    ]);
+    now = new Date('2026-12-22T15:05:00Z'); // 11:05 PM
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(visits).toHaveLength(2);
+    stop();
   });
 });
 

@@ -50,6 +50,11 @@ export const EnvSchema = z.object({
    * wiped and rebuilt every day. Never on a real organization's database.
    */
   DEMO_MODE: z.stringbool().default(false),
+  /**
+   * This API's own public address. Render sets it on every service by itself. With it, the demo
+   * stays awake in the daytime (demo/keep-awake.ts); without it, or outside the demo, nothing.
+   */
+  RENDER_EXTERNAL_URL: optional,
 
   // ── Demo data (development only) ──
   SEED_ADMIN_EMAIL: optional,
