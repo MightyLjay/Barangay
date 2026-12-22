@@ -1154,7 +1154,8 @@ piece, and it shows the offline design under a harder load than a 300-byte reque
   headers Render sends.
 - **First visit while the server sleeps:** it said "no internet". Now it says the server is starting, and the
   demo shows a labelled copy of its data at once. A request made meanwhile waits on the phone and goes out
-  when the server answers; the one-click staff sign-in keeps asking instead of failing.
+  when the server answers; the one-click staff sign-in keeps asking instead of failing. Only the demo's own
+  build has the copy (`apps/web/demo-build.ts`).
 - **Situation report:** the table by need counted resolved requests as open.
 - **Texts:** `STATUS` after `TULONG` was answered in English. It now follows the number's last keyword.
 - **Small phones:** the app's name was cut off at 375 px, "Matutuluyan" ran out of its tile, and the demo strip
@@ -1162,13 +1163,13 @@ piece, and it shows the offline design under a harder load than a 300-byte reque
 - **"Send by SMS instead" never showed in the demo,** which has no number to text. The request's screen now
   shows the text itself, labelled as a preview.
 
-**Tests added:** 43 unit tests for the web app (they had been missing), five API tests, among them a database that
+**Tests added:** 46 unit tests for the web app (they had been missing), five API tests, among them a database that
 hangs up on idle connections, and three end-to-end tests of the demo's own build. To check the unit tests, 14 lines
 of the app were broken on purpose, one at a time: each time a test failed.
 
 **Tidied:** the five files over 600 lines were split without changing what they do.
 
-**Checked:** 131 API tests, 43 web unit tests, 17 end-to-end tests (21 runs), lint, types, Prettier, build.
+**Checked:** 131 API tests, 46 web unit tests, 17 end-to-end tests (21 runs), lint, types, Prettier, build.
 
 ## Versions at setup (2026-12-05)
 

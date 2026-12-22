@@ -82,7 +82,7 @@ export function startSync() {
   started = true;
   // The public demo's free server may be asleep: a first visitor sees the demo's own data at once
   // instead of waiting for it. (Written out like App.tsx, so no other build has the file.)
-  if (import.meta.env.VITE_SHOWCASE === 'true') {
+  if (import.meta.env.VITE_DEMO_BUILD === 'true') {
     window.setTimeout(() => {
       import('../showcase/demoCopy')
         .then(({ showDemoCopy }) => showDemoCopy())

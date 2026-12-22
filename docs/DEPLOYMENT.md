@@ -61,8 +61,11 @@ cover this demo.
    _Try a text_ answers `EVAC Poblacion`.
 
 **Free-plan behaviour.** Render's free API sleeps after about 15 minutes without visitors and takes
-about a minute to wake; the app keeps retrying and says "Starting the demo server…" on the staff
-sign-in. Before showing the demo to someone, open it a few minutes early.
+up to a minute to wake. Meanwhile a first visitor sees a built-in copy of the demo's data, labelled as
+a copy, and the one-click staff sign-in waits for the server. The copy goes into builds that talk to the
+public demo's API (`PUBLIC_DEMO_API` in `apps/web/demo-build.ts`; change it with the service's name) or
+have the portfolio page, never into a real deployment. Before showing the demo to someone, open it a
+few minutes early.
 
 Optional, off by default: `DEMO_KEEP_AWAKE=true` makes a demo that a visitor has woken call
 `/api/v1/health` at its own public address every 10 minutes from 7 AM to 11 PM Manila time

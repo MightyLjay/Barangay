@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { isDemoBuild } from './demo-build';
 
 // In development the web app calls /api on its own origin and Vite forwards it to the API.
 // That avoids CORS during development and mirrors how a reverse proxy would work.
@@ -85,6 +86,7 @@ export default defineConfig(({ mode }) => {
   // In the public demo "/" is the portfolio page and residents' Home is "/home" (lib/showcase.ts).
   const home = env.VITE_SHOWCASE === 'true' ? '/home' : '/';
   return {
+    define: { 'import.meta.env.VITE_DEMO_BUILD': JSON.stringify(String(isDemoBuild(env))) },
     plugins: [
       headersFile(headers),
       react(),

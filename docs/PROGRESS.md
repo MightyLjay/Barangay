@@ -17,7 +17,7 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 10 to 13 December | A photo with a help request; clean-up                                                                   |
 | 22 December       | A check before release: fixes for small phones, texts and the sleeping server; more tests               |
 
-**Tests:** 131 API tests, 43 web unit tests, 17 end-to-end tests (21 runs).
+**Tests:** 131 API tests, 46 web unit tests, 17 end-to-end tests (21 runs).
 
 ## Phase 1 checklist
 
