@@ -303,7 +303,8 @@ Parser rules:
 - SAFE from an unknown number creates a minimal SMS-only resident (number, the name and barangay texted) so
   the check-in can be counted. From a registered household, `SAFE` alone (or with the household's full number)
   marks everyone on it; `SAFE 2 …` or "SAFE kami 2" is one record of two people and "SAFE ako" of one, never the
-  whole family. Another name from the same phone is a second family, counted beside the first.
+  whole family. Another name from the same phone is a second family, counted beside the first;
+  "Ana", "ANA SANTOS" and "Ana Santos" are one person.
 - CANCEL is carried out only when the text says nothing else than that ("Cancel na po", "CANCEL 4821 ligtas na
   kami"), STOP when it is short or speaks of the alerts ("STOP ALERTO"). A longer text that starts with them
   ("Cancel na po ba ang klase?") goes to the staff inbox. So does a call for help behind any command word
@@ -349,13 +350,15 @@ Two kinds of data, opposite strategies:
 5. Offline, or still unsent after 1 min → offer **"Send by SMS instead"** with pre-filled text
    (`packages/shared/src/sms.ts` builds it, the same table the SMS parser reads).
 6. Status comes back via `GET /sync/pull` — every 30 s while the status screen is open, and in each sync pass,
-   only while the phone has an open request.
+   only while the phone has an open request. When the app opens, and every hour after, it asks for all of them
+   instead of the changes: a change list can't mention a request the server no longer has.
 7. Only the API's own answer counts: a Wi-Fi login page or a cut-off answer is treated as no signal, so nothing
    is shown as sent that wasn't.
 8. Nothing ends in silence. If the phone's storage is full or blocked, the screen says so and offers 911. A
    request the server refused stays on Home for a day with other ways to get help. If the server retired this
    phone's identity ("Remove my information" went through but its answer was lost), the phone takes a new one
-   and sends the request once more.
+   and sends the request once more, with its cancellation if there is one. The household moves along, so the
+   family can still check in. A request made while the removal is under way is kept and sent as from a new phone.
 9. A location rougher than 5 km is left out: it is a guess from the internet address, and would point
    responders the wrong way.
 
