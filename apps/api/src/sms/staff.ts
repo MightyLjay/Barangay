@@ -2,16 +2,11 @@ import { and, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { SMS_LOG_PAGE_SIZE, parseSms, type SmsMessage } from '@barangay/shared';
 import type { Db, Tx } from '../db/client';
 import { helpRequests, smsMessages, users } from '../db/schema';
+import { isUuid } from '../http';
 
 /** The staff side of SMS: the inbox of unreadable texts and the full log. */
 
 const INBOX_LIMIT = 200;
-
-const columns = {
-  row: smsMessages,
-  handledByName: users.name,
-  helpRequestRef: helpRequests.refCode,
-};
 
 type Row = {
   row: typeof smsMessages.$inferSelect;
@@ -49,20 +44,28 @@ function toSmsMessage({ row, handledByName, helpRequestRef }: Row): SmsMessage {
 
 async function select(db: Db | Tx, where: SQL | undefined, limit: number) {
   const rows = await db
-    .select(columns)
+    .select({ row: smsMessages, handledByName: users.name })
     .from(smsMessages)
     .leftJoin(users, eq(users.id, smsMessages.handledBy))
-    .leftJoin(
-      helpRequests,
-      and(
-        eq(smsMessages.relatedType, 'help_request'),
-        eq(sql`${helpRequests.id}::text`, smsMessages.relatedId),
-      ),
-    )
     .where(where)
     .orderBy(desc(smsMessages.createdAt), desc(smsMessages.id))
     .limit(limit);
-  return rows.map(toSmsMessage);
+  // The request numbers in a second query, for these rows only: joined above, the database would
+  // look one up for every text ever stored before cutting the list to one page.
+  const requestIds = rows
+    .filter(({ row }) => row.relatedType === 'help_request' && isUuid(row.relatedId))
+    .map(({ row }) => row.relatedId!);
+  const refs = new Map<string | null, number>();
+  if (requestIds.length > 0) {
+    const requests = await db
+      .select({ id: helpRequests.id, refCode: helpRequests.refCode })
+      .from(helpRequests)
+      .where(inArray(helpRequests.id, [...new Set(requestIds)]));
+    for (const request of requests) refs.set(request.id, request.refCode);
+  }
+  return rows.map(({ row, handledByName }) =>
+    toSmsMessage({ row, handledByName, helpRequestRef: refs.get(row.relatedId) ?? null }),
+  );
 }
 
 const waiting = (orgId: number) =>

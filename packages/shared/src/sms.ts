@@ -58,11 +58,6 @@ function smsLanguage(language: string): SmsLanguage {
   return language === 'tl' ? 'tl' : 'en';
 }
 
-/** The keyword for a help type in a language, e.g. ('tl', 'rescue') → SAGIP. Null for `other`. */
-export function helpTypeWord(language: string, type: HelpRequestType): string | null {
-  return TYPE_WORD[smsLanguage(language)][type];
-}
-
 /** Keeps a text to one plain line — SMS bodies with line breaks confuse some phones' parsers. */
 function clean(value: string | null | undefined): string {
   return (value ?? '').replace(/\s+/g, ' ').trim();

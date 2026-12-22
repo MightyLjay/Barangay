@@ -1,13 +1,5 @@
 import { z } from 'zod';
 
-/** Every API error has this shape. `issues` is present for validation errors. */
-export const ApiErrorSchema = z.object({
-  error: z.string(),
-  message: z.string(),
-  issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
-});
-export type ApiErrorBody = z.infer<typeof ApiErrorSchema>;
-
 /**
  * Philippine mobile number, normalised to E.164: +639XXXXXXXXX, or +638XXXXXXXXX (some networks give
  * out 0895–0898 and 0817). Landlines have fewer digits after +63, so they never match.
@@ -44,6 +36,3 @@ export const PhoneSchema = z
     }
     return normalized;
   });
-
-export const IdParamSchema = z.coerce.number().int().positive();
-export const UuidSchema = z.uuid();

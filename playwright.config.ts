@@ -30,13 +30,14 @@ export default defineConfig({
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
-      testIgnore: /demo/,
+      // The end of the file name, not just the word: the folder's own path may contain it.
+      testIgnore: /demo\.spec\.ts$/,
     },
     // Residents use phones: the resident journeys run again on a phone-sized, touch screen.
     {
       name: 'phone',
       use: { ...devices['Pixel 7'] },
-      testMatch: /resident|offline/,
+      testMatch: /(resident|offline)\.spec\.ts$/,
     },
     {
       name: 'demo',
@@ -45,7 +46,7 @@ export default defineConfig({
         viewport: { width: 1280, height: 800 },
         baseURL: `http://localhost:${DEMO_WEB_PORT}`,
       },
-      testMatch: /demo/,
+      testMatch: /demo\.spec\.ts$/,
     },
   ],
   webServer: [

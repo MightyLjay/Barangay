@@ -51,21 +51,10 @@ export const StaffHelpRequestSchema = z.object({
 });
 export type StaffHelpRequest = z.infer<typeof StaffHelpRequestSchema>;
 
-export const HELP_EVENT_KINDS = [
-  'created',
-  'status',
-  'note',
-  'merged',
-  'merged_in',
-  'not_duplicate',
-  'cancel_requested',
-  'status_superseded',
-] as const;
-export type HelpEventKind = (typeof HELP_EVENT_KINDS)[number];
-
 /** One line of a request's timeline. */
 export const HelpRequestEventSchema = z.object({
   id: z.uuid(),
+  /** created, status, note, merged, merged_in, not_duplicate, cancel_requested, status_superseded */
   kind: z.string(),
   fromStatus: z.enum(HELP_REQUEST_STATUSES).nullable(),
   toStatus: z.enum(HELP_REQUEST_STATUSES).nullable(),
