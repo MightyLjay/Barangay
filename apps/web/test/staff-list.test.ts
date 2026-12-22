@@ -74,10 +74,19 @@ describe('a phoned-in request the server refuses', () => {
   it('stays on the list with everything that was written down, and why', async () => {
     await refused('unknown_barangay');
     openScreens(screens, '/staff');
-    await until(() => expect(pageText()).toContain('Blue gate behind the chapel'));
-    for (const detail of ['Medical', '4 people', 'Mabini', 'Lola Nena', '0917 555 0123']) {
-      expect(pageText()).toContain(detail);
-    }
+    // The barangay's name comes from another table, a moment after the rest of the card.
+    await until(() => {
+      for (const detail of [
+        'Blue gate behind the chapel',
+        'Medical',
+        '4 people',
+        'Mabini',
+        'Lola Nena',
+        '0917 555 0123',
+      ]) {
+        expect(pageText()).toContain(detail);
+      }
+    });
     expect(pageText()).toContain('Needs insulin');
     expect(pageText()).toContain('That barangay is no longer on the list.');
     expect(pageText()).not.toContain('unknown_barangay');
