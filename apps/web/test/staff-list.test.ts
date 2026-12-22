@@ -4,7 +4,7 @@ import type { HelpRequestInput, StaffHelpRequest } from '@barangay/shared';
 import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
 import { flushOutbox } from '../src/lib/outbox';
-import { refreshStaffList } from '../src/lib/staff';
+import { refreshStaffList, sendStaffEvent } from '../src/lib/staff';
 import { StaffNewRequest } from '../src/staff/StaffNewRequest';
 import { StaffRequestDetail } from '../src/staff/StaffRequestDetail';
 import { StaffRequests } from '../src/staff/StaffRequests';
@@ -190,6 +190,53 @@ describe('the request list', () => {
     expect(all('button', /^Show/)).toEqual([]);
     // Another view of the list starts from its top again.
     fill(field(/^Need/), 'rescue');
+    await until(() => expect(rows()).toBe(100));
+  });
+
+  it('always shows the open requests someone is on, below the ones waiting longer', async () => {
+    await signedIn(RESPONDER_USER);
+    const mine = request({
+      status: 'en_route',
+      assignedTo: RESPONDER_USER.id,
+      landmark: 'My task',
+    });
+    const justTaken = request({ landmark: 'Taken without signal' });
+    const others = Array.from({ length: 120 }, () =>
+      request({ receivedAt: '2026-12-22T01:00:00Z' }),
+    );
+    await db.staffRequests.bulkPut([mine, justTaken, ...others]);
+    await sendStaffEvent(justTaken.id, { toStatus: 'acknowledged' });
+    openScreens(screens, '/staff');
+    await until(() => expect(rows()).toBe(102));
+    const links = [...document.querySelectorAll('a[href^="/staff/requests/"]')];
+    expect(links[0]!.textContent).not.toMatch(/My task|Taken/);
+    expect(links.slice(-2).map((link) => link.textContent)).toEqual([
+      expect.stringContaining('Taken without signal'),
+      expect.stringContaining('My task'),
+    ]);
+    button('Show 20 more').click();
+    await until(() => expect(rows()).toBe(122));
+    expect(all('button', /^Show/)).toEqual([]);
+  });
+
+  it('stays as long as it was opened after a look at one request, until someone signs in', async () => {
+    const waiting = Array.from({ length: 150 }, () => request());
+    await db.staffRequests.bulkPut(waiting);
+    const { router } = openScreens(
+      { ...screens, '/staff/requests/:id': createElement(StaffRequestDetail) },
+      '/staff',
+    );
+    await until(() => expect(rows()).toBe(100));
+    button('Show 50 more').click();
+    await until(() => expect(rows()).toBe(150));
+    await router.navigate(`/staff/requests/${waiting[0]!.id}`);
+    await until(() => button('All requests'));
+    button('All requests').click();
+    await until(() => expect(rows()).toBe(150));
+
+    await router.navigate('/staff/texts');
+    await signedIn();
+    await router.navigate('/staff');
     await until(() => expect(rows()).toBe(100));
   });
 

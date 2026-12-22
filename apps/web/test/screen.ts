@@ -104,11 +104,12 @@ export const RESPONDER_USER: StaffUser = {
   barangayIds: [1],
 };
 
+let signIns = 0;
 /** Signed in on this phone, with two barangays downloaded. */
 export async function signedIn(user: StaffUser = ADMIN_USER) {
   await db.staffSession.put({
     key: 'me',
-    token: 'test-session',
+    token: `session-${++signIns}`,
     expiresAt: '2036-01-01T00:00:00.000Z',
     user,
     expired: false,
