@@ -59,6 +59,8 @@ export function parseInput<T extends z.ZodType>(schema: T, data: unknown): z.out
 /** Parses a numeric :id route parameter. */
 export function idParam(value: unknown): number {
   const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, 'bad_id', 'Invalid id');
+  // 2^31 − 1 is the largest id Postgres' integer columns can hold.
+  if (!Number.isInteger(id) || id <= 0 || id > 2_147_483_647)
+    throw new HttpError(400, 'bad_id', 'Invalid id');
   return id;
 }

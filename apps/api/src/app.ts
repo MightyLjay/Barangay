@@ -41,10 +41,15 @@ export function createApp(ctx: AppContext, bootstrapCache = new BootstrapCache()
   // The SMS gateway may deliver a batch of texts that piled up while its phone was offline (up
   // to 100 × 2,000 characters). Refusing it would refuse every retry too: those HELP texts would
   // never arrive. Only this path takes more, and the route checks its secret before using it.
+  // An invisible NUL character (pasted text) can't be stored by Postgres: leave it out here, so it
+  // never costs anyone the message around it.
+  const reviver = (_key: string, value: unknown) =>
+    typeof value === 'string' ? value.replaceAll('\0', '') : value;
   app.use(
     `${API_PREFIX}/webhooks`,
     express.json({
       limit: '512kb',
+      reviver,
       // Webhook signatures are computed over the exact bytes sent, so keep them.
       verify: (req, _res, buffer) => {
         (req as express.Request).rawBody = buffer;
@@ -59,7 +64,7 @@ export function createApp(ctx: AppContext, bootstrapCache = new BootstrapCache()
   );
   // Everything else is tiny by design (DESIGN §7). A small limit also blocks abuse. (A body the
   // webhook parser already read is skipped here.)
-  app.use(express.json({ limit: '32kb' }));
+  app.use(express.json({ limit: '32kb', reviver }));
 
   const api = Router();
   // Public demo, during the nightly rebuild (a few seconds): "try again shortly". Phones treat a

@@ -9,13 +9,14 @@ import {
   type SyncPushResponse,
 } from '@barangay/shared';
 import type { AppContext } from '../context';
+import { describeError, isBadValue } from '../db/errors';
 import { helpRequests } from '../db/schema';
 import { HttpError, isUuid, parseInput } from '../http';
 import { toResidentHelpRequest } from '../mappers';
 import { helpRequestCancel, helpRequestCreate } from '../sync/help-ops';
 import { checkInCreate, residentUpsert } from '../sync/resident-ops';
 import { helpRequestEvent, helpRequestLog } from '../sync/staff-ops';
-import { rejected, type OpContext, type OpHandler } from '../sync/types';
+import { rejected, type OpContext, type OpHandler, type OpOutcome } from '../sync/types';
 
 /** Op type → handler. */
 export const OP_HANDLERS: Record<string, OpHandler> = {
@@ -83,7 +84,16 @@ export function syncRouter(ctx: AppContext): Router {
     const results: SyncOpResult[] = [];
     for (const op of ops) {
       const handler = OP_HANDLERS[op.type];
-      const outcome = handler ? await handler(op.data, oc) : rejected('unknown_type');
+      let outcome: OpOutcome;
+      try {
+        outcome = handler ? await handler(op.data, oc) : rejected('unknown_type');
+      } catch (error) {
+        // A value the database can't store: refuse this one only. Failing the whole push would
+        // make the phone send it again for ever, with a call for help stuck behind it.
+        if (!isBadValue(error)) throw error;
+        console.warn(describeError(error));
+        outcome = rejected('invalid');
+      }
       results.push({ opId: op.opId, ...outcome });
     }
 

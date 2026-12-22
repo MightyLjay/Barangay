@@ -53,10 +53,12 @@ export function authRouter(ctx: AppContext): Router {
     };
   }
 
-  // Slows down password guessing. Staff sign-ins are rare, so this never bothers real users.
+  // Slows down password guessing. Only wrong tries count: when an emergency starts, a whole team
+  // may sign in at once from the municipal hall's one address.
   const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: ctx.env.NODE_ENV === 'test' ? 1000 : 20,
+    skipSuccessfulRequests: true,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: { error: 'too_many_attempts', message: 'Too many sign-in attempts. Try again later.' },

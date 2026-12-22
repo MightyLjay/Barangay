@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
+import { describeError, isBadValue } from '../db/errors';
 import { HttpError } from '../http';
 
 /** Every error response has the same shape: { error: <code>, message: <text>, issues? }. */
@@ -20,7 +21,11 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   // Errors from express.json() carry a status, e.g. 400 (bad JSON) or 413 (body too large).
   const status: number = typeof err?.status === 'number' ? err.status : 500;
   if (status >= 500) {
-    console.error(err);
+    if (isBadValue(err)) {
+      res.status(400).json({ error: 'bad_value', message: 'A value in the request is not valid' });
+      return;
+    }
+    console.error(describeError(err));
     res.status(500).json({ error: 'internal_error', message: 'Something went wrong' });
     return;
   }

@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
 import { toGsm7 } from '@barangay/shared';
 import type { Db, Tx } from '../db/client';
+import { describeError } from '../db/errors';
 import { smsMessages } from '../db/schema';
 import { SmsSendError, type SmsProvider } from './providers';
 
@@ -126,7 +127,7 @@ async function record(db: Db, row: Row, result: Result) {
       return settle(db, row, { ok: true, providerMsgId: null });
     });
   } catch (error) {
-    console.error(`SMS ${row.id}: could not record the send result`, String(error).slice(0, 200));
+    console.error(`SMS ${row.id}: could not record the send result`, describeError(error));
   }
 }
 
@@ -304,7 +305,7 @@ export function startSmsWorker(
       // A wake() during this run may be for texts committed after the check above.
       maybeUnsent = unsent || wakes !== wakesBefore;
     } catch (error) {
-      log(`SMS queue: ${(error as Error).message}`);
+      log(`SMS queue: ${describeError(error)}`);
     } finally {
       running = false;
     }

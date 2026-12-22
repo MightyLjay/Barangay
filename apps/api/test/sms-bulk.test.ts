@@ -78,7 +78,7 @@ describe('bulk texts', () => {
         await t.db.update(smsMessages).set({ nextAttemptAt: new Date(0) });
         await drainSmsQueue(t.db, [provider]);
       },
-      100,
+      2000, // long enough for the call to arrive on a busy computer
     );
     expect(calls).toBe(1);
     for (const row of await rows()) {

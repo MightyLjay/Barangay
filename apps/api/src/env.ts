@@ -100,12 +100,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   if (env.NODE_ENV === 'production' && !env.DATABASE_URL) {
     throw new Error('DATABASE_URL is required in production (PGlite is for development only).');
   }
-  if (
-    env.NODE_ENV === 'production' &&
-    env.SMS_PROVIDER !== 'console' &&
-    !env.SMS_WEBHOOK_TOKEN &&
-    !env.SMS_WEBHOOK_SIGNING_KEY
-  ) {
+  if (env.SMS_PROVIDER !== 'console' && !env.SMS_WEBHOOK_TOKEN && !env.SMS_WEBHOOK_SIGNING_KEY) {
     throw new Error(
       'SMS_WEBHOOK_TOKEN or SMS_WEBHOOK_SIGNING_KEY is required when a real SMS provider is configured.',
     );

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { loadEnv, type Env } from './env';
 import { createDatabase } from './db/client';
+import { describeError } from './db/errors';
 import { seedDemoData } from './db/seed';
 import { organizations } from './db/schema';
 import { createApp } from './app';
@@ -39,7 +40,7 @@ if (env.DEMO_MODE) {
     await resetDemoIfDue(database.db, console.log);
   } catch (error) {
     demoBuildFailed = true;
-    console.error('Demo build failed; trying again in 10 minutes:', error);
+    console.error('Demo build failed; trying again in 10 minutes:', describeError(error));
   }
 }
 
@@ -55,14 +56,19 @@ if (env.NODE_ENV === 'development' && !env.DEMO_MODE) {
   });
 }
 
-const [org] = await database.db
-  .select({ id: organizations.id })
-  .from(organizations)
-  .where(eq(organizations.slug, env.DEFAULT_ORG_SLUG));
+async function findOrganization() {
+  const [row] = await database.db
+    .select({ id: organizations.id })
+    .from(organizations)
+    .where(eq(organizations.slug, env.DEFAULT_ORG_SLUG));
+  return row ?? null;
+}
+const org = await findOrganization();
 if (!org) {
   console.error(
     `Organization "${env.DEFAULT_ORG_SLUG}" does not exist. Create it first ` +
-      '(development: npm run db:seed -w @barangay/api).',
+      '(a real deployment: npm run db:setup -w @barangay/api, see docs/DEPLOYMENT.md; ' +
+      'development: npm run db:seed -w @barangay/api).',
   );
   process.exit(1);
 }
@@ -90,6 +96,7 @@ if (env.DEMO_MODE) {
   const schedule = (delayMs: number) => {
     const timer = setTimeout(() => {
       let failed = false;
+      let stayClosed = false;
       resetDemoIfDue(database.db, console.log, () => {
         ctx.resetting = true;
       })
@@ -99,12 +106,15 @@ if (env.DEMO_MODE) {
           bootstrapCache.invalidate(reset.orgId);
           smsWorker.wake(); // the rebuilt activity queued its replies and alert
         })
-        .catch((error: unknown) => {
+        .catch(async (error: unknown) => {
           failed = true;
-          console.error('Demo reset failed; trying again in 10 minutes:', error);
+          console.error('Demo reset failed; trying again in 10 minutes:', describeError(error));
+          // Without its organization the demo would refuse what phones send, for good. Keep
+          // answering "try again shortly" until the retry has built it.
+          stayClosed = !(await findOrganization().catch(() => null));
         })
         .finally(() => {
-          ctx.resetting = false;
+          ctx.resetting = stayClosed;
           schedule(failed ? RETRY_MS : untilNextReset());
         });
     }, delayMs);

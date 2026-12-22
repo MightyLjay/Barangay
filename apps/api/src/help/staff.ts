@@ -173,7 +173,8 @@ export async function listHelpRequests(
   const [open, closed] = await Promise.all([
     select()
       .where(and(scopeCondition(staff), isOpen))
-      .orderBy(desc(helpRequests.updatedAt))
+      // If a flood ever reaches the limit, the ones waiting longest must stay on the list.
+      .orderBy(asc(helpRequests.receivedAt))
       .limit(OPEN_LIMIT),
     select()
       .where(

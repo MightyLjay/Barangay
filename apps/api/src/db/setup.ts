@@ -6,13 +6,17 @@ import type { Db } from './client';
 import { organizations, users } from './schema';
 import { hashPassword } from '../auth/crypto';
 import { writeAudit } from '../audit';
+import { DEMO_ORG_SLUG } from '../env';
 
 export const NewOrganizationSchema = z.object({
   /** Short web-safe name, also DEFAULT_ORG_SLUG. Never changes. */
   slug: z
     .string()
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, digits and dashes')
-    .max(40),
+    .max(40)
+    .refine((slug) => slug !== DEMO_ORG_SLUG, {
+      message: `"${DEMO_ORG_SLUG}" is the public demo, which is wiped every night: use another name`,
+    }),
   name: z.string().trim().min(1).max(120),
   type: z.enum(ORG_TYPES).default('lgu'),
   adminName: z.string().trim().min(1).max(120),
