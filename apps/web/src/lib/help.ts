@@ -8,7 +8,7 @@ import {
 } from '@barangay/shared';
 import { apiFetch, ApiError } from './api';
 import { db, type LocalHelpRequest } from './db';
-import { deviceHeader, ensureDevice } from './device';
+import { deviceHeader, ensureDevice, renewDevice } from './device';
 import { enqueue, flushOutbox, onSettled } from './outbox';
 import { sendPhotos, type PreparedPhoto } from './photos';
 
@@ -111,8 +111,30 @@ export async function cancelHelpRequest(id: string): Promise<void> {
   void flushOutbox();
 }
 
+/**
+ * The server has retired this phone's identity: "Remove my information" went through, but the
+ * answer never reached the phone. Asking for help must still work, so the phone takes a new
+ * identity and sends the same request once more. Once per request, so this can't loop.
+ */
+async function resendAsNewPhone(data: HelpRequestInput): Promise<boolean> {
+  return db.transaction('rw', [db.device, db.profile, db.helpRequests, db.outbox], async () => {
+    const local = await db.helpRequests.get(data.id);
+    if (!local || local.retried) return false;
+    const device = await renewDevice();
+    await db.profile.update('me', { id: device.id });
+    await db.helpRequests.update(data.id, { retried: true });
+    await enqueue('help_request.create', data);
+    return true;
+  });
+}
+
 onSettled('help_request.create', async (op, result) => {
-  const { id } = op.data as HelpRequestInput;
+  const data = op.data as HelpRequestInput;
+  const { id } = data;
+  if (result.reason === 'device_mismatch' && (await resendAsNewPhone(data))) {
+    void flushOutbox();
+    return;
+  }
   if (result.status === 'rejected') {
     await db.helpRequests.update(id, {
       delivery: 'rejected',

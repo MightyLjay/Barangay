@@ -136,6 +136,8 @@ export type LocalHelpRequest = {
   resolvedAt: string | null;
   /** Server time of the last change we know about. */
   updatedAt: string | null;
+  /** Sent again once under a new identity (see help.ts). */
+  retried?: boolean;
   /** The person asked to cancel; waiting for the server. */
   cancelRequested: boolean;
   /** The server refused the cancellation (responders already on the way). */
