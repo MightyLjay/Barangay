@@ -156,7 +156,7 @@ export function HelpStatus() {
         </div>
       }
     >
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
         <div className="flex flex-col gap-6">
           {(request.delivery !== 'sent' || request.lostAt || shouldPoll || showSms) && (
             <section className="flex flex-col gap-3">
@@ -246,7 +246,7 @@ export function HelpStatus() {
               {details.map(([term, value]) => (
                 <div
                   key={term}
-                  className="grid gap-1 border-b border-rule py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4"
+                  className="grid grid-cols-[minmax(0,1fr)] gap-1 border-b border-rule py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4"
                 >
                   <dt className={`${LABEL} pt-0.5 text-chart-2`}>{term}</dt>
                   <dd className="text-base break-words">{value}</dd>

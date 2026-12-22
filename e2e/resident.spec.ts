@@ -378,4 +378,23 @@ test.describe('resident', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByLabel('Barangay')).toBeFocused();
   });
+
+  test('long names and pasted map links stay inside the screen', async ({ page }) => {
+    const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+    const screen = page.viewportSize()!.width;
+    await registerResident(page, 'W'.repeat(80));
+    await page.goto('/safe');
+    await page.getByRole('button', { name: 'Send: we are safe' }).click();
+    await expect(page.getByText('Sent to your barangay')).toBeVisible({ timeout: 20_000 });
+    expect(await width()).toBeLessThanOrEqual(screen);
+
+    await page.goto('/help');
+    await chooseNeed(page, 'Other');
+    await page
+      .getByLabel('Landmark or address')
+      .fill('https://www.google.com/maps/place/San+Isidro+Chapel/@14.5995124,120.9842195,17z/data');
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText('What you sent')).toBeVisible();
+    expect(await width()).toBeLessThanOrEqual(screen);
+  });
 });
