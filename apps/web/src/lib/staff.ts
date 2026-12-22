@@ -10,6 +10,7 @@ import {
   type HelpRequestInput,
   type HelpRequestStatus,
   type StaffEventInput,
+  type StaffHelpRequest,
   type StaffRole,
 } from '@barangay/shared';
 import { apiFetch, ApiError, NetworkError } from './api';
@@ -187,15 +188,16 @@ async function doRefresh(): Promise<void> {
       await staffFetch<unknown>(`/help-requests${query}`),
     );
     const replace = !cursor || data.reset === true;
-    const written = await db.transaction('rw', [db.staffRequests, db.staffSession], async () => {
+    const tables = [db.staffRequests, db.staffSession, db.outbox];
+    const written = await db.transaction('rw', tables, async () => {
       if (!(await stillSignedIn(session.token))) return false;
-      if (replace) await db.staffRequests.clear();
+      const gone = replace ? await db.staffRequests.toCollection().primaryKeys() : data.gone;
       await db.staffRequests.bulkPut(replace ? data.items : await newerThanLocal(data.items));
-      if (data.gone) await db.staffRequests.bulkDelete(data.gone);
       await db.staffSession.update('me', {
         listCursor: data.cursor,
         listFetchedAt: Date.now(),
         textsWaiting: data.textsWaiting ?? 0,
+        leaving: await takeOff(gone ?? [], data.items),
       });
       return true;
     });
@@ -203,6 +205,22 @@ async function doRefresh(): Promise<void> {
     cursor = data.cursor;
   }
   await me;
+}
+
+/**
+ * Takes requests that left this person's list off the phone, unless they are `listed` again. One
+ * with an update still here waits (returned) until that is sent or put away: a refusal has to say
+ * which request it was about.
+ */
+async function takeOff(gone: string[], listed: StaffHelpRequest[]): Promise<string[]> {
+  const waiting = (await db.staffSession.get('me'))?.leaving ?? [];
+  const back = new Set(listed.map((request) => request.id));
+  const off = [...new Set([...waiting, ...gone])].filter((id) => !back.has(id));
+  if (off.length === 0) return [];
+  const updates = await db.outbox.filter((op) => op.type === 'help_request.event').toArray();
+  const updated = new Set(updates.map((op) => (op.data as StaffEventInput).helpRequestId));
+  await db.staffRequests.bulkDelete(off.filter((id) => !updated.has(id)));
+  return off.filter((id) => updated.has(id));
 }
 
 /**

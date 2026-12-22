@@ -1,10 +1,10 @@
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HelpRequestInput } from '@barangay/shared';
+import type { HelpRequestInput, StaffHelpRequest } from '@barangay/shared';
 import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
 import { flushOutbox } from '../src/lib/outbox';
-import { refreshStaffList } from '../src/lib/staff';
+import { refreshStaffList, sendStaffEvent } from '../src/lib/staff';
 import { StaffNewRequest } from '../src/staff/StaffNewRequest';
 import { StaffRequestDetail } from '../src/staff/StaffRequestDetail';
 import { StaffRequests } from '../src/staff/StaffRequests';
@@ -193,6 +193,53 @@ describe('the request list', () => {
     await until(() => expect(rows()).toBe(100));
   });
 
+  it('always shows the open requests someone is on, below the ones waiting longer', async () => {
+    await signedIn(RESPONDER_USER);
+    const mine = request({
+      status: 'en_route',
+      assignedTo: RESPONDER_USER.id,
+      landmark: 'My task',
+    });
+    const justTaken = request({ landmark: 'Taken without signal' });
+    const others = Array.from({ length: 120 }, () =>
+      request({ receivedAt: '2026-12-22T01:00:00Z' }),
+    );
+    await db.staffRequests.bulkPut([mine, justTaken, ...others]);
+    await sendStaffEvent(justTaken.id, { toStatus: 'acknowledged' });
+    openScreens(screens, '/staff');
+    await until(() => expect(rows()).toBe(102));
+    const links = [...document.querySelectorAll('a[href^="/staff/requests/"]')];
+    expect(links[0]!.textContent).not.toMatch(/My task|Taken/);
+    expect(links.slice(-2).map((link) => link.textContent)).toEqual([
+      expect.stringContaining('Taken without signal'),
+      expect.stringContaining('My task'),
+    ]);
+    button('Show 20 more').click();
+    await until(() => expect(rows()).toBe(122));
+    expect(all('button', /^Show/)).toEqual([]);
+  });
+
+  it('stays as long as it was opened after a look at one request, until someone signs in', async () => {
+    const waiting = Array.from({ length: 150 }, () => request());
+    await db.staffRequests.bulkPut(waiting);
+    const { router } = openScreens(
+      { ...screens, '/staff/requests/:id': createElement(StaffRequestDetail) },
+      '/staff',
+    );
+    await until(() => expect(rows()).toBe(100));
+    button('Show 50 more').click();
+    await until(() => expect(rows()).toBe(150));
+    await router.navigate(`/staff/requests/${waiting[0]!.id}`);
+    await until(() => button('All requests'));
+    button('All requests').click();
+    await until(() => expect(rows()).toBe(150));
+
+    await router.navigate('/staff/texts');
+    await signedIn();
+    await router.navigate('/staff');
+    await until(() => expect(rows()).toBe(100));
+  });
+
   it('names a barangay that was archived while its requests are open', async () => {
     reportReachable(true);
     const old = { id: 9, name: 'San Roque', psgcCode: null, centerLat: null, centerLng: null };
@@ -218,7 +265,119 @@ describe('the request list', () => {
   });
 });
 
+describe('a request that left the responder’s list', () => {
+  const update = (helpRequestId: string) => ({
+    opId: 'update-1',
+    type: 'help_request.event',
+    data: {
+      eventId: crypto.randomUUID(),
+      helpRequestId,
+      kind: 'status',
+      toStatus: 'en_route',
+      note: null,
+      at: new Date().toISOString(),
+    },
+    createdAt: 1,
+    state: 'pending' as const,
+    attempts: 0,
+    nextAttemptAt: 0,
+  });
+  /** The server's next answer about the list; updates sent to it are refused. */
+  function server(answer: { gone?: string[]; reset?: boolean; items?: StaffHelpRequest[] }) {
+    reportReachable(true);
+    stubServer((path, body) => {
+      if (path.startsWith('/help-requests?')) {
+        const now = new Date().toISOString();
+        return { body: { items: [], cursor: 'later', serverTime: now, ...answer } };
+      }
+      if (path === '/auth/me') return { body: RESPONDER_USER };
+      return path === '/sync/push' ? refuse('not_found')(path, body) : { status: 404 };
+    });
+  }
+  const onPhone = async (id: string) => (await db.staffRequests.get(id)) !== undefined;
+
+  beforeEach(async () => {
+    await signedIn(RESPONDER_USER);
+    await db.staffSession.update('me', { listCursor: 'before' });
+  });
+
+  it.each(['gone', 'reset'] as const)(
+    'stays until its unsent update is answered and read (%s)',
+    async (how) => {
+      const help = request();
+      const other = request();
+      await db.staffRequests.bulkPut([help, other]);
+      await db.outbox.put(update(help.id));
+      server(how === 'gone' ? { gone: [help.id, other.id] } : { reset: true });
+      await refreshStaffList();
+      expect(await onPhone(help.id)).toBe(true);
+      expect(await onPhone(other.id)).toBe(false);
+
+      // Refused: the message can still say which request it was. The server says "gone" only once.
+      server({});
+      await flushOutbox();
+      openScreens(screens, '/staff');
+      await until(() =>
+        expect(pageText()).toContain(`#${help.refCode}: An update was not accepted.`),
+      );
+      await refreshStaffList();
+      expect(await onPhone(help.id)).toBe(true);
+
+      button('OK, got it').click();
+      await until(async () => expect(await db.outbox.count()).toBe(0));
+      await refreshStaffList();
+      await until(async () => expect(await onPhone(help.id)).toBe(false));
+    },
+  );
+
+  it('stays for good when it came back in the meantime', async () => {
+    const help = request();
+    await db.staffRequests.put(help);
+    await db.outbox.put({ ...update(help.id), nextAttemptAt: Date.now() + 60_000 });
+    server({ gone: [help.id] });
+    await refreshStaffList();
+    server({ items: [help] });
+    await refreshStaffList();
+    await db.outbox.clear();
+    server({});
+    await refreshStaffList();
+    expect(await onPhone(help.id)).toBe(true);
+  });
+});
+
 describe('the form for a phoned-in request', () => {
+  it('leaves someone alone who went on while a request from a text was saving', async () => {
+    const fromText = { id: 'text-1', phone: '+639175550123', body: 'baha na po dito' };
+    const calls = stubServer(() => ({ body: {} }));
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    const reply = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      if (!url.endsWith('/sync/push')) return reply(url, init);
+      await answered;
+      return new Response(JSON.stringify(accept(opsOf({ body: JSON.parse(init.body as string) }))));
+    });
+    const { router } = openScreens(
+      { ...screens, '/staff/requests/:id': createElement('p', null, 'another request') },
+      { pathname: '/staff/new', state: { fromText } },
+    );
+    await until(() => expect(field('Barangay').querySelectorAll('option').length).toBe(3));
+    field(/^Rescue/).click();
+    fill(field('Barangay'), '1');
+    await until(() => expect(field('Barangay').value).toBe('1'));
+    button('Save request').click();
+    await until(async () => expect(await db.outbox.count()).toBe(1));
+
+    await router.navigate('/staff/requests/other');
+    await until(() => expect(pageText()).toContain('another request'));
+    answer();
+    await until(async () => expect(await db.outbox.count()).toBe(0));
+    // The text it came from is still marked as dealt with.
+    await until(() => expect(calls.map((call) => call.path)).toContain('/sms/text-1/handled'));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(router.state.location.pathname).toBe('/staff/requests/other');
+  });
+
   it('goes to the first thing that is missing', async () => {
     openScreens(screens, '/staff/new');
     await until(() => expect(field('Barangay').querySelectorAll('option').length).toBe(3));

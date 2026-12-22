@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleCheck, Save } from 'lucide-react';
 import { normalizePhMobile } from '@barangay/shared';
@@ -6,7 +6,9 @@ import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
 import { onlyChanges, updateOrganization } from '../../lib/admin';
+import { refreshReference } from '../../lib/sync';
 import { Field, PageTitle, card, focusFirstError, primaryButton, useErrorMessage } from '../ui';
+import { useEdits } from './useEdits';
 
 /**
  * The LGU's name (shown to residents), the number residents text when there is no data, and how
@@ -17,33 +19,23 @@ export default function ManageOrganization() {
   const errorMessage = useErrorMessage();
   const { meta } = useReference();
   const org = meta?.org;
-  const [name, setName] = useState('');
-  const [smsNumber, setSmsNumber] = useState('');
-  const [privacyContact, setPrivacyContact] = useState('');
+  const { form, edit, clear } = useEdits({
+    name: org?.name ?? '',
+    smsNumber: org?.smsNumber ?? '',
+    privacyContact: org?.privacyContact ?? '',
+  });
   const [errors, setErrors] = useState<Partial<Record<'name' | 'sms', string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Fill the form once the saved copy has been read from the phone, and again only if it changes
-  // (not on every new object with the same values).
-  const savedName = org?.name;
-  const savedSms = org?.smsNumber;
-  const savedPrivacy = org?.privacyContact;
-  useEffect(() => {
-    if (savedName === undefined) return;
-    // eslint-disable-next-line react/set-state-in-effect -- the copy arrives after the first render
-    setName(savedName);
-    setSmsNumber(savedSms ?? '');
-    setPrivacyContact(savedPrivacy ?? '');
-  }, [savedName, savedSms, savedPrivacy]);
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!org) return;
     const next: typeof errors = {};
-    if (!name.trim()) next.name = t('manage.required');
-    if (smsNumber.trim() && !normalizePhMobile(smsNumber)) next.sms = t('profile.phoneInvalid');
+    if (!form.name.trim()) next.name = t('manage.required');
+    if (form.smsNumber.trim() && !normalizePhMobile(form.smsNumber))
+      next.sms = t('profile.phoneInvalid');
     setErrors(next);
     if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
     setBusy(true);
@@ -51,12 +43,15 @@ export default function ManageOrganization() {
     setSaved(false);
     try {
       const input = {
-        name: name.trim(),
-        smsNumber: smsNumber.trim() || null,
-        privacyContact: privacyContact.trim() || null,
+        name: form.name.trim(),
+        smsNumber: form.smsNumber.trim() || null,
+        privacyContact: form.privacyContact.trim() || null,
       };
       const changes = onlyChanges(input, { ...org, privacyContact: org.privacyContact ?? null });
       if (changes) await updateOrganization(changes);
+      // Nothing to send, but another admin may have changed it since this copy was downloaded.
+      else void refreshReference({ force: true });
+      clear();
       setSaved(true);
     } catch (err) {
       setFailure(errorMessage(err));
@@ -79,8 +74,8 @@ export default function ManageOrganization() {
       <form onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
         <Field label={t('manage.orgName')} hint={t('manage.orgNameHint')} error={errors.name}>
           <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={form.name}
+            onChange={(e) => edit({ name: e.target.value })}
             maxLength={120}
             aria-invalid={Boolean(errors.name)}
             className={inputClass}
@@ -90,16 +85,16 @@ export default function ManageOrganization() {
           <input
             type="tel"
             inputMode="tel"
-            value={smsNumber}
-            onChange={(e) => setSmsNumber(e.target.value)}
+            value={form.smsNumber}
+            onChange={(e) => edit({ smsNumber: e.target.value })}
             aria-invalid={Boolean(errors.sms)}
             className={inputClass}
           />
         </Field>
         <Field label={t('manage.privacyContact')} hint={t('manage.privacyContactHint')}>
           <textarea
-            value={privacyContact}
-            onChange={(e) => setPrivacyContact(e.target.value)}
+            value={form.privacyContact}
+            onChange={(e) => edit({ privacyContact: e.target.value })}
             maxLength={200}
             rows={2}
             className={`${inputClass} py-2`}

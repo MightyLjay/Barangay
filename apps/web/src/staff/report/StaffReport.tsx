@@ -15,8 +15,9 @@ import { ByBarangay, ByNeed, Centers } from './tables';
 
 /**
  * The situation report: one page an LGU can print or forward after (or during) an incident.
- * Its numbers all come from the server's summary, so a past emergency is complete too; nothing is
- * typed in. Laid out as the bulletin's ruled tables, and printable on A4 (the app's frame drops away).
+ * Its numbers all come from the server; nothing is typed in. For a past emergency the requests and
+ * check-ins are those of the whole emergency, but the centers are as they are today. Laid out as
+ * the bulletin's ruled tables, and printable on A4 (the app's frame drops away).
  */
 export default function StaffReport() {
   const { t, i18n } = useTranslation();

@@ -12,7 +12,7 @@ import { formatPhone } from '../lib/format';
 import type { SendAgain } from './request/RefusedLog';
 import type { FromText } from './texts/StaffTexts';
 import { useStaffSession } from './hooks';
-import { focusFirstError, useRefusal } from './ui';
+import { focusFirstError, useRefusal, useStillHere } from './ui';
 
 type Errors = Partial<Record<'type' | 'barangayId' | 'phone', string>>;
 
@@ -55,6 +55,7 @@ export function StaffNewRequest() {
   );
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
+  const stillHere = useStillHere();
 
   if (!session) return null;
   const allowed = barangays.filter(
@@ -105,10 +106,10 @@ export function StaffNewRequest() {
         } catch {
           notice = t('texts.requestSavedNotLinked');
         }
-        navigate('/staff/texts', { replace: true, state: { notice } });
+        if (stillHere()) navigate('/staff/texts', { replace: true, state: { notice } });
         return;
       }
-      navigate('/staff', { replace: true, state: { logged: requestId } });
+      if (stillHere()) navigate('/staff', { replace: true, state: { logged: requestId } });
     } finally {
       setBusy(false);
     }

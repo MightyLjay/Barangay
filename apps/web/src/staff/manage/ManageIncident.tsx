@@ -25,6 +25,7 @@ import {
   usePause,
   useServerData,
 } from '../ui';
+import { useEdits } from './useEdits';
 
 /**
  * The current emergency. Declaring one shows a banner to every resident and groups new
@@ -62,9 +63,10 @@ export default function ManageIncident() {
           <ActiveIncident
             key={active.id}
             incident={active}
-            onSaved={(message) => {
+            onSaved={(message, saved) => {
               setTaken(false);
               setNotice(message);
+              if (saved) list.setData((all) => all?.map((i) => (i.id === saved.id ? saved : i)));
               void list.reload();
             }}
           />
@@ -234,27 +236,25 @@ function ActiveIncident({
   onSaved,
 }: {
   incident: Incident;
-  onSaved: (message: string) => void;
+  onSaved: (message: string, saved?: Incident) => void;
 }) {
   const { t, i18n } = useTranslation();
   const errorMessage = useErrorMessage();
-  /** What the server had when this form was filled in: only differences from it are sent. */
-  const [saved, setSaved] = useState(incident);
-  const [name, setName] = useState(incident.name);
-  const [type, setType] = useState<IncidentType>(incident.type);
-  const [signal, setSignal] = useState<number | null>(incident.windSignal);
+  const server = { name: incident.name, type: incident.type, windSignal: incident.windSignal };
+  const { form, edit, clear } = useEdits(server);
+  /** The emergency as this person has seen it: another admin may have changed it since. */
+  const [seen, setSeen] = useState(server);
   const [error, setError] = useState<string | undefined>();
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [paused, pause] = usePause();
 
-  async function run(action: () => Promise<unknown>, message: string) {
+  async function run(action: () => Promise<Incident | undefined>, message: string) {
     setBusy(true);
     setFailure(null);
     try {
-      await action();
-      onSaved(message);
+      onSaved(message, await action());
     } catch (err) {
       setFailure(errorMessage(err));
     } finally {
@@ -264,22 +264,18 @@ function ActiveIncident({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) {
+    if (!form.name.trim()) {
       setError(t('manage.required'));
       return focusFirstError(event.currentTarget);
     }
     setError(undefined);
-    const changes = onlyChanges(
-      { name: name.trim(), type, windSignal: type === 'typhoon' ? signal : null },
-      saved,
-    );
+    const windSignal = form.type === 'typhoon' ? form.windSignal : null;
+    const changes = onlyChanges({ name: form.name.trim(), type: form.type, windSignal }, server);
     void run(async () => {
-      if (!changes) return;
-      const next = await updateIncident(incident.id, changes);
-      setSaved(next);
-      setName(next.name);
-      setType(next.type);
-      setSignal(next.windSignal);
+      const saved = changes ? await updateIncident(incident.id, changes) : undefined;
+      setSeen({ ...server, ...changes });
+      clear();
+      return saved;
     }, t('manage.saved'));
   }
 
@@ -294,14 +290,19 @@ function ActiveIncident({
             {t('dashboard.since', { time: formatDateTime(incident.startedAt, i18n.language) })}
           </p>
         </div>
+        {onlyChanges(server, seen) && (
+          <Alert tone="info" icon={Info}>
+            {t('manage.incidentChanged')}
+          </Alert>
+        )}
         <IncidentFields
-          name={name}
-          type={type}
+          name={form.name}
+          type={form.type}
           error={error}
-          onName={setName}
-          onType={setType}
-          signal={signal}
-          onSignal={setSignal}
+          onName={(name) => edit({ name })}
+          onType={(type) => edit({ type })}
+          signal={form.windSignal}
+          onSignal={(windSignal) => edit({ windSignal })}
         />
         <button type="submit" disabled={busy} className={primaryButton}>
           <Save aria-hidden="true" className="size-5" />

@@ -34,6 +34,18 @@ const POLL_MS = 30_000;
 /** Rows drawn at a time: hundreds of them freeze a cheap phone. */
 const PAGE = 100;
 
+/** Kept while someone looks at a request and comes back; another sign-in starts over. */
+let lastLimit = { token: '', limit: PAGE };
+
+function useLimit(token = ''): [number, (limit: number) => void] {
+  const [current, setCurrent] = useState(lastLimit);
+  function setLimit(limit: number) {
+    lastLimit = { token, limit };
+    setCurrent(lastLimit);
+  }
+  return [current.token === token ? current.limit : PAGE, setLimit];
+}
+
 function isOpen(request: StaffHelpRequest) {
   return (OPEN_HELP_STATUSES as readonly string[]).includes(request.status);
 }
@@ -65,7 +77,7 @@ export function StaffRequests() {
   const [tab, setTab] = useState<'open' | 'closed'>('open');
   const [type, setType] = useState<HelpRequestType | ''>('');
   const [barangayId, setBarangayId] = useState<number | ''>('');
-  const [limit, setLimit] = useState(PAGE);
+  const [limit, setLimit] = useLimit(session?.token);
   const [refreshing, setRefreshing] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
@@ -110,6 +122,16 @@ export function StaffRequests() {
     );
 
   if (!session) return null;
+  // The open requests this person is on are always drawn, whatever the limit.
+  const others =
+    tab === 'open'
+      ? shown.filter(
+          ({ request }) =>
+            request.assignedTo !== session.user.id && !pendingByRequest.has(request.id),
+        )
+      : shown;
+  const hidden = new Set(others.slice(limit));
+  const drawn = shown.filter((item) => !hidden.has(item));
   const isAdmin = session.user.role === 'admin';
   const myBarangays = isAdmin
     ? barangays
@@ -352,7 +374,7 @@ export function StaffRequests() {
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {shown.slice(0, limit).map(({ request, status }) => (
+          {drawn.map(({ request, status }) => (
             <RequestRow
               key={request.id}
               request={request}
@@ -371,13 +393,13 @@ export function StaffRequests() {
           ))}
         </ul>
       )}
-      {shown.length > limit && (
+      {hidden.size > 0 && (
         <button
           type="button"
           onClick={() => setLimit(limit + PAGE)}
           className={`${secondaryButton} self-center`}
         >
-          {t('staff.showMore', { count: Math.min(PAGE, shown.length - limit) })}
+          {t('staff.showMore', { count: Math.min(PAGE, hidden.size) })}
         </button>
       )}
     </div>

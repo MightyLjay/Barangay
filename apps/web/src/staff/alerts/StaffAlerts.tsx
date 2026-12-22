@@ -166,6 +166,13 @@ function Compose({
   const [review, setReview] = useState<Checked | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  /**
+   * The same words, places and SMS choice keep one id until an alert is sent, also after "Change
+   * the message": the server sends an id only once, so nobody is texted (and paid for) twice.
+   */
+  const sendIds = useRef(new Map<string, string>());
+  /** The last alert that got no answer: it may be out already. */
+  const [unanswered, setUnanswered] = useState<string | null>(null);
 
   // Counts edits, so a preview that comes back after the draft changed is thrown away.
   const edits = useRef(0);
@@ -197,7 +204,10 @@ function Compose({
     try {
       const preview = await previewBroadcast(input);
       if (edits.current === checkedEdit) {
-        setReview({ input: { ...input, sendId: crypto.randomUUID() }, preview });
+        const same = sameAlert(input);
+        const sendId = sendIds.current.get(same) ?? crypto.randomUUID();
+        sendIds.current.set(same, sendId);
+        setReview({ input: { ...input, sendId }, preview });
       }
     } catch (err) {
       setFailure(errorMessage(err));
@@ -212,17 +222,26 @@ function Compose({
     setFailure(null);
     try {
       const sent = await sendBroadcast(review.input);
+      sendIds.current.clear();
+      setUnanswered(null);
       setDraft(EMPTY);
       setReview(null);
       onSent(sent);
     } catch (err) {
-      const noAnswer = err instanceof NetworkError;
-      setFailure(noAnswer ? t('alertsAdmin.noAnswer') : errorMessage(err));
-      if (noAnswer) onNoAnswer();
+      if (err instanceof NetworkError) {
+        setUnanswered(sameAlert(review.input));
+        onNoAnswer();
+      } else {
+        setFailure(errorMessage(err));
+      }
     } finally {
       setBusy(false);
     }
   }
+
+  const again = review !== null && sameAlert(review.input) === unanswered;
+  const mayBeOut =
+    unanswered === null ? null : again ? t('alertsAdmin.noAnswer') : t('alertsAdmin.noAnswerEdit');
 
   const counter = (value: string) =>
     t('alertsAdmin.characters', { count: value.length, max: BROADCAST_MAX_LENGTH });
@@ -316,7 +335,7 @@ function Compose({
           <p className="ml-9 text-sm text-chart-2">{t('alertsAdmin.alsoSmsHint')}</p>
         </div>
 
-        {failure && !review && <p className={errorClass}>{failure}</p>}
+        {(failure ?? mayBeOut) && !review && <p className={errorClass}>{failure ?? mayBeOut}</p>}
         {!review && (
           <button type="submit" disabled={busy} className={`${primaryButton} self-start`}>
             {t('alertsAdmin.review')}
@@ -328,11 +347,14 @@ function Compose({
         <Review
           review={review}
           busy={busy}
-          failure={failure}
+          failure={failure ?? mayBeOut}
           targetLabel={targetLabel(review.input.targetBarangayIds)}
           language={lang}
           onSend={() => void confirm()}
-          onEdit={() => setReview(null)}
+          onEdit={() => {
+            setReview(null);
+            setFailure(null);
+          }}
         />
       )}
     </section>
@@ -341,6 +363,11 @@ function Compose({
 
 /** A checked draft. Its `sendId` is the same for every press of Send. */
 type Checked = { input: SendBroadcastInput; preview: BroadcastPreview };
+
+/** Equal for two alerts that say the same to the same people in the same way. */
+function sameAlert({ bodyEn, bodyTl, targetBarangayIds, sendSms }: BroadcastInput): string {
+  return JSON.stringify([bodyEn, bodyTl, [...targetBarangayIds].sort((a, b) => a - b), sendSms]);
+}
 
 function Review({
   review: { input, preview },

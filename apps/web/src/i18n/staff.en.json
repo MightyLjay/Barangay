@@ -370,7 +370,8 @@
     "windSignal": "PAGASA wind signal",
     "windSignalHint": "As PAGASA's latest bulletin gives it for your area. Residents see it at the top of Home; update it with each bulletin.",
     "windSignalNone": "None",
-    "incidentTaken": "Someone else just declared an emergency. It is shown here now."
+    "incidentTaken": "Someone else just declared an emergency. It is shown here now.",
+    "incidentChanged": "Someone else changed this emergency. It is shown here as it is now."
   },
   "texts": {
     "waiting_one": "{{count}} text could not be read and needs a person.",
@@ -478,7 +479,8 @@
     "withdrawYes": "Withdraw alert",
     "keep": "Keep it",
     "withdrawDone": "Alert withdrawn.",
-    "noAnswer": "The server did not answer. The alert may already be out: look under Sent alerts. You can press Send again, it goes out only once."
+    "noAnswer": "The server did not answer. The alert may already be out: look under Sent alerts. You can press Send again, it goes out only once.",
+    "noAnswerEdit": "The server did not answer, so your earlier alert may already be out. Look under Sent alerts first: a changed message goes out as another alert."
   },
   "report": {
     "open": "Situation report",

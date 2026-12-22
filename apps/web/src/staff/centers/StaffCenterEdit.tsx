@@ -32,6 +32,7 @@ import {
   linkButton,
   primaryButton,
   useErrorMessage,
+  useStillHere,
 } from '../ui';
 
 type Form = {
@@ -126,6 +127,7 @@ export default function StaffCenterEdit() {
   const [failure, setFailure] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(id));
   const [busy, setBusy] = useState(false);
+  const stillHere = useStillHere();
   const [locating, setLocating] = useState(false);
 
   useEffect(() => {
@@ -244,7 +246,7 @@ export default function StaffCenterEdit() {
       } else {
         await updateFacility(facility.id, { ...daily, version: facility.version });
       }
-      navigate('/staff/centers');
+      if (stillHere()) navigate('/staff/centers');
     } catch (err) {
       setFailure(errorMessage(err));
       // Someone saved in between. Keep what this person changed, take the other person's

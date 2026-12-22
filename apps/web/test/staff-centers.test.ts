@@ -43,6 +43,38 @@ describe('editing a center', () => {
   });
 });
 
+it('a slow save does not pull someone back who already went on', async () => {
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  stubServer((path) => (path === '/facilities' ? { body: [gym] } : { body: gym }));
+  const reply = globalThis.fetch;
+  let saved = false;
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (url.endsWith('/facilities/5')) {
+      await answered;
+      saved = true;
+    }
+    return reply(url, init);
+  });
+  const { router } = openScreens(
+    {
+      '/staff/centers/:id': createElement(StaffCenterEdit),
+      '/staff/centers': createElement('p', null, 'the centers'),
+      '/staff': createElement('p', null, 'the requests'),
+    },
+    '/staff/centers/5',
+  );
+  await until(() => field('Capacity'));
+  button('Save').click();
+  await until(() => expect(button('Save').disabled).toBe(true));
+  await router.navigate('/staff');
+  await until(() => expect(pageText()).toContain('the requests'));
+  answer();
+  await until(() => expect(saved).toBe(true));
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(router.state.location.pathname).toBe('/staff');
+});
+
 describe('two people editing one center', () => {
   it('keeps both supplies when each changed a different one', async () => {
     const theirs: Facility = {

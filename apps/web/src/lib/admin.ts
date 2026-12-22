@@ -29,6 +29,7 @@ import {
   type BroadcastInput,
   type SendBroadcastInput,
 } from '@barangay/shared';
+import { db } from './db';
 import { staffFetch } from './staff';
 import { refreshReference } from './sync';
 
@@ -109,7 +110,11 @@ export const updateHotline = (id: number, input: UpdateHotlineRequest) =>
 
 // ── Organization, staff accounts, audit log ─────────────────────────────────────────────────
 export const updateOrganization = (input: UpdateOrganizationRequest) =>
-  send('PATCH', '/organization', input, OrganizationSchema).then(afterReferenceChange);
+  send('PATCH', '/organization', input, OrganizationSchema).then(async (org) => {
+    // The screens show the phone's copy: don't wait for the next download to have it right.
+    await db.meta.update('reference', { org });
+    return afterReferenceChange(org);
+  });
 
 export const fetchUsers = () => get('/users', StaffUserSchema.array());
 export const createUser = (input: CreateUserRequest) =>
