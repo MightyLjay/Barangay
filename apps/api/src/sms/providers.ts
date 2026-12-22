@@ -47,6 +47,24 @@ async function readFailure(response: Response): Promise<SmsSendError> {
   return new SmsSendError(`HTTP ${response.status}: ${text}`, isPermanent(response.status));
 }
 
+/** The connection was never made, so nothing can have been handed over. */
+const NOT_HANDED_OVER = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
+/**
+ * For a sender without our own message ids: it may have taken every text and only the answer got
+ * lost. Trying again would send, and bill, the same alert to everyone twice.
+ */
+function maybeSent(why: string): SmsSendError {
+  return new SmsSendError(`${why}: this text may have been sent`, true);
+}
+
 /** Development: prints the text instead of sending it. The number is partly hidden in logs. */
 export class ConsoleSmsProvider implements SmsProvider {
   readonly name = 'console';
@@ -148,15 +166,22 @@ export class SemaphoreSmsProvider implements SmsProvider {
       body: form,
       signal: AbortSignal.timeout(this.timeoutMs),
     }).catch((error: unknown) => {
-      // It may have taken all of them and only answered late. Trying again would send, and bill,
-      // the same alert to everyone twice.
-      if (error instanceof Error && error.name === 'TimeoutError') {
-        throw new SmsSendError('No answer in time: this text may have been sent', true);
-      }
-      throw error;
+      const { name, cause } = error as Error & { cause?: { code?: string } };
+      if (NOT_HANDED_OVER.has(cause?.code ?? '')) throw error;
+      throw maybeSent(name === 'TimeoutError' ? 'No answer in time' : 'The connection was lost');
     });
+    // A proxy in front of it gave up waiting: what happened behind it is unknown.
+    if (response.status === 502 || response.status === 504) {
+      throw maybeSent(`HTTP ${response.status}`);
+    }
     if (!response.ok) throw await readFailure(response);
-    const data = (await response.json().catch(() => null)) as unknown;
+    const answer = await response.text().catch(() => '');
+    let data: unknown;
+    try {
+      data = JSON.parse(answer);
+    } catch {
+      throw maybeSent(`Unexpected response "${answer.slice(0, 200)}"`);
+    }
     if (!Array.isArray(data)) {
       throw new SmsSendError(`Unexpected response: ${JSON.stringify(data).slice(0, 300)}`, false);
     }

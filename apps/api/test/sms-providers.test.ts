@@ -14,13 +14,18 @@ let received: Received[] = [];
 let close = () => {};
 afterEach(() => close());
 
-async function standIn(status: number, answer: unknown): Promise<string> {
+async function standIn(
+  status: number,
+  answer: unknown,
+  respond?: (res: ServerResponse) => void,
+): Promise<string> {
   received = [];
   const server = createServer((req, res: ServerResponse) => {
     let body = '';
     req.on('data', (chunk) => (body += String(chunk)));
     req.on('end', () => {
       received.push({ path: req.url ?? '', headers: req.headers, body });
+      if (respond) return respond(res);
       res.statusCode = status;
       res.setHeader('content-type', 'application/json');
       res.end(typeof answer === 'string' ? answer : JSON.stringify(answer));
@@ -122,6 +127,40 @@ describe('Semaphore', () => {
       const url = await standIn(200, answer);
       expect((await failure(provider(url).sendToMany(['+639171234567'], 'x'))).message).toMatch(
         /Unexpected response/,
+      );
+      close();
+    }
+  });
+
+  it('never tries again when the texts may already be on their way', async () => {
+    const started = (res: ServerResponse) => {
+      res.writeHead(200, { 'content-type': 'application/json', 'content-length': '500' });
+      res.write('[{"recipient":"6391');
+    };
+    for (const [what, respond] of [
+      ['the answer stops half-way', started],
+      ['the answer is cut off', (res) => (started(res), setTimeout(() => res.destroy(), 50))],
+      ['the line drops before an answer', (res) => res.destroy()],
+      ['a proxy gave up waiting', (res) => res.writeHead(504).end('Gateway timeout')],
+      ['a proxy lost the server', (res) => res.writeHead(502).end('Bad gateway')],
+    ] as [string, (res: ServerResponse) => void][]) {
+      const url = await standIn(200, null, respond);
+      const slow = new SemaphoreSmsProvider({ apiKey: 'test-key' }, url, 1000);
+      const error = await failure(slow.sendToMany(['+639171234567'], 'x'));
+      expect([what, error.permanent]).toEqual([what, true]);
+      expect(error.message).toContain('may have been sent');
+      close();
+    }
+  });
+
+  it('tries again when the texts were never handed over', async () => {
+    const url = await standIn(200, null);
+    close(); // nobody listens there any more
+    expect((await failure(provider(url).sendToMany(['+639171234567'], 'x'))).permanent).toBeFalsy();
+    for (const status of [429, 503]) {
+      const busy = await standIn(status, 'try later');
+      expect((await failure(provider(busy).sendToMany(['+639171234567'], 'x'))).permanent).toBe(
+        false,
       );
       close();
     }
