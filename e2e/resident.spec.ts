@@ -351,4 +351,10 @@ test.describe('resident', () => {
       await expect(failed).toBeHidden();
     }
   });
+
+  test('says so when the LGU has listed no centers yet', async ({ page }) => {
+    await editBootstrap(page, (data) => ({ ...data, facilities: [] }));
+    await page.goto('/centers');
+    await expect(page.getByText('None listed here yet.')).toBeVisible();
+  });
 });

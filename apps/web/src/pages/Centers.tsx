@@ -105,6 +105,9 @@ export function Centers() {
       }
     >
       {loaded && meta === undefined && <NotDownloaded />}
+      {meta && facilities.length === 0 && (
+        <p className="border-y border-rule py-4 text-base text-chart-2">{t('centers.none')}</p>
+      )}
 
       {facilities.length > 0 && (
         <div className="flex flex-col gap-5 lg:gap-6">
