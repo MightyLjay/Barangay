@@ -313,6 +313,8 @@
     },
     "bySms": "Ipadala na lang sa SMS",
     "bySmsHint": "Gumagamit ng karaniwang text — gumagana kahit walang mobile data. Maaaring may singil sa SMS.",
+    "smsPreviewTitle": "Walang data? Kasya sa isang text ang hiling na ito.",
+    "smsPreviewNote": "Preview: walang text na ipinapadala ang demo. Kapag may SMS number na ang barangay, may button dito na magbubukas ng messages mo na nakasulat na ang text na ito.",
     "checkNow": "Tingnan ang update",
     "waitHeading": "Habang naghihintay",
     "wait1": "Manatili sa lugar na sinabi mo, kung ligtas.",

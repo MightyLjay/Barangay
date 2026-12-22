@@ -77,10 +77,11 @@ export function HelpStatus() {
     !request.cancelRequested &&
     canTransition(request.status, 'cancelled', 'resident');
   const smsNumber = meta?.org.smsNumber;
-  const showSms =
-    Boolean(smsNumber) &&
-    request.delivery === 'queued' &&
-    (!online || now - request.createdAt > SMS_FALLBACK_AFTER_MS);
+  const stuck =
+    request.delivery === 'queued' && (!online || now - request.createdAt > SMS_FALLBACK_AFTER_MS);
+  const showSms = Boolean(smsNumber) && stuck;
+  // The demo has no number to text (any number could be a real person's), so it shows the text.
+  const showSmsPreview = !smsNumber && Boolean(meta?.demo) && stuck;
   const smsBody = buildHelpSms({
     language: i18n.language,
     type: request.type,
@@ -183,6 +184,7 @@ export function HelpStatus() {
                 )}
               </div>
               {showSms && <p className="text-sm text-chart-2">{t('help.bySmsHint')}</p>}
+              {showSmsPreview && <SmsPreview body={smsBody} />}
             </section>
           )}
 
@@ -275,6 +277,23 @@ export function HelpStatus() {
         </div>
       </div>
     </ResidentPage>
+  );
+}
+
+/** Demo only: the text "Send by SMS instead" would write, for a phone with no data at all. */
+function SmsPreview({ body }: { body: string }) {
+  const { t } = useTranslation();
+  return (
+    <figure className="flex flex-col gap-3 rounded-md border border-rule bg-white p-4">
+      <figcaption className="flex items-start gap-2.5 text-base font-semibold">
+        <MessageSquareText aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+        {t('help.smsPreviewTitle')}
+      </figcaption>
+      <p className="max-w-full self-end rounded-lg rounded-br-none bg-sea px-3.5 py-2.5 text-base break-words text-white">
+        {body}
+      </p>
+      <p className="text-sm text-chart-2">{t('help.smsPreviewNote')}</p>
+    </figure>
   );
 }
 

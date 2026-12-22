@@ -313,6 +313,8 @@
     },
     "bySms": "Send by SMS instead",
     "bySmsHint": "Uses regular text messaging — works without mobile data. Standard SMS rates may apply.",
+    "smsPreviewTitle": "No data at all? The same request fits in one text.",
+    "smsPreviewNote": "Preview: the demo sends no texts. With a barangay’s SMS number set up, a button here opens your messages with this text already written.",
     "checkNow": "Check for updates",
     "waitHeading": "While you wait",
     "wait1": "Stay where you said you are, if it is safe.",

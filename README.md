@@ -60,7 +60,7 @@ Disasters cut the signal exactly when people need help, so the app is built for 
 - After a storm, thousands of phones reconnect at once. They retry with growing, randomized delays,
   and the server answers unchanged data with `304 Not Modified` from memory.
 - If a request still can't be sent, the app offers **"Send by SMS instead"** with the text already
-  written.
+  written. (The demo has no number to text, so it shows the text, labelled as a preview.)
 - In the public demo, **Try with no signal** at the top of the app switches the signal off for the tab:
   every request then fails before it leaves the phone, exactly as with no network, so you can watch a
   request wait on the phone and go out when you bring the signal back.
