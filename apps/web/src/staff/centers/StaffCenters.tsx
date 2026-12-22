@@ -153,7 +153,7 @@ function CenterCard({
   const [error, setError] = useState<string | null>(null);
   const effective = effectiveFacilityStatus(facility);
   const isCenter = facility.kind === 'evacuation_center';
-  const amount = Number.parseInt(people, 10);
+  const amount = Number(people); // not parseInt, which reads 1.9 and 1e3 as 1
   const validAmount = Number.isInteger(amount) && amount > 0 && amount <= 10_000;
 
   async function run(action: () => Promise<Facility>, noAnswer?: string) {

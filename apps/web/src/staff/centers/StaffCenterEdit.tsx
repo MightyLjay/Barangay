@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { LocateFixed, Save, TriangleAlert } from 'lucide-react';
 import {
   FACILITY_KINDS,
+  FACILITY_MAX_PEOPLE,
   FACILITY_STATUSES,
   FacilitySchema,
   normalizePhMobile,
@@ -21,6 +22,7 @@ import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
 import { createFacility, fetchFacilities, updateFacility } from '../../lib/admin';
 import { ApiError } from '../../lib/api';
+import { formatCount } from '../../lib/format';
 import { getPosition } from '../../lib/location';
 import { useStaffSession } from '../hooks';
 import {
@@ -63,6 +65,15 @@ function suppliesFromForm(value: string): FacilitySupply[] {
   });
 }
 
+/** Each supply on its own: what this person changed, and the other person's level for the rest. */
+function mergeSupplies(mine: string, base: string, theirs: string): string {
+  const [was, now] = [base.split(','), theirs.split(',')];
+  return mine
+    .split(',')
+    .map((level, i) => (level === was[i] ? now[i] : level))
+    .join(',');
+}
+
 const EMPTY: Form = {
   name: '',
   kind: 'evacuation_center',
@@ -103,7 +114,7 @@ type Errors = Partial<Record<keyof Form, string>>;
 
 /** Add or edit an evacuation center / relief point. Responders may edit only the daily fields. */
 export default function StaffCenterEdit() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
@@ -163,7 +174,19 @@ export default function StaffCenterEdit() {
     return trimmed === '' ? null : Number(trimmed);
   }
 
-  function validate(): Errors {
+  /** `box`: the number boxes, because a value the browser can't read ("120-") arrives as empty. */
+  function peopleError(value: string, box: HTMLInputElement | null): string | undefined {
+    const count = numberOrNull(value);
+    if (box?.validity.badInput) return t('centersAdmin.wholeNumber');
+    if (count === null) return undefined;
+    if (!Number.isInteger(count) || count < 0) return t('centersAdmin.wholeNumber');
+    return count > FACILITY_MAX_PEOPLE
+      ? t('centersAdmin.tooMany', { max: formatCount(FACILITY_MAX_PEOPLE, i18n.language) })
+      : undefined;
+  }
+
+  function validate(target: HTMLFormElement): Errors {
+    const box = (name: string) => target.elements.namedItem(name) as HTMLInputElement | null;
     const next: Errors = {};
     if (isAdmin) {
       if (!form.name.trim()) next.name = t('manage.required');
@@ -175,23 +198,19 @@ export default function StaffCenterEdit() {
         next.lat = t('centersAdmin.badCoordinates');
       if (lng !== null && (Number.isNaN(lng) || lng < -180 || lng > 180))
         next.lng = t('centersAdmin.badCoordinates');
-      const capacity = numberOrNull(form.capacity);
-      if (capacity !== null && (!Number.isInteger(capacity) || capacity < 0))
-        next.capacity = t('centersAdmin.wholeNumber');
+      if (isCenter) next.capacity = peopleError(form.capacity, box('capacity'));
       if (form.contactPhone.trim() && !normalizePhMobile(form.contactPhone))
         next.contactPhone = t('profile.phoneInvalid');
     }
-    const headcount = numberOrNull(form.headcount);
-    if (headcount !== null && (!Number.isInteger(headcount) || headcount < 0))
-      next.headcount = t('centersAdmin.wholeNumber');
+    if (isCenter) next.headcount = peopleError(form.headcount, box('headcount'));
     return next;
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const next = validate();
+    const next = validate(event.currentTarget);
     setErrors(next);
-    if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
+    if (Object.values(next).some(Boolean)) return focusFirstError(event.currentTarget);
     setBusy(true);
     setFailure(null);
 
@@ -239,6 +258,7 @@ export default function StaffCenterEdit() {
           for (const key of Object.keys(form) as (keyof Form)[]) {
             if (form[key] !== base[key]) Object.assign(merged, { [key]: form[key] });
           }
+          merged.supplies = mergeSupplies(form.supplies, base.supplies, theirs.supplies);
           setFacility(current.data);
           setForm(merged);
           setFailure(t('centersAdmin.conflictMerged'));
@@ -359,6 +379,7 @@ export default function StaffCenterEdit() {
                       type="number"
                       inputMode="numeric"
                       min={0}
+                      name="capacity"
                       value={form.capacity}
                       onChange={(e) => set('capacity', e.target.value)}
                       aria-invalid={Boolean(errors.capacity)}
@@ -389,6 +410,7 @@ export default function StaffCenterEdit() {
                     type="number"
                     inputMode="numeric"
                     min={0}
+                    name="headcount"
                     value={form.headcount}
                     onChange={(e) => set('headcount', e.target.value)}
                     aria-invalid={Boolean(errors.headcount)}

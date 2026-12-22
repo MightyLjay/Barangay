@@ -259,7 +259,8 @@
     "conflictMerged": "May ibang nagbago sa center na ito nang sabay. Naitabi ang mga binago mo at napunan ang ibang field ng binago nila — suriin at i-save muli.",
     "suppliesHint": "Gaano karami pa ang natitira sa bawat isa, gaya ng makikita ng mga residente. Iwanang Walang stock kung hindi ito ipinamimigay dito.",
     "notStocked": "Walang stock",
-    "noAnswer": "Hindi sumagot ang server. Maaaring nabago na ang bilang: suriin muna bago pumindot ulit."
+    "noAnswer": "Hindi sumagot ang server. Maaaring nabago na ang bilang: suriin muna bago pumindot ulit.",
+    "tooMany": "Hanggang {{max}} lang."
   },
   "manage": {
     "title": "Settings",
@@ -364,7 +365,8 @@
     "demoLocked": "Wala sa pampublikong demo: hindi binabago ang mga account ng staff at ang detalye ng organisasyon para sa susunod na bisita.",
     "windSignal": "Wind signal ng PAGASA",
     "windSignalHint": "Ayon sa pinakabagong bulletin ng PAGASA para sa inyong lugar. Makikita ito ng mga residente sa itaas ng Home; i-update sa bawat bulletin.",
-    "windSignalNone": "Wala"
+    "windSignalNone": "Wala",
+    "incidentTaken": "May ibang kakadeklara lang ng emergency. Ito na ang ipinapakita rito."
   },
   "texts": {
     "waiting_one": "May {{count}} text na hindi nabasa ng system at kailangang basahin ng tao.",

@@ -259,7 +259,8 @@
     "conflictMerged": "Someone else changed this center at the same time. Your changes are kept and theirs are filled in for the other fields — check and save again.",
     "suppliesHint": "How much is left of each, as residents will see it. Leave an item at Not stocked if this place does not give it out.",
     "notStocked": "Not stocked",
-    "noAnswer": "The server did not answer. The number may already have changed: check it before you press again."
+    "noAnswer": "The server did not answer. The number may already have changed: check it before you press again.",
+    "tooMany": "The most is {{max}}."
   },
   "manage": {
     "title": "Settings",
@@ -364,7 +365,8 @@
     "demoLocked": "Not in the public demo: staff accounts and the organization’s details stay as they are for the next visitor.",
     "windSignal": "PAGASA wind signal",
     "windSignalHint": "As PAGASA's latest bulletin gives it for your area. Residents see it at the top of Home; update it with each bulletin.",
-    "windSignalNone": "None"
+    "windSignalNone": "None",
+    "incidentTaken": "Someone else just declared an emergency. It is shown here now."
   },
   "texts": {
     "waiting_one": "{{count}} text could not be read and needs a person.",

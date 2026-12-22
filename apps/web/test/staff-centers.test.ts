@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Facility } from '@barangay/shared';
+import { SUPPLY_ITEMS, type Facility } from '@barangay/shared';
 import StaffCenterEdit from '../src/staff/centers/StaffCenterEdit';
 import StaffCenters from '../src/staff/centers/StaffCenters';
 import { button, field, fill, openScreens, pageText, signedIn, until } from './screen';
@@ -40,6 +40,88 @@ describe('editing a center', () => {
     fill(field('People there now'), '-1');
     button('Save').click();
     await until(() => expect(document.activeElement).toBe(field('Capacity')));
+  });
+});
+
+describe('two people editing one center', () => {
+  it('keeps both supplies when each changed a different one', async () => {
+    const theirs: Facility = {
+      ...gym,
+      version: 4,
+      headcount: 31,
+      supplies: [{ item: SUPPLY_ITEMS[0], level: 'out' }],
+    };
+    const calls = stubServer((path, body) => {
+      if (path === '/facilities') return { body: [gym] };
+      if (path !== '/facilities/5') return noSignal();
+      return (body as { version: number }).version === 3
+        ? { status: 409, body: { error: 'version_conflict', current: theirs } }
+        : { body: theirs };
+    });
+    openScreens({ '/staff/centers/:id': createElement(StaffCenterEdit) }, '/staff/centers/5');
+    await until(() => field('Capacity'));
+    const supply = (i: number) =>
+      document.getElementById(`supply-${SUPPLY_ITEMS[i]}`) as HTMLSelectElement;
+    fill(supply(1), 'low');
+    button('Save').click();
+    await until(() => expect(pageText()).toContain('Someone else changed this center'));
+    expect(supply(0).value).toBe('out');
+    expect(supply(1).value).toBe('low');
+    expect(field('People there now').value).toBe('31');
+    button('Save').click();
+    await until(() => expect(calls.filter((c) => c.path === '/facilities/5')).toHaveLength(2));
+    expect(calls.findLast((c) => c.path === '/facilities/5')!.body).toMatchObject({
+      version: 4,
+      supplies: [
+        { item: SUPPLY_ITEMS[0], level: 'out' },
+        { item: SUPPLY_ITEMS[1], level: 'low' },
+      ],
+    });
+  });
+});
+
+describe('numbers of people', () => {
+  it('that the browser cannot read are not saved as empty', async () => {
+    const calls = stubServer((path) => (path === '/facilities' ? { body: [gym] } : noSignal()));
+    openScreens({ '/staff/centers/:id': createElement(StaffCenterEdit) }, '/staff/centers/5');
+    await until(() => field('People there now'));
+    // What a browser reports for "120-" in a number box.
+    fill(field('People there now'), '');
+    Object.defineProperty(field('People there now'), 'validity', { value: { badInput: true } });
+    button('Save').click();
+    await until(() => expect(pageText()).toContain('Enter a whole number, 0 or more.'));
+    expect(calls.some((c) => c.path === '/facilities/5')).toBe(false);
+  });
+
+  it('that are far too high say what the limit is', async () => {
+    stubServer((path) => (path === '/facilities' ? { body: [gym] } : noSignal()));
+    openScreens({ '/staff/centers/:id': createElement(StaffCenterEdit) }, '/staff/centers/5');
+    await until(() => field('Capacity'));
+    fill(field('Capacity'), '1000000');
+    button('Save').click();
+    await until(() => expect(pageText()).toContain('The most is 100,000.'));
+  });
+
+  it('counted at the door are taken as typed, or not at all', async () => {
+    const calls = stubServer((path) =>
+      path === '/facilities'
+        ? { body: [gym] }
+        : path === '/facilities/5/headcount'
+          ? { body: gym }
+          : noSignal(),
+    );
+    openScreens({ '/': createElement(StaffCenters) }, '/');
+    await until(() => field('How many'));
+    fill(field('How many'), '1.9');
+    await until(() => expect(button('Arrived').disabled).toBe(true));
+    fill(field('How many'), '1e3');
+    await until(() => expect(button('Arrived').disabled).toBe(false));
+    button('Arrived').click();
+    await until(() =>
+      expect(calls.find((c) => c.path === '/facilities/5/headcount')?.body).toEqual({
+        delta: 1000,
+      }),
+    );
   });
 });
 

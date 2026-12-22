@@ -108,6 +108,9 @@ export const FacilitySchema = z.object({
 });
 export type Facility = z.infer<typeof FacilitySchema>;
 
+/** Most people a center's capacity or headcount can say; more is a typing mistake. */
+export const FACILITY_MAX_PEOPLE = 100_000;
+
 const facilityFields = {
   barangayId: z.number().int().positive(),
   kind: z.enum(FACILITY_KINDS),
@@ -115,8 +118,8 @@ const facilityFields = {
   landmark: optionalText(200),
   lat: LatSchema.nullable().optional(),
   lng: LngSchema.nullable().optional(),
-  capacity: z.number().int().min(0).max(100_000).nullable().optional(),
-  headcount: z.number().int().min(0).max(100_000).nullable().optional(),
+  capacity: z.number().int().min(0).max(FACILITY_MAX_PEOPLE).nullable().optional(),
+  headcount: z.number().int().min(0).max(FACILITY_MAX_PEOPLE).nullable().optional(),
   status: z.enum(FACILITY_STATUSES).optional(),
   scheduleText: optionalText(200),
   availableItemsText: optionalText(300),
