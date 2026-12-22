@@ -84,6 +84,7 @@ async function list(token: string, since?: string) {
     items: StaffHelpRequest[];
     cursor: string;
     reset?: boolean;
+    more?: boolean;
     gone?: string[];
   };
 }
@@ -132,11 +133,13 @@ describe('responder list and detail', () => {
     expect(later.reset).toBeUndefined();
   });
 
+  const textFrom = (from: string) => (message: string) =>
+    app.call('POST', '/webhooks/sms/inbound?token=test-webhook-token-0123456789', {
+      body: { from, message, id: randomUUID() },
+    });
+
   it('takes a texted request off the list of responders whose area it turns out not to be in', async () => {
-    const text = (message: string) =>
-      app.call('POST', '/webhooks/sms/inbound?token=test-webhook-token-0123456789', {
-        body: { from: '+639175550123', message, id: randomUUID() },
-      });
+    const text = textFrom('+639175550123');
     expect((await text('HELP 3')).status).toBe(200);
     const before = await list(responder);
     const placeless = before.items.find((r) => r.reporterPhone === '+639175550123');
@@ -148,6 +151,51 @@ describe('responder list and detail', () => {
     // An admin covers every barangay: for them it just changed.
     const forAdmin = await list(admin, (await list(admin)).cursor);
     expect(forAdmin.gone).toBeUndefined();
+  });
+
+  it('says so too when hundreds of other requests changed after it', async () => {
+    const text = textFrom('+639175550124');
+    await text('HELP 3');
+    let { cursor, items } = await list(responder);
+    const placeless = items.find((r) => r.reporterPhone === '+639175550124')!;
+    await text('HELP Mabini');
+    const at = new Date(Date.now() + 5 * 60_000);
+    await app.db.insert(helpRequests).values(
+      Array.from({ length: 520 }, () => ({
+        orgId: app.orgId,
+        id: randomUUID(),
+        type: 'food_water' as const,
+        source: 'staff' as const,
+        barangayId: brgy['Poblacion']!,
+        clientCreatedAt: at,
+        updatedAt: at,
+      })),
+    );
+    const gone: string[] = [];
+    for (let more = true, pages = 0; more && pages < 5; pages++) {
+      const page = await list(responder, cursor);
+      gone.push(...(page.gone ?? []));
+      ({ cursor, more = false } = page);
+    }
+    expect(gone).toContain(placeless.id);
+  });
+
+  it('leaves a request with the responder who took it, wherever it turns out to be', async () => {
+    const text = textFrom('+639175550125');
+    await text('HELP 3');
+    const before = await list(responder);
+    const { id } = before.items.find((r) => r.reporterPhone === '+639175550125')!;
+    const step = (toStatus: string) =>
+      app.call('POST', `/help-requests/${id}/events`, {
+        token: responder,
+        body: event(id, 'status', toStatus),
+      });
+    expect((await step('en_route')).status).toBe(200);
+    await text('HELP Mabini');
+    const after = await list(responder, before.cursor);
+    expect(after.gone ?? []).not.toContain(id);
+    expect(after.items.find((r) => r.id === id)).toMatchObject({ status: 'en_route' });
+    expect((await step('resolved')).status).toBe(200);
   });
 
   it('pages through changes without skipping rows that share one instant', async () => {

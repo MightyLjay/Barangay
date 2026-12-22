@@ -115,7 +115,7 @@ const exactUpdatedAt = sql<string>`to_char(${helpRequests.updatedAt} at time zon
 /**
  * A text that names no place is on every responder's phone until the family says where they are.
  * From then on it is only in one area's changes, so the others are told to take it off: otherwise
- * it would stay on their phones as waiting, even after it was resolved.
+ * it would stay on their phones as waiting, even after it was resolved. Not the one who took it.
  */
 async function leftTheArea(db: Db, staff: StaffPrincipal, since: Date): Promise<string[]> {
   const scope = barangayScope(staff);
@@ -128,6 +128,7 @@ async function leftTheArea(db: Db, staff: StaffPrincipal, since: Date): Promise<
         eq(helpRequests.orgId, staff.orgId),
         eq(helpRequests.source, 'sms'),
         notInArray(helpRequests.barangayId, scope),
+        sql`${helpRequests.assignedTo} is distinct from ${staff.id}`,
         gte(helpRequests.updatedAt, since),
       ),
     );
@@ -181,6 +182,8 @@ export async function listHelpRequests(
       )
       .orderBy(asc(helpRequests.updatedAt), asc(helpRequests.id))
       .limit(LIST_LIMIT);
+    const left = await leftTheArea(db, staff, after.at);
+    const gone = left.length > 0 ? { gone: left } : {};
     const last = rows.at(-1);
     // A full page: the next one starts right after its last row.
     if (rows.length === LIST_LIMIT && last) {
@@ -188,16 +191,11 @@ export async function listHelpRequests(
         items: rows.map(toStaffHelpRequest),
         cursor: makeCursor(last.exactAt, staff, last.row.id),
         more: true,
+        ...gone,
         serverTime,
       };
     }
-    const gone = await leftTheArea(db, staff, after.at);
-    return {
-      items: rows.map(toStaffHelpRequest),
-      cursor,
-      ...(gone.length > 0 ? { gone } : {}),
-      serverTime,
-    };
+    return { items: rows.map(toStaffHelpRequest), cursor, ...gone, serverTime };
   }
 
   const isOpen = inArray(helpRequests.status, [...OPEN_HELP_STATUSES]);

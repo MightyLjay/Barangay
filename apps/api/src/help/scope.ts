@@ -13,7 +13,8 @@ export const possible = alias(helpRequests, 'possible');
 /**
  * Requests this staff member may see: their organization, and for responders their barangays —
  * plus requests with no barangay yet (an SMS that named no place). Those belong to nobody's area,
- * so every responder sees them rather than none.
+ * so every responder sees them rather than none. A request someone took stays theirs, also when the
+ * family then texts a place in another area: they may be on the road already.
  */
 export function scopeCondition(staff: StaffPrincipal) {
   const scope = barangayScope(staff);
@@ -21,7 +22,11 @@ export function scopeCondition(staff: StaffPrincipal) {
     eq(helpRequests.orgId, staff.orgId),
     scope === null
       ? undefined
-      : or(inArray(helpRequests.barangayId, scope), isNull(helpRequests.barangayId)),
+      : or(
+          inArray(helpRequests.barangayId, scope),
+          isNull(helpRequests.barangayId),
+          eq(helpRequests.assignedTo, staff.id),
+        ),
   );
 }
 
