@@ -193,6 +193,7 @@ async function doRefresh(): Promise<void> {
       if (!(await stillSignedIn(session.token))) return false;
       if (replace) await db.staffRequests.clear();
       await db.staffRequests.bulkPut(replace ? data.items : await newerThanLocal(data.items));
+      if (data.gone) await db.staffRequests.bulkDelete(data.gone);
       await db.staffSession.update('me', {
         listCursor: data.cursor,
         listFetchedAt: Date.now(),

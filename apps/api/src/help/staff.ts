@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, not, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, not, notInArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   OPEN_HELP_STATUSES,
@@ -7,7 +7,7 @@ import {
 } from '@barangay/shared';
 import type { Db } from '../db/client';
 import { helpRequestEvents, helpRequestPhotos, helpRequests, users } from '../db/schema';
-import type { StaffPrincipal } from '../auth/middleware';
+import { barangayScope, type StaffPrincipal } from '../auth/middleware';
 import { isUuid } from '../http';
 import {
   type HelpRow,
@@ -111,6 +111,28 @@ function readCursor(cursor: string, staff: StaffPrincipal): Cursor | null {
 const exactUpdatedAt = sql<string>`to_char(${helpRequests.updatedAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
 /**
+ * A text that names no place is on every responder's phone until the family says where they are.
+ * From then on it is only in one area's changes, so the others are told to take it off: otherwise
+ * it would stay on their phones as waiting, even after it was resolved.
+ */
+async function leftTheArea(db: Db, staff: StaffPrincipal, since: Date): Promise<string[]> {
+  const scope = barangayScope(staff);
+  if (scope === null) return [];
+  const rows = await db
+    .select({ id: helpRequests.id })
+    .from(helpRequests)
+    .where(
+      and(
+        eq(helpRequests.orgId, staff.orgId),
+        eq(helpRequests.source, 'sms'),
+        notInArray(helpRequests.barangayId, scope),
+        gte(helpRequests.updatedAt, since),
+      ),
+    );
+  return rows.map((row) => row.id);
+}
+
+/**
  * The staff list: the full list, or the changes since `since`. Changes come oldest first in
  * pages of LIST_LIMIT (`more`), so a busy hour is never cut short. The full list never cuts an
  * open request: only the week's closed ones are limited.
@@ -124,6 +146,7 @@ export async function listHelpRequests(
   cursor: string;
   reset?: boolean;
   more?: boolean;
+  gone?: string[];
   serverTime: string;
 }> {
   const startedAt = Date.now();
@@ -166,7 +189,13 @@ export async function listHelpRequests(
         serverTime,
       };
     }
-    return { items: rows.map(toStaffHelpRequest), cursor, serverTime };
+    const gone = await leftTheArea(db, staff, after.at);
+    return {
+      items: rows.map(toStaffHelpRequest),
+      cursor,
+      ...(gone.length > 0 ? { gone } : {}),
+      serverTime,
+    };
   }
 
   const isOpen = inArray(helpRequests.status, [...OPEN_HELP_STATUSES]);

@@ -11,7 +11,7 @@ let admin: string;
 const brgy: Record<string, number> = {};
 
 beforeAll(async () => {
-  app = await startTestApp();
+  app = await startTestApp({ SMS_WEBHOOK_TOKEN: 'test-webhook-token-0123456789' });
   responder = await app.login(RESPONDER);
   admin = await app.login(ADMIN);
   for (const b of await app.db.select().from(barangays)) brgy[b.name] = b.id;
@@ -80,7 +80,12 @@ async function list(token: string, since?: string) {
   const query = since ? `?since=${encodeURIComponent(since)}` : '';
   const res = await app.call('GET', `/help-requests${query}`, { token });
   expect(res.status).toBe(200);
-  return res.body as { items: StaffHelpRequest[]; cursor: string; reset?: boolean };
+  return res.body as {
+    items: StaffHelpRequest[];
+    cursor: string;
+    reset?: boolean;
+    gone?: string[];
+  };
 }
 
 describe('responder list and detail', () => {
@@ -125,6 +130,24 @@ describe('responder list and detail', () => {
     const later = await list(responder, future);
     expect(later.items).toEqual([]);
     expect(later.reset).toBeUndefined();
+  });
+
+  it('takes a texted request off the list of responders whose area it turns out not to be in', async () => {
+    const text = (message: string) =>
+      app.call('POST', '/webhooks/sms/inbound?token=test-webhook-token-0123456789', {
+        body: { from: '+639175550123', message, id: randomUUID() },
+      });
+    expect((await text('HELP 3')).status).toBe(200);
+    const before = await list(responder);
+    const placeless = before.items.find((r) => r.reporterPhone === '+639175550123');
+    expect(placeless).toMatchObject({ barangayId: null });
+    await text('HELP Mabini');
+    const after = await list(responder, before.cursor);
+    expect(after.items.map((r) => r.id)).not.toContain(placeless!.id);
+    expect(after.gone).toContain(placeless!.id);
+    // An admin covers every barangay: for them it just changed.
+    const forAdmin = await list(admin, (await list(admin)).cursor);
+    expect(forAdmin.gone).toBeUndefined();
   });
 
   it('pages through changes without skipping rows that share one instant', async () => {

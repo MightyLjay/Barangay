@@ -90,6 +90,11 @@ export const HelpRequestListResponseSchema = z.object({
    * list again, and the phone must replace its copy instead of adding to it.
    */
   reset: z.boolean().optional(),
+  /**
+   * Texted requests that named their barangay after the last refresh, and it isn't one of this
+   * person's: the phone takes them off its list.
+   */
+  gone: z.array(z.uuid()).optional(),
   /** More changes are waiting: ask again at once with the new cursor. */
   more: z.boolean().optional(),
   serverTime: z.iso.datetime(),
