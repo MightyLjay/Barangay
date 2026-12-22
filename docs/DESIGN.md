@@ -350,12 +350,14 @@ Two kinds of data, opposite strategies:
 5. Offline, or still unsent after 1 min → offer **"Send by SMS instead"** with pre-filled text
    (`packages/shared/src/sms.ts` builds it, the same table the SMS parser reads).
 6. Status comes back via `GET /sync/pull` — every 30 s while the status screen is open, and in each sync pass,
-   only while the phone has an open request. When the app opens, and every hour after, it asks for all of them
-   instead of the changes: a change list can't mention a request the server no longer has.
-7. Only the API's own answer counts: a Wi-Fi login page or a cut-off answer is treated as no signal, so nothing
-   is shown as sent that wasn't.
+   only while the phone has an open request. When the app opens, every hour after, and when a
+   cancellation is refused, it asks for all of them instead of the changes: a change list can't mention a request
+   the server no longer has. An open one missing from the answer is shown as no longer followed.
+7. Only the API's own answer counts: a Wi-Fi login page (whatever its status code) or a cut-off answer is treated
+   as no signal, so nothing is shown as sent, or as removed, that wasn't.
 8. Nothing ends in silence. If the phone's storage is full or blocked, the screen says so and offers 911. A
-   request the server refused stays on Home for a day with other ways to get help. If the server retired this
+   request the server refused stays on Home for a day, or until one made after that got through, with other ways
+   to get help. If the server retired this
    phone's identity ("Remove my information" went through but its answer was lost), the phone takes a new one
    and sends the request once more, with its cancellation if there is one. The household moves along, so the
    family can still check in. A request made while the removal is under way is kept and sent as from a new phone.
