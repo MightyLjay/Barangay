@@ -158,6 +158,23 @@ describe('SMS webhook', () => {
     );
   });
 
+  it('answers STATUS in the language of the sender’s last keyword', async () => {
+    const phone = '+639171110041';
+    await text(phone, 'TULONG SAGIP 2 Mabini tabi ng paaralan');
+    await text(phone, 'STATUS');
+    const [request] = await requestsFrom(phone);
+    expect((await repliesTo(phone))[1]).toMatch(
+      new RegExp(`^TULONG #${request!.refCode}: naghihintay ng tutulong`),
+    );
+    // They switch to English, and so do the answers.
+    await text(phone, 'HELP FOOD 2 Mabini');
+    await text(phone, 'STATUS');
+    expect((await repliesTo(phone))[3]).toMatch(/^HELP #\d+: waiting for a responder/);
+    // A number we have never heard from still gets English.
+    await text('+639171110042', 'STATUS');
+    expect((await repliesTo('+639171110042'))[0]).toMatch(/^No help request from this number/);
+  });
+
   it('answers STATUS and CANCEL only about the sender’s own requests', async () => {
     const phone = '+639171110004';
     await text(phone, 'HELP FOOD 2 Mabini');
@@ -189,7 +206,8 @@ describe('SMS webhook', () => {
     expect(go.status).toBe(200);
     await text('09171110002', 'CANCEL');
     expect((await repliesTo('+639171110002')).at(-1)).toBe(
-      `#${someoneElse!.refCode} can no longer be cancelled: responders are on the way. We told them you asked to cancel.`,
+      // In Tagalog, as they asked for help with TULONG.
+      `Hindi na makansela ang #${someoneElse!.refCode}: papunta na ang tutulong. Sinabihan namin sila na gusto mong kanselahin.`,
     );
     const events = await t.db
       .select({ kind: helpRequestEvents.kind })

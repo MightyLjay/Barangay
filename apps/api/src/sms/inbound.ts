@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import {
   OPEN_HELP_STATUSES,
   PRIVACY_NOTICE_VERSION,
@@ -119,7 +119,13 @@ export async function handleInboundSms(ctx: AppContext, sms: InboundSms): Promis
       phone,
       body: sms.body.replace(/\s+/g, ' ').trim(),
       at,
-      lang: replyLanguage(parsed, known[0], sms.body),
+      lang: await replyLanguage(
+        tx,
+        { orgId, phone, messageId: stored.id },
+        parsed,
+        known[0],
+        sms.body,
+      ),
       barangays: orgBarangays,
       known,
     };
@@ -157,7 +163,6 @@ export async function handleInboundSms(ctx: AppContext, sms: InboundSms): Promis
   });
 }
 
-/** The keyword's language; for neutral words (STATUS, EVAC…) the resident's; else English. */
 /** Words that only show up in Tagalog texts ("pls po tulong baha na dito"). */
 const TAGALOG_WORDS = new Set([
   'po',
@@ -181,19 +186,45 @@ const TAGALOG_WORDS = new Set([
 
 /**
  * The keyword's language; for neutral words (STATUS, EVAC…) the resident's; for a number we don't
- * know, Tagalog if the text has Tagalog words in it; else English.
+ * know, Tagalog if the text has Tagalog words in it, or the language of their last keyword (TULONG,
+ * then STATUS: both answers in Tagalog); else English.
  */
-function replyLanguage(
+async function replyLanguage(
+  tx: Tx,
+  sender: { orgId: number; phone: string; messageId: string },
   parsed: ParsedSms,
   resident: Resident | undefined,
   body: string,
-): ReplyLanguage {
-  const fromKeyword = parsed.command ? parsed.language : null;
-  if (fromKeyword === 'tl' || fromKeyword === 'en') return fromKeyword;
-  if (fromKeyword === 'ceb') return 'en'; // Bisaya replies pending a native speaker (Q4)
+): Promise<ReplyLanguage> {
+  const fromKeyword = keywordLanguage(parsed);
+  if (fromKeyword) return fromKeyword;
   if (resident) return resident.language === 'tl' ? 'tl' : 'en';
   const words = body.toLowerCase().split(/[^a-z]+/);
-  return words.some((w) => TAGALOG_WORDS.has(w)) ? 'tl' : 'en';
+  if (words.some((w) => TAGALOG_WORDS.has(w))) return 'tl';
+  const earlier = await tx
+    .select({ body: smsMessages.body })
+    .from(smsMessages)
+    .where(
+      and(
+        eq(smsMessages.orgId, sender.orgId),
+        eq(smsMessages.phone, sender.phone),
+        eq(smsMessages.direction, 'in'),
+        ne(smsMessages.id, sender.messageId),
+      ),
+    )
+    .orderBy(desc(smsMessages.createdAt))
+    .limit(5);
+  for (const text of earlier) {
+    const language = keywordLanguage(parseSms(text.body, []));
+    if (language) return language;
+  }
+  return 'en';
+}
+
+/** Bisaya keywords get English until a native speaker writes the replies (Q4). */
+function keywordLanguage(parsed: ParsedSms): ReplyLanguage | null {
+  if (!parsed.command || !parsed.language) return null;
+  return parsed.language === 'tl' ? 'tl' : 'en';
 }
 
 function carryOut(s: Scope, parsed: ParsedSms): Promise<Outcome> {
