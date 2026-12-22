@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
@@ -32,6 +32,16 @@ export function ResidentPage({
 }) {
   const { t } = useTranslation();
   const column = form ? 'lg:max-w-3xl' : '';
+
+  // The browser tab, and what a screen reader says first on a new screen. Home keeps the app's name.
+  const appName = t('app.name');
+  useEffect(() => {
+    document.title = `${title} · ${appName}`;
+    return () => {
+      document.title = appName;
+    };
+  }, [title, appName]);
+
   return (
     <>
       <section aria-labelledby="page-title" className="bulletin-sea text-white">

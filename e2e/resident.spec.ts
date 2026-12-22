@@ -397,4 +397,22 @@ test.describe('resident', () => {
     await expect(page.getByText('What you sent')).toBeVisible();
     expect(await width()).toBeLessThanOrEqual(screen);
   });
+
+  test('every screen names itself in the browser tab', async ({ page }) => {
+    await page.goto('/hotlines');
+    await expect(page).toHaveTitle('Hotlines · Project Barangay');
+    await page.goto('/help');
+    await expect(page).toHaveTitle('Request Help · Project Barangay');
+    await page.getByRole('link', { name: 'Back' }).click();
+    await expect(page).toHaveTitle('Project Barangay');
+  });
+
+  test('closing the menu with Escape goes back to its button', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Home' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+  });
 });
