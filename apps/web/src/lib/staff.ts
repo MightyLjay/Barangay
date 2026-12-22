@@ -4,6 +4,7 @@ import {
   HelpRequestDetailSchema,
   HelpRequestListResponseSchema,
   LoginResponseSchema,
+  StaffUserSchema,
   isStaffOp,
   type HelpRequestDetail,
   type HelpRequestInput,
@@ -115,6 +116,11 @@ async function discardStaffOps() {
   await db.outbox.filter((op) => isStaffOp(op.type)).delete();
 }
 
+/** Drops one refused update or request, when the person says so. */
+export async function discardStaffOp(opId: string) {
+  await db.outbox.delete(opId);
+}
+
 /** Unsent responder updates (they need a signed-in responder to go out). */
 export async function pendingStaffOps() {
   return db.outbox
@@ -181,6 +187,7 @@ async function stillSignedIn(token: string) {
 async function doRefresh(): Promise<void> {
   const session = await db.staffSession.get('me');
   if (!session || session.expired) return;
+  const me = refreshAccount(session.token);
   let cursor = session.listCursor;
   // A busy hour comes in pages; the limit only stops a runaway loop.
   for (let page = 0; page < 20; page++) {
@@ -201,8 +208,24 @@ async function doRefresh(): Promise<void> {
       });
       return true;
     });
-    if (!written || !data.more) return;
+    if (!written || !data.more) break;
     cursor = data.cursor;
+  }
+  await me;
+}
+
+/**
+ * The account as it is now: an admin may have changed the barangays or the role since sign-in, and
+ * the form for phoned-in requests offers barangays from this copy.
+ */
+async function refreshAccount(token: string): Promise<void> {
+  try {
+    const user = StaffUserSchema.parse(await staffFetch<unknown>('/auth/me'));
+    await db.transaction('rw', [db.staffSession], async () => {
+      if (await stillSignedIn(token)) await db.staffSession.update('me', { user });
+    });
+  } catch {
+    // The list matters more; the next refresh asks again.
   }
 }
 
@@ -257,13 +280,37 @@ export async function sendStaffEvent(
   void flushOutbox();
 }
 
-/** A request taken by radio, phone or in person. Queued like everything else. */
-export async function logRequest(input: Omit<HelpRequestInput, 'id' | 'at'>): Promise<string> {
+/**
+ * A request taken by radio, phone or in person. Queued like everything else. `again` is the
+ * refused one this corrects: it goes when the new one is safely saved, and its time is kept.
+ */
+export async function logRequest(
+  input: Omit<HelpRequestInput, 'id' | 'at'>,
+  again?: { opId: string; data: HelpRequestInput },
+): Promise<string> {
   const id = crypto.randomUUID();
-  const data: HelpRequestInput = { ...input, id, at: new Date().toISOString() };
-  await db.transaction('rw', [db.outbox], () => enqueue('help_request.log', data));
+  const data: HelpRequestInput = {
+    ...input,
+    id,
+    at: again?.data.at ?? new Date().toISOString(),
+  };
+  await db.transaction('rw', [db.outbox], async () => {
+    await enqueue('help_request.log', data);
+    if (again) await db.outbox.delete(again.opId);
+  });
   void flushOutbox();
   return id;
+}
+
+/** Sends what is waiting, then says whether the server refused this logged request. */
+export async function logWasRefused(requestId: string): Promise<boolean> {
+  await flushOutbox();
+  const refused = await db.outbox
+    .where('state')
+    .equals('rejected')
+    .filter((op) => (op.data as HelpRequestInput).id === requestId)
+    .count();
+  return refused > 0;
 }
 
 /** Online only: merging needs the server's current view of both requests. */

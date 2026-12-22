@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Printer, TriangleAlert, WifiOff } from 'lucide-react';
 import { Alert } from '../../components/Alert';
@@ -8,15 +8,15 @@ import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime } from '../../lib/format';
-import { useStaffRequests, useStaffSession } from '../hooks';
+import { useStaffSession } from '../hooks';
 import { PageTitle, primaryButton, useErrorMessage, useServerData } from '../ui';
 import { Figures, PerHour, AckTimes } from './charts';
 import { ByBarangay, ByNeed, Centers } from './tables';
 
 /**
  * The situation report: one page an LGU can print or forward after (or during) an incident.
- * Its numbers come from the live summary and the request list on this device; nothing is typed
- * in. Laid out as the bulletin's ruled tables, and printable on A4 (the app's frame drops away).
+ * Its numbers all come from the server's summary, so a past emergency is complete too; nothing is
+ * typed in. Laid out as the bulletin's ruled tables, and printable on A4 (the app's frame drops away).
  */
 export default function StaffReport() {
   const { t, i18n } = useTranslation();
@@ -25,26 +25,12 @@ export default function StaffReport() {
   const errorMessage = useErrorMessage();
   const { session } = useStaffSession();
   const { meta, barangays } = useReference();
-  const requests = useStaffRequests();
 
   const [incidentId, setIncidentId] = useState<number | ''>('');
   const incidents = useServerData(fetchIncidents, []);
   const summary = useServerData(() => fetchSummary(incidentId || undefined), [incidentId]);
   const facilities = useServerData(fetchFacilities, []);
   const data = summary.data;
-
-  // The requests this report covers: the summary's incident, or the period it looks back on.
-  const covered = useMemo(() => {
-    if (!data) return [];
-    const from = Date.parse(data.from);
-    const to = data.incident?.closedAt ? Date.parse(data.incident.closedAt) : Infinity;
-    return requests.filter((r) => {
-      if (r.duplicateOf !== null) return false;
-      if (data.incident) return r.incidentId === data.incident.id;
-      const at = Date.parse(r.receivedAt);
-      return at >= from && at <= to;
-    });
-  }, [requests, data]);
 
   const barangayName = (id: number | null) =>
     barangays.find((b) => b.id === id)?.name ?? t('staff.noBarangay');
@@ -133,16 +119,18 @@ export default function StaffReport() {
             </p>
           </header>
 
-          <Figures data={data} covered={covered} />
+          <Figures data={data} />
 
-          <div className="grid gap-8 [&>*]:min-w-0 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 print:grid-cols-[3fr_2fr] print:gap-6">
-            <PerHour data={data} covered={covered} />
-            <AckTimes covered={covered} />
-          </div>
+          {data.report && (
+            <div className="grid gap-8 [&>*]:min-w-0 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 print:grid-cols-[3fr_2fr] print:gap-6">
+              <PerHour periods={data.report.periods} />
+              <AckTimes answered={data.report.answered} waiting={data.helpRequests.byStatus.new} />
+            </div>
+          )}
 
           <div className="grid gap-8 [&>*]:min-w-0 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 print:grid-cols-[3fr_2fr] print:gap-6">
             <ByBarangay data={data} barangayName={barangayName} />
-            <ByNeed covered={covered} />
+            {data.report && <ByNeed needs={data.report.needs} />}
           </div>
 
           <Centers centers={(facilities.data ?? []).filter((f) => !f.archived)} />

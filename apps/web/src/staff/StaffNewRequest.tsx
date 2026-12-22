@@ -1,15 +1,18 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, MessageSquareText, Save } from 'lucide-react';
+import { ArrowLeft, MessageSquareText, Save, TriangleAlert } from 'lucide-react';
 import { normalizePhMobile, type HelpRequestType } from '@barangay/shared';
+import { Alert } from '../components/Alert';
 import { HelpTypePicker, PeopleStepper } from '../components/HelpFields';
 import { errorClass, inputClass } from '../components/formStyles';
 import { useReference } from '../hooks/useReference';
-import { logRequest } from '../lib/staff';
+import { logRequest, logWasRefused } from '../lib/staff';
 import { formatPhone } from '../lib/format';
+import type { SendAgain } from './request/RefusedLog';
 import type { FromText } from './texts/StaffTexts';
 import { useStaffSession } from './hooks';
+import { useRefusal } from './ui';
 
 type Errors = Partial<Record<'type' | 'barangayId' | 'phone', string>>;
 
@@ -25,24 +28,30 @@ export function StaffNewRequest() {
   const navigate = useNavigate();
   const { session } = useStaffSession();
   const { barangays } = useReference();
+  const refusal = useRefusal();
+  const start = useLocation().state as { fromText?: FromText; again?: SendAgain } | null;
   // Opened from "Texts to read": start from what the person texted.
-  const fromText = (useLocation().state as { fromText?: FromText } | null)?.fromText ?? null;
+  const fromText = start?.fromText ?? null;
+  // Opened from a request the server refused: start from what was written down.
+  const again = start?.again;
+  const before = again?.data;
 
-  const [type, setType] = useState<HelpRequestType | null>(null);
-  const [people, setPeople] = useState(1);
-  const [barangayId, setBarangayId] = useState<number | ''>('');
-  const [landmark, setLandmark] = useState('');
-  const [name, setName] = useState('');
+  const [type, setType] = useState<HelpRequestType | null>(before?.type ?? null);
+  const [people, setPeople] = useState(before?.peopleCount ?? 1);
+  const [barangayId, setBarangayId] = useState<number | ''>(before?.barangayId ?? '');
+  const [landmark, setLandmark] = useState(before?.landmark ?? '');
+  const [name, setName] = useState(before?.reporterName ?? '');
   // A number abroad can't go in the phone field (we could never text it): it goes in the notes.
   const canCallBack = fromText ? normalizePhMobile(fromText.phone) !== null : false;
-  const [phone, setPhone] = useState(fromText && canCallBack ? formatPhone(fromText.phone) : '');
+  const knownPhone = before ? before.reporterPhone : canCallBack ? fromText?.phone : null;
+  const [phone, setPhone] = useState(knownPhone ? formatPhone(knownPhone) : '');
   const [notes, setNotes] = useState(
     fromText
       ? `SMS${canCallBack ? '' : ` ${fromText.phone}`}: ${fromText.body.replace(/\s+/g, ' ').trim()}`.slice(
           0,
           MAX_NOTES,
         )
-      : '',
+      : (before?.notes ?? ''),
   );
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
@@ -52,8 +61,9 @@ export function StaffNewRequest() {
     (b) =>
       !b.archived && (session.user.role === 'admin' || session.user.barangayIds.includes(b.id)),
   );
-  // A responder covering one barangay never has to pick it.
-  const brgy = barangayId === '' && allowed.length === 1 ? allowed[0]!.id : barangayId;
+  // A responder covering one barangay never has to pick it; one that is gone must be picked again.
+  const chosen = allowed.some((b) => b.id === barangayId) ? barangayId : '';
+  const brgy = chosen === '' && allowed.length === 1 ? allowed[0]!.id : chosen;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -67,19 +77,23 @@ export function StaffNewRequest() {
 
     setBusy(true);
     try {
-      const requestId = await logRequest({
-        type,
-        peopleCount: people,
-        barangayId: brgy,
-        landmark: landmark.trim() || null,
-        lat: null,
-        lng: null,
-        accuracyM: null,
-        notes: notes.trim() || null,
-        reporterName: name.trim() || null,
-        reporterPhone: normalizedPhone,
-      });
-      if (fromText) {
+      const requestId = await logRequest(
+        {
+          type,
+          peopleCount: people,
+          barangayId: brgy,
+          landmark: landmark.trim() || null,
+          lat: null,
+          lng: null,
+          accuracyM: null,
+          notes: notes.trim() || null,
+          reporterName: name.trim() || null,
+          reporterPhone: normalizedPhone,
+        },
+        again,
+      );
+      // A refused request leaves its text waiting; the list shows what happened.
+      if (fromText && !(await logWasRefused(requestId))) {
         // Link the text to the new request so the inbox (and the log) show it was dealt with.
         // Online only; if the signal dropped, the request is still saved and queued.
         let notice = t('texts.requestMade');
@@ -92,7 +106,7 @@ export function StaffNewRequest() {
         navigate('/staff/texts', { replace: true, state: { notice } });
         return;
       }
-      navigate('/staff', { replace: true, state: { logged: true } });
+      navigate('/staff', { replace: true, state: { logged: requestId } });
     } finally {
       setBusy(false);
     }
@@ -122,6 +136,12 @@ export function StaffNewRequest() {
             {fromText.body}
           </blockquote>
         </figure>
+      )}
+
+      {again && (
+        <Alert tone="warning" icon={TriangleAlert}>
+          {t('staff.refusedLog.editing')} {refusal(again.reason)}
+        </Alert>
       )}
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-6">

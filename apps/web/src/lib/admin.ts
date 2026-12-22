@@ -27,6 +27,7 @@ import {
   type UpdateUserRequest,
   type SmsSimulateInput,
   type BroadcastInput,
+  type SendBroadcastInput,
 } from '@barangay/shared';
 import { staffFetch } from './staff';
 import { refreshReference } from './sync';
@@ -133,7 +134,7 @@ export const fetchBroadcasts = () => get('/broadcasts', BroadcastListResponseSch
 /** Who would get it, the exact text and the cost — nothing is sent. */
 export const previewBroadcast = (input: BroadcastInput) =>
   send('POST', '/broadcasts/preview', input, BroadcastPreviewSchema);
-export const sendBroadcast = (input: BroadcastInput) =>
+export const sendBroadcast = (input: SendBroadcastInput) =>
   send('POST', '/broadcasts', input, BroadcastSchema).then(afterReferenceChange);
 export const withdrawBroadcast = (id: number) =>
   send('POST', `/broadcasts/${id}/withdraw`, undefined, BroadcastSchema).then(afterReferenceChange);

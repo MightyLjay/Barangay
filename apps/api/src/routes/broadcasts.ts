@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { BroadcastInputSchema } from '@barangay/shared';
+import { BroadcastInputSchema, SendBroadcastSchema } from '@barangay/shared';
 import type { AppContext } from '../context';
 import type { BootstrapCache } from '../cache';
 import { auditFrom, writeAudit } from '../audit';
@@ -31,7 +31,7 @@ export function broadcastsRouter(ctx: AppContext, cache: BootstrapCache): Router
   });
 
   router.post('/broadcasts', requireStaff('admin'), async (req, res) => {
-    const input = parseInput(BroadcastInputSchema, req.body);
+    const input = parseInput(SendBroadcastSchema, req.body);
     const staff = req.staff!;
     const id = await sendBroadcast(ctx, staff, input, (tx, { broadcastId, preview }) =>
       writeAudit(tx, {
@@ -47,6 +47,7 @@ export function broadcastsRouter(ctx: AppContext, cache: BootstrapCache): Router
           sendSms: input.sendSms,
           recipients: input.sendSms ? preview.recipients : 0,
           segments: input.sendSms ? preview.totalSegments : 0,
+          sendId: input.sendId,
         },
       }),
     );

@@ -128,6 +128,45 @@ export function useErrorMessage() {
   };
 }
 
+const REFUSALS = [
+  'unknown_barangay',
+  'out_of_scope',
+  'not_found',
+  'reason_required',
+  'conflict',
+  'invalid',
+  'too_large',
+] as const;
+
+/** Why the server did not take something sent from this phone, in words. */
+export function useRefusal() {
+  const { t } = useTranslation();
+  return (reason: string | undefined): string => {
+    const known = REFUSALS.find((value) => value === reason);
+    return known
+      ? t(`staff.refused.${known}`)
+      : t('staff.refused.other', { reason: reason ?? '—' });
+  };
+}
+
+const PAUSE_MS = 1000;
+
+/**
+ * True for about a second after `pause()`. For a button that takes the place of the one just
+ * pressed: the second half of a double tap must not press it. Pair it with `aria-disabled`.
+ */
+export function usePause(): [paused: boolean, pause: () => void] {
+  const [paused, setPaused] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const pause = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setPaused(true);
+    timer.current = window.setTimeout(() => setPaused(false), PAUSE_MS);
+  }, []);
+  return [paused, pause];
+}
+
 /**
  * Loads data from the server for an online-only screen. Keeps the last good copy on screen when
  * a later reload fails (signal drops), and reports the error separately.

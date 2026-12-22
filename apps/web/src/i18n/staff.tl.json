@@ -148,6 +148,24 @@
       "en_route": "Papunta na",
       "resolved": "Natapos",
       "cancelled": "Isinara"
+    },
+    "refusedLog": {
+      "title": "Hindi naipadala. Walang ibang nakakakita sa request na ito.",
+      "editing": "Hindi naipadala ang request na ito. Itama at i-save ulit.",
+      "edit": "I-edit at ipadala ulit",
+      "discard": "Burahin",
+      "discardConfirm": "Burahin sa teleponong ito? Wala itong ibang kopya.",
+      "discardYes": "Oo, burahin"
+    },
+    "refused": {
+      "unknown_barangay": "Wala na sa listahan ang barangay na iyon.",
+      "out_of_scope": "Hindi sakop ng account mo ang barangay na iyon.",
+      "not_found": "Wala na ang request, o hindi ito sakop ng mga barangay mo.",
+      "reason_required": "Kailangan ng dahilan kapag isasara nang walang tulong.",
+      "conflict": "May ibang nagbago sa request nang sabay. Suriin ito at subukan ulit.",
+      "invalid": "May bahaging hindi tama ang pagkakasulat.",
+      "too_large": "Masyadong mahaba ang tala para maipadala. Paikliin ito.",
+      "other": "Hindi ito tinanggap ng server ({{reason}})."
     }
   },
   "dashboard": {
@@ -239,7 +257,8 @@
     "archiveHint": "Nakatago sa mga residente. Nakaturo pa rin dito ang mga lumang check-in at request.",
     "conflictMerged": "May ibang nagbago sa center na ito nang sabay. Naitabi ang mga binago mo at napunan ang ibang field ng binago nila — suriin at i-save muli.",
     "suppliesHint": "Gaano karami pa ang natitira sa bawat isa, gaya ng makikita ng mga residente. Iwanang Walang stock kung hindi ito ipinamimigay dito.",
-    "notStocked": "Walang stock"
+    "notStocked": "Walang stock",
+    "noAnswer": "Hindi sumagot ang server. Maaaring nabago na ang bilang: suriin muna bago pumindot ulit."
   },
   "manage": {
     "title": "Settings",
@@ -451,7 +470,8 @@
     "withdrawConfirm": "Alisin ang abisong ito sa screen ng mga residente? Kakanselahin ang mga text message na hindi pa naipapadala. Hindi na mababawi ang mga naipadala na: kung mali ang abiso, magpadala ng pagtatama.",
     "withdrawYes": "Bawiin ang abiso",
     "keep": "Huwag bawiin",
-    "withdrawDone": "Nabawi ang abiso."
+    "withdrawDone": "Nabawi ang abiso.",
+    "noAnswer": "Hindi sumagot ang server. Maaaring naipadala na ang abiso: tingnan sa Mga naipadalang abiso. Puwedeng pindutin ulit ang Ipadala, isang beses lang itong lalabas."
   },
   "report": {
     "open": "Ulat ng sitwasyon",
@@ -514,6 +534,7 @@
       "sent": "Naipadala",
       "failed": "Hindi naipadala",
       "received": "Natanggap"
-    }
+    },
+    "noAnswer": "Hindi sumagot ang server. Maaaring naipadala na ang text: tingnan muna ang mga mensahe sa itaas bago ulitin."
   }
 }

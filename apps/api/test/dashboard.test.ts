@@ -202,6 +202,81 @@ describe('dashboard summary', () => {
     expect(row(fresh, 'Santa Cruz')!.open).toBeGreaterThanOrEqual(1);
   });
 
+  it('keeps counting a request left open by a closed emergency after the next one starts', async () => {
+    const first = (await summary(admin)).incident!;
+    const left = await residentRequest({ barangayId: brgy['Mabini']!, peopleCount: 6 });
+    const done = await residentRequest({ barangayId: brgy['Mabini']! });
+    await staffStatus(admin, done, 'resolved');
+    await app.call('POST', `/incidents/${first.id}/close`, { token: admin });
+    const past = await summary(admin, `?incidentId=${first.id}`);
+    await app.call('POST', '/incidents', {
+      token: admin,
+      body: { name: 'Second flood', type: 'flood' },
+    });
+    // It still belongs to the first emergency, and it is still on everyone's list.
+    const [kept] = await app.db.select().from(helpRequests).where(eq(helpRequests.id, left));
+    expect(kept!.incidentId).toBe(first.id);
+
+    const now = await summary(admin);
+    expect(row(now, 'Mabini')).toMatchObject({ resolved: 0 });
+    expect(row(now, 'Mabini')!.peopleWaiting).toBeGreaterThanOrEqual(6);
+    expect(now.helpRequests.oldestWaitingAt).not.toBeNull();
+    // The figures of the emergency that ended stay as they were.
+    const { generatedAt: _then, ...before } = past;
+    const { generatedAt: _now, ...after } = await summary(admin, `?incidentId=${first.id}`);
+    expect(after).toEqual(before);
+  });
+
+  it('counts requests with no barangay for a responder, whose list shows them too', async () => {
+    const before = await summary(responder);
+    const id = await residentRequest({ barangayId: brgy['Mabini']!, type: 'shelter' });
+    await app.db.update(helpRequests).set({ barangayId: null }).where(eq(helpRequests.id, id));
+    const list = await app.call('GET', '/help-requests', { token: responder });
+    expect(list.body.items.some((r: { id: string }) => r.id === id)).toBe(true);
+
+    const after = await summary(responder);
+    expect(after.helpRequests.byStatus.new - before.helpRequests.byStatus.new).toBe(1);
+    expect(after.barangays.find((b) => b.barangayId === null)).toMatchObject({ open: 1 });
+
+    // A responder without barangays has an empty list, so also empty numbers.
+    const users = await app.call('GET', '/users', { token: admin });
+    const me = users.body.find((u: { email: string }) => u.email === RESPONDER.email);
+    const assign = (barangayIds: number[]) =>
+      app.call('PATCH', `/users/${me.id}`, { token: admin, body: { barangayIds } });
+    await assign([]);
+    expect((await summary(responder)).helpRequests.total).toBe(0);
+    await assign(me.barangayIds);
+  });
+
+  it('takes the check-in that arrived last, whatever the phone’s clock says', async () => {
+    const before = await summary(admin);
+    const device = newDevice();
+    const checkIn = (status: string, at: string) =>
+      op('check_in.create', { id: randomUUID(), memberId: null, status, facilityId: null, at });
+    const push = (ops: unknown[]) =>
+      app.call('POST', '/sync/push', { device: device.token, body: { ops } });
+    await push([
+      op('resident.upsert', {
+        id: device.id,
+        displayName: 'Jose',
+        barangayId: brgy['Poblacion'],
+        phone: null,
+        language: 'en',
+        consentVersion: 'test',
+        consentAt: new Date().toISOString(),
+        smsAlerts: false,
+        household: [],
+      }),
+      checkIn('safe', new Date().toISOString()),
+    ]);
+    // The phone was restarted without signal and thinks it is 2015.
+    const later = await push([checkIn('evacuated', '2015-01-01T00:00:00.000Z')]);
+    expect(later.body.results[0].status).toBe('applied');
+    const after = await summary(admin);
+    expect(after.checkIns.evacuated - before.checkIns.evacuated).toBe(1);
+    expect(after.checkIns.safe - before.checkIns.safe).toBe(0);
+  });
+
   it('needs a signed-in staff member and a real incident', async () => {
     expect((await app.call('GET', '/dashboard/summary')).status).toBe(401);
     expect(

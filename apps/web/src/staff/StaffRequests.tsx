@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   Camera,
@@ -29,7 +29,9 @@ import { useNow, useReference } from '../hooks/useReference';
 import { formatElapsed, formatRelativeTime } from '../lib/format';
 import { refreshStaffList, signOut } from '../lib/staff';
 import { useStaffOutbox, useStaffRequests, useStaffSession } from './hooks';
+import { RefusedLog } from './request/RefusedLog';
 import { STATUS_RANK, StatusBadge, effectiveStatus } from './StatusBadge';
+import { useRefusal } from './ui';
 
 const POLL_MS = 30_000;
 
@@ -46,10 +48,17 @@ export function StaffRequests() {
   const { session } = useStaffSession();
   const requests = useStaffRequests();
   const outbox = useStaffOutbox();
+  const refusal = useRefusal();
   const { barangays } = useReference();
   const online = useConnectivity();
   useNow(30_000); // keeps "waiting 12 min" current
-  const logged = (useLocation().state as { logged?: boolean } | null)?.logged;
+  const navigate = useNavigate();
+  const arrival = (useLocation().state as { logged?: string } | null)?.logged;
+  const [logged] = useState(arrival);
+  useEffect(() => {
+    // Said once: a reload of the page must not say "saved" again.
+    if (arrival) navigate('.', { replace: true, state: null });
+  }, [arrival, navigate]);
 
   const [tab, setTab] = useState<'open' | 'closed'>('open');
   const [type, setType] = useState<HelpRequestType | ''>('');
@@ -105,7 +114,10 @@ export function StaffRequests() {
   const barangayName = (id: number | null) =>
     barangays.find((b) => b.id === id)?.name ?? t('staff.noBarangay');
   const waitingOps = [...outbox.events, ...outbox.logs].filter((op) => op.state === 'pending');
-  const rejectedOps = [...outbox.events, ...outbox.logs].filter((op) => op.state === 'rejected');
+  const refusedEvents = outbox.events.filter((op) => op.state === 'rejected');
+  const refusedLogs = outbox.logs.filter((op) => op.state === 'rejected');
+  // Signing out deletes these too, and for a refused request this phone has the only copy.
+  const unsent = waitingOps.length + refusedEvents.length + refusedLogs.length;
 
   async function refresh() {
     setRefreshing(true);
@@ -128,7 +140,7 @@ export function StaffRequests() {
           <h2 className="text-2xl font-bold text-chart">{t('staff.listTitle')}</h2>
           <button
             type="button"
-            onClick={() => (waitingOps.length > 0 ? setConfirmSignOut(true) : void signOut())}
+            onClick={() => (unsent > 0 ? setConfirmSignOut(true) : void signOut())}
             className="flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-sea hover:underline"
           >
             <LogOut aria-hidden="true" className="size-5" />
@@ -164,7 +176,7 @@ export function StaffRequests() {
             </>
           }
         >
-          {t('staff.signOutConfirm', { count: waitingOps.length })}
+          {t('staff.signOutConfirm', { count: unsent })}
         </Alert>
       )}
 
@@ -208,14 +220,17 @@ export function StaffRequests() {
           {t('texts.waiting', { count: session.textsWaiting ?? 0 })}
         </Alert>
       )}
-      {logged && (
+      {logged && !refusedLogs.some((op) => op.data.id === logged) && (
         <Alert tone="success" icon={CircleCheck}>
           {t('staff.logged')}
         </Alert>
       )}
-      {rejectedOps.map((op) => (
+      {refusedLogs.map((op) => (
+        <RefusedLog key={op.opId} op={op} barangay={barangayName(op.data.barangayId)} />
+      ))}
+      {refusedEvents.map((op) => (
         <Alert key={op.opId} tone="warning" icon={TriangleAlert}>
-          {t('staff.rejectedUpdate', { reason: op.reason ?? '—' })}
+          {t('staff.rejectedUpdate', { reason: refusal(op.reason) })}
         </Alert>
       ))}
 

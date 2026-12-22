@@ -14,6 +14,7 @@ import {
   type Broadcast,
   type BroadcastInput,
   type BroadcastPreview,
+  type SendBroadcastInput,
   type SmsTextPreview,
 } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
@@ -25,6 +26,7 @@ import {
   sendBroadcast,
   withdrawBroadcast,
 } from '../../lib/admin';
+import { NetworkError } from '../../lib/api';
 import { formatCount, formatDateTime, formatPeso } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import {
@@ -84,6 +86,7 @@ export default function StaffAlerts() {
       )}
       {isAdmin && (
         <Compose
+          onNoAnswer={() => void list.reload()}
           onSent={(sent) => {
             replace(sent);
             setNotice(
@@ -144,7 +147,14 @@ type Draft = {
 };
 const EMPTY: Draft = { bodyEn: '', bodyTl: '', scope: 'all', barangayIds: [], sendSms: true };
 
-function Compose({ onSent }: { onSent: (sent: Broadcast) => void }) {
+function Compose({
+  onSent,
+  onNoAnswer,
+}: {
+  onSent: (sent: Broadcast) => void;
+  /** The alert may or may not have gone out: look at the sent list again. */
+  onNoAnswer: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const errorMessage = useErrorMessage();
@@ -154,9 +164,7 @@ function Compose({ onSent }: { onSent: (sent: Broadcast) => void }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<'bodyEn' | 'barangays', string>>>({});
   // The preview belongs to one exact draft: any change means checking again.
-  const [review, setReview] = useState<{ input: BroadcastInput; preview: BroadcastPreview } | null>(
-    null,
-  );
+  const [review, setReview] = useState<Checked | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -189,7 +197,9 @@ function Compose({ onSent }: { onSent: (sent: Broadcast) => void }) {
     const checkedEdit = edits.current;
     try {
       const preview = await previewBroadcast(input);
-      if (edits.current === checkedEdit) setReview({ input, preview });
+      if (edits.current === checkedEdit) {
+        setReview({ input: { ...input, sendId: crypto.randomUUID() }, preview });
+      }
     } catch (err) {
       setFailure(errorMessage(err));
     } finally {
@@ -207,7 +217,9 @@ function Compose({ onSent }: { onSent: (sent: Broadcast) => void }) {
       setReview(null);
       onSent(sent);
     } catch (err) {
-      setFailure(errorMessage(err));
+      const noAnswer = err instanceof NetworkError;
+      setFailure(noAnswer ? t('alertsAdmin.noAnswer') : errorMessage(err));
+      if (noAnswer) onNoAnswer();
     } finally {
       setBusy(false);
     }
@@ -304,7 +316,7 @@ function Compose({ onSent }: { onSent: (sent: Broadcast) => void }) {
           <p className="ml-9 text-sm text-chart-2">{t('alertsAdmin.alsoSmsHint')}</p>
         </div>
 
-        {failure && <p className={errorClass}>{failure}</p>}
+        {failure && !review && <p className={errorClass}>{failure}</p>}
         {!review && (
           <button type="submit" disabled={busy} className={`${primaryButton} self-start`}>
             {t('alertsAdmin.review')}
@@ -316,6 +328,7 @@ function Compose({ onSent }: { onSent: (sent: Broadcast) => void }) {
         <Review
           review={review}
           busy={busy}
+          failure={failure}
           targetLabel={targetLabel(review.input.targetBarangayIds)}
           language={lang}
           onSend={() => void confirm()}
@@ -326,16 +339,21 @@ function Compose({ onSent }: { onSent: (sent: Broadcast) => void }) {
   );
 }
 
+/** A checked draft. Its `sendId` is the same for every press of Send. */
+type Checked = { input: SendBroadcastInput; preview: BroadcastPreview };
+
 function Review({
   review: { input, preview },
   busy,
+  failure,
   targetLabel,
   language,
   onSend,
   onEdit,
 }: {
-  review: { input: BroadcastInput; preview: BroadcastPreview };
+  review: Checked;
   busy: boolean;
+  failure: string | null;
   targetLabel: string;
   language: string;
   onSend: () => void;
@@ -404,6 +422,7 @@ function Review({
           {t('alertsAdmin.cannotRecall')}
         </Alert>
       )}
+      {failure && <p className={errorClass}>{failure}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={onSend} disabled={busy} className={primaryButton}>
           <Send aria-hidden="true" className="size-5" />

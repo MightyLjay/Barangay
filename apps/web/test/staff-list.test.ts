@@ -1,0 +1,212 @@
+import { createElement } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { HelpRequestInput } from '@barangay/shared';
+import { db } from '../src/lib/db';
+import { flushOutbox } from '../src/lib/outbox';
+import { refreshStaffList } from '../src/lib/staff';
+import { StaffNewRequest } from '../src/staff/StaffNewRequest';
+import { StaffRequests } from '../src/staff/StaffRequests';
+import {
+  RESPONDER_USER,
+  all,
+  button,
+  field,
+  fill,
+  openScreens,
+  pageText,
+  signedIn,
+  until,
+} from './screen';
+import { accept, noSignal, opsOf, stubServer, type SentOp } from './server';
+
+const screens = {
+  '/staff': createElement(StaffRequests),
+  '/staff/new': createElement(StaffNewRequest),
+  '/staff/texts': createElement('p', null, 'the texts'),
+};
+
+const call: HelpRequestInput = {
+  id: '11111111-1111-4111-8111-111111111111',
+  type: 'medical',
+  peopleCount: 4,
+  barangayId: 2,
+  landmark: 'Blue gate behind the chapel',
+  lat: null,
+  lng: null,
+  accuracyM: null,
+  notes: 'Needs insulin',
+  reporterName: 'Lola Nena',
+  reporterPhone: '+639175550123',
+  at: '2026-12-22T01:00:00.000Z',
+};
+
+/** A phoned-in request the server said no to. */
+const refused = (reason: string) =>
+  db.outbox.put({
+    opId: 'refused-1',
+    type: 'help_request.log',
+    data: call,
+    createdAt: 1,
+    state: 'rejected',
+    attempts: 0,
+    nextAttemptAt: 0,
+    reason,
+  });
+
+const refuse = (reason: string) => (_path: string, body: unknown) => ({
+  body: {
+    results: (body as { ops: SentOp[] }).ops.map((op) => ({
+      opId: op.opId,
+      status: 'rejected',
+      reason,
+    })),
+    serverTime: new Date().toISOString(),
+  },
+});
+
+beforeEach(async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  stubServer(noSignal);
+  await signedIn();
+});
+
+describe('a phoned-in request the server refuses', () => {
+  it('stays on the list with everything that was written down, and why', async () => {
+    await refused('unknown_barangay');
+    openScreens(screens, '/staff');
+    await until(() => expect(pageText()).toContain('Blue gate behind the chapel'));
+    for (const detail of ['Medical', '4 people', 'Mabini', 'Lola Nena', '0917 555 0123']) {
+      expect(pageText()).toContain(detail);
+    }
+    expect(pageText()).toContain('Needs insulin');
+    expect(pageText()).toContain('That barangay is no longer on the list.');
+    expect(pageText()).not.toContain('unknown_barangay');
+  });
+
+  it('can be corrected and sent again, keeping the time of the call', async () => {
+    await refused('unknown_barangay');
+    const { router } = openScreens(screens, '/staff');
+    await until(() => button('Edit and send again'));
+    button('Edit and send again').click();
+    await until(() => expect(field('Barangay').querySelectorAll('option').length).toBe(3));
+    expect(field(/Landmark/).value).toBe('Blue gate behind the chapel');
+    expect(field(/Anything responders/).value).toBe('Needs insulin');
+    fill(field('Barangay'), '1');
+    await until(() => expect(field('Barangay').value).toBe('1'));
+    button('Save request').click();
+    await until(() => expect(router.state.location.pathname).toBe('/staff'));
+
+    const [op, ...others] = await db.outbox.toArray();
+    expect(others).toEqual([]);
+    expect(op).toMatchObject({ state: 'pending', data: { barangayId: 1, at: call.at } });
+    expect((op!.data as HelpRequestInput).id).not.toBe(call.id);
+  });
+
+  it('is only thrown away after a second, separate press', async () => {
+    await refused('invalid');
+    openScreens(screens, '/staff');
+    await until(() => button('Discard'));
+    button('Discard').click();
+    await until(() => button('Yes, delete it'));
+    button('Yes, delete it').click(); // the second half of a double tap
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(await db.outbox.count()).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    button('Yes, delete it').click();
+    await until(async () => expect(await db.outbox.count()).toBe(0));
+  });
+
+  it('is counted before signing out deletes it', async () => {
+    await refused('invalid');
+    openScreens(screens, '/staff');
+    await until(() => expect(pageText()).toContain('Lola Nena'));
+    button('Sign out').click();
+    await until(() => expect(pageText()).toContain('1 update has not been sent yet'));
+    expect(await db.outbox.count()).toBe(1);
+  });
+
+  it('is not announced as saved', async () => {
+    stubServer(refuse('out_of_scope'));
+    openScreens(screens, '/staff/new');
+    await until(() => expect(field('Barangay').querySelectorAll('option').length).toBe(3));
+    field(/^Rescue/).click();
+    fill(field('Barangay'), '1');
+    await until(() => expect(field('Barangay').value).toBe('1'));
+    button('Save request').click();
+    await until(() => button('Edit and send again'));
+    expect(pageText()).not.toContain('Request saved.');
+  });
+
+  it('leaves the text it came from waiting', async () => {
+    const calls = stubServer((path, body) =>
+      path === '/sync/push' ? refuse('out_of_scope')(path, body) : { body: {} },
+    );
+    const { router } = openScreens(screens, {
+      pathname: '/staff/new',
+      state: { fromText: { id: 'text-1', phone: '+639175550123', body: 'baha na po dito' } },
+    });
+    await until(() => expect(field('Barangay').querySelectorAll('option').length).toBe(3));
+    field(/^Rescue/).click();
+    fill(field('Barangay'), '1');
+    await until(() => expect(field('Barangay').value).toBe('1'));
+    button('Save request').click();
+    await until(() => expect(router.state.location.pathname).toBe('/staff'));
+    expect(calls.map((c) => c.path)).not.toContain('/sms/text-1/handled');
+  });
+});
+
+describe('a responder whose account the admin changed', () => {
+  const emptyList = { items: [], cursor: 'c1', serverTime: '2026-12-22T01:00:00.000Z' };
+
+  it('gets the new barangays and role without signing in again', async () => {
+    await signedIn(RESPONDER_USER);
+    let me = RESPONDER_USER;
+    stubServer((path) =>
+      path === '/auth/me'
+        ? { body: me }
+        : path.startsWith('/help-requests')
+          ? { body: emptyList }
+          : noSignal(),
+    );
+    openScreens(screens, '/staff');
+    await until(() => expect(pageText()).toContain('Rico Responder · Poblacion'));
+    await refreshStaffList(); // the one the screen started
+    me = { ...RESPONDER_USER, barangayIds: [1, 2] };
+    await refreshStaffList();
+    await until(() => expect(pageText()).toContain('Rico Responder · Mabini, Poblacion'));
+    expect((await db.staffSession.get('me'))!.user.barangayIds).toEqual([1, 2]);
+  });
+
+  it('still gets the list when only that question fails', async () => {
+    await signedIn(RESPONDER_USER);
+    stubServer((path) => {
+      if (path === '/auth/me') return { status: 500, body: {} };
+      return path.startsWith('/help-requests') ? { body: emptyList } : noSignal();
+    });
+    await refreshStaffList();
+    const session = (await db.staffSession.get('me'))!;
+    expect(session.listCursor).toBe('c1');
+    expect(session.user).toEqual(RESPONDER_USER);
+  });
+});
+
+describe('a phoned-in request that goes through', () => {
+  it('says so once, not again after a reload', async () => {
+    const calls = stubServer((path, body) =>
+      path === '/sync/push' ? { body: accept((body as { ops: SentOp[] }).ops) } : noSignal(),
+    );
+    const { router } = openScreens(screens, '/staff/new');
+    await until(() => expect(field('Barangay').querySelectorAll('option').length).toBe(3));
+    field(/^Rescue/).click();
+    fill(field('Barangay'), '1');
+    await until(() => expect(field('Barangay').value).toBe('1'));
+    button('Save request').click();
+    await until(() => expect(pageText()).toContain('Request saved.'));
+    await flushOutbox();
+    expect(opsOf(calls.find((c) => c.path === '/sync/push')!)).toHaveLength(1);
+    expect(all('button', 'Edit and send again')).toEqual([]);
+    // What a reload would start from.
+    await until(() => expect(router.state.location.state).toBeNull());
+    expect(pageText()).toContain('Request saved.');
+  });
+});
