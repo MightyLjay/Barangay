@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Pencil, Plus, Save, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
 import type { Barangay } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { createBarangay, fetchBarangays, updateBarangay } from '../../lib/admin';
 import {
+  LoadProblem,
   Field,
   PageTitle,
   card,
@@ -19,7 +20,6 @@ import {
 /** Barangays covered by this LGU. Archived ones disappear from residents' lists but keep history. */
 export default function ManageBarangays() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const list = useServerData(fetchBarangays, []);
   const [editing, setEditing] = useState<Barangay | 'new' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -44,11 +44,7 @@ export default function ManageBarangays() {
           {notice}
         </Alert>
       )}
-      {list.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(list.error)}
-        </Alert>
-      )}
+      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
 
       {editing !== null && (
         <BarangayForm

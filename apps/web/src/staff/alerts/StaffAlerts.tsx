@@ -30,6 +30,7 @@ import { NetworkError } from '../../lib/api';
 import { formatCount, formatDateTime, formatPeso } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import {
+  LoadProblem,
   Field,
   PageTitle,
   card,
@@ -48,7 +49,6 @@ import {
  */
 export default function StaffAlerts() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const { session } = useStaffSession();
   const isAdmin = session?.user.role === 'admin';
   const list = useServerData(fetchBroadcasts, []);
@@ -103,9 +103,7 @@ export default function StaffAlerts() {
           {t('alertsAdmin.sentTitle')}
         </h3>
         {list.error != null && (
-          <Alert tone="warning" icon={TriangleAlert}>
-            {errorMessage(list.error)}
-          </Alert>
+          <LoadProblem error={list.error} onRetry={() => void list.reload()} />
         )}
         {list.data && items.length === 0 && (
           <p className="text-base text-chart-2">{t('alertsAdmin.none')}</p>

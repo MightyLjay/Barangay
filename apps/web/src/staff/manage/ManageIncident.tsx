@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Save, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Save } from 'lucide-react';
 import { INCIDENT_TYPES, WIND_SIGNALS, type Incident, type IncidentType } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { closeIncident, createIncident, fetchIncidents, updateIncident } from '../../lib/admin';
 import { formatDateTime } from '../../lib/format';
 import {
+  LoadProblem,
   Field,
   PageTitle,
   card,
@@ -24,7 +25,6 @@ import {
 export default function ManageIncident() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const errorMessage = useErrorMessage();
   const list = useServerData(fetchIncidents, []);
   const [notice, setNotice] = useState<string | null>(null);
   const active = list.data?.find((i) => i.status === 'active') ?? null;
@@ -42,11 +42,7 @@ export default function ManageIncident() {
           {notice}
         </Alert>
       )}
-      {list.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(list.error)}
-        </Alert>
-      )}
+      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
       {list.data &&
         (active ? (
           <ActiveIncident

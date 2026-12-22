@@ -166,7 +166,8 @@
       "invalid": "Something in it was not filled in correctly.",
       "too_large": "The notes are too long to send. Shorten them.",
       "other": "The server did not accept it ({{reason}})."
-    }
+    },
+    "loadFailed": "Could not load this."
   },
   "dashboard": {
     "title": "Dashboard",

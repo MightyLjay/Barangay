@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Minus, Pencil, Plus, TriangleAlert, WifiOff } from 'lucide-react';
+import { Minus, Pencil, Plus, WifiOff } from 'lucide-react';
 import {
   FACILITY_KINDS,
   FACILITY_STATUSES,
@@ -18,7 +18,15 @@ import { changeHeadcount, fetchFacilities, updateFacility } from '../../lib/admi
 import { ApiError, NetworkError } from '../../lib/api';
 import { formatCount, formatRelativeTime } from '../../lib/format';
 import { useStaffSession } from '../hooks';
-import { PageTitle, card, linkButton, primaryButton, useErrorMessage, useServerData } from '../ui';
+import {
+  LoadProblem,
+  PageTitle,
+  card,
+  linkButton,
+  primaryButton,
+  useErrorMessage,
+  useServerData,
+} from '../ui';
 
 /**
  * Evacuation centers and relief points. Responders keep headcount and status current for the
@@ -28,7 +36,6 @@ import { PageTitle, card, linkButton, primaryButton, useErrorMessage, useServerD
 export default function StaffCenters() {
   const { t } = useTranslation();
   const online = useConnectivity();
-  const errorMessage = useErrorMessage();
   const { session } = useStaffSession();
   const { barangays } = useReference();
   const list = useServerData(fetchFacilities, []);
@@ -71,9 +78,7 @@ export default function StaffCenters() {
         </Alert>
       )}
       {online && list.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(list.error)}
-        </Alert>
+        <LoadProblem error={list.error} onRetry={() => void list.reload()} />
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">

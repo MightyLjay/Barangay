@@ -8,7 +8,6 @@ import {
   Phone,
   RefreshCw,
   ScrollText,
-  TriangleAlert,
 } from 'lucide-react';
 import type { SmsMessage } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
@@ -17,6 +16,7 @@ import { refreshStaffList } from '../../lib/staff';
 import { formatDateTime, formatPhone, formatRelativeTime, telHref } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import {
+  LoadProblem,
   PageTitle,
   linkButton,
   primaryButton,
@@ -36,7 +36,6 @@ export type FromText = { id: string; phone: string; body: string };
 export default function StaffTexts() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const errorMessage = useErrorMessage();
   const { session } = useStaffSession();
   const notice = (useLocation().state as { notice?: string } | null)?.notice ?? null;
   const inbox = useServerData(fetchSmsInbox, []);
@@ -92,9 +91,7 @@ export default function StaffTexts() {
         </Alert>
       )}
       {inbox.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(inbox.error)}
-        </Alert>
+        <LoadProblem error={inbox.error} onRetry={() => void inbox.reload()} />
       )}
 
       {inbox.data && items.length === 0 && (

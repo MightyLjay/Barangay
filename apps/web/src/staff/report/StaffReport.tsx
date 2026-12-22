@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Printer, TriangleAlert, WifiOff } from 'lucide-react';
+import { Printer, WifiOff } from 'lucide-react';
 import { Alert } from '../../components/Alert';
 import { LABEL } from '../../components/bulletin';
 import { inputClass } from '../../components/formStyles';
@@ -9,7 +9,7 @@ import { useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime } from '../../lib/format';
 import { useStaffSession } from '../hooks';
-import { PageTitle, primaryButton, useErrorMessage, useServerData } from '../ui';
+import { LoadProblem, PageTitle, primaryButton, useServerData } from '../ui';
 import { Figures, PerHour, AckTimes } from './charts';
 import { ByBarangay, ByNeed, Centers } from './tables';
 
@@ -22,7 +22,6 @@ export default function StaffReport() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const online = useConnectivity();
-  const errorMessage = useErrorMessage();
   const { session } = useStaffSession();
   const { meta, barangays } = useReference();
 
@@ -31,6 +30,9 @@ export default function StaffReport() {
   const summary = useServerData(() => fetchSummary(incidentId || undefined), [incidentId]);
   const facilities = useServerData(fetchFacilities, []);
   const data = summary.data;
+  function loadAll() {
+    for (const part of [incidents, summary, facilities]) void part.reload();
+  }
 
   const barangayName = (id: number | null) =>
     barangays.find((b) => b.id === id)?.name ?? t('staff.noBarangay');
@@ -80,11 +82,7 @@ export default function StaffReport() {
           {t('staff.needsInternet')}
         </Alert>
       )}
-      {online && summary.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(summary.error)}
-        </Alert>
-      )}
+      {online && summary.error != null && <LoadProblem error={summary.error} onRetry={loadAll} />}
       {!data && summary.loading && (
         <p className="text-base text-chart-2">{t('dashboard.loading')}</p>
       )}

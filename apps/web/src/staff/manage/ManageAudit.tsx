@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TriangleAlert } from 'lucide-react';
 import type { AuditLogEntry } from '@barangay/shared';
-import { Alert } from '../../components/Alert';
 import { AUDIT_PAGE_SIZE, fetchAuditLog } from '../../lib/admin';
 import { formatDateTime } from '../../lib/format';
-import { PageTitle, secondaryButton, useErrorMessage, useServerData } from '../ui';
+import { LoadProblem, PageTitle, secondaryButton, useServerData } from '../ui';
 
 /**
  * Who changed what, newest first (Data Privacy Act: accountability). Read-only — nobody, admins
@@ -13,7 +11,6 @@ import { PageTitle, secondaryButton, useErrorMessage, useServerData } from '../u
  */
 export default function ManageAudit() {
   const { t, i18n } = useTranslation();
-  const errorMessage = useErrorMessage();
   const first = useServerData(() => fetchAuditLog(), []);
   const [older, setOlder] = useState<AuditLogEntry[]>([]);
   const [done, setDone] = useState(false);
@@ -47,9 +44,10 @@ export default function ManageAudit() {
         hint={t('manage.auditLongHint')}
       />
       {failure != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(failure)}
-        </Alert>
+        <LoadProblem
+          error={failure}
+          onRetry={() => void (first.error == null ? loadOlder() : first.reload())}
+        />
       )}
       <div className="overflow-x-auto rounded-md border border-rule bg-white">
         <table className="w-full min-w-[44rem] border-collapse text-base">

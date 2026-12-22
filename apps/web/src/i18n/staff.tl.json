@@ -166,7 +166,8 @@
       "invalid": "May bahaging hindi tama ang pagkakasulat.",
       "too_large": "Masyadong mahaba ang tala para maipadala. Paikliin ito.",
       "other": "Hindi ito tinanggap ng server ({{reason}})."
-    }
+    },
+    "loadFailed": "Hindi ito ma-load."
   },
   "dashboard": {
     "title": "Dashboard",

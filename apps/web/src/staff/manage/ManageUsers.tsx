@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Pencil, Plus, Save, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
 import { STAFF_ROLES, type StaffRole, type StaffUser } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
@@ -8,6 +8,7 @@ import { useReference } from '../../hooks/useReference';
 import { createUser, fetchUsers, updateUser } from '../../lib/admin';
 import { useStaffSession } from '../hooks';
 import {
+  LoadProblem,
   Field,
   PageTitle,
   card,
@@ -23,7 +24,6 @@ const MIN_PASSWORD = 10;
 /** Who can sign in. Accounts are never deleted (the audit log points at them) — only deactivated. */
 export default function ManageUsers() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const { barangays } = useReference();
   const list = useServerData(fetchUsers, []);
   const [editing, setEditing] = useState<StaffUser | 'new' | null>(null);
@@ -57,11 +57,7 @@ export default function ManageUsers() {
           {notice}
         </Alert>
       )}
-      {list.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(list.error)}
-        </Alert>
-      )}
+      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
 
       {editing !== null && (
         <UserForm

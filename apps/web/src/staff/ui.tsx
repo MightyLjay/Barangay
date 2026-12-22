@@ -11,10 +11,12 @@ import {
 } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, TriangleAlert } from 'lucide-react';
 import { ApiError, NetworkError } from '../lib/api';
+import { Alert } from '../components/Alert';
 import { FieldError } from '../components/Field';
 import { LABEL } from '../components/bulletin';
+import { useConnectivity } from '../hooks/useConnectivity';
 
 /**
  * Shared pieces for the staff screens, in the bulletin look (apps/web/DESIGN.md): ink buttons,
@@ -96,8 +98,8 @@ export function Field({
   );
 }
 
-/** Turns an API failure into one sentence the person can act on. */
-export function useErrorMessage() {
+/** Turns an API failure into one sentence the person can act on. `other` is for unknown ones. */
+export function useErrorMessage(other?: string) {
   const { t } = useTranslation();
   return (error: unknown): string => {
     if (error instanceof NetworkError) return t('staff.needsInternet');
@@ -124,8 +126,34 @@ export function useErrorMessage() {
           return t('manage.invalid');
       }
     }
-    return t('staff.actionFailed');
+    return other ?? t('staff.actionFailed');
   };
+}
+
+/** "Could not load this", with the way on: try again, or sign in when the session ended. */
+export function LoadProblem({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { t } = useTranslation();
+  const errorMessage = useErrorMessage(t('staff.loadFailed'));
+  const signedOut = error instanceof ApiError && error.status === 401;
+  return (
+    <Alert
+      tone="warning"
+      icon={TriangleAlert}
+      actions={
+        signedOut ? (
+          <Link to="/staff/login" className={`${primaryButton} min-h-11 px-3`}>
+            {t('staff.signInAgain')}
+          </Link>
+        ) : (
+          <button type="button" onClick={onRetry} className={`${secondaryButton} min-h-11 px-3`}>
+            {t('pwa.tryAgain')}
+          </button>
+        )
+      }
+    >
+      {errorMessage(error)}
+    </Alert>
+  );
 }
 
 const REFUSALS = [
@@ -169,17 +197,21 @@ export function usePause(): [paused: boolean, pause: () => void] {
 
 /**
  * Loads data from the server for an online-only screen. Keeps the last good copy on screen when
- * a later reload fails (signal drops), and reports the error separately.
+ * a later reload fails (signal drops), and reports the error separately. A load that failed is
+ * tried again by itself when the signal is back.
  */
 export function useServerData<T>(load: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
+  const online = useConnectivity();
   // Always call the latest `load` without re-running the effect (updated after each render).
   const loadRef = useRef(load);
+  const failed = useRef(false);
   useLayoutEffect(() => {
     loadRef.current = load;
+    failed.current = error !== null;
   });
   // Ignore answers to an older request (e.g. the incident filter changed meanwhile).
   const generation = useRef(0);
@@ -206,6 +238,9 @@ export function useServerData<T>(load: () => Promise<T>, deps: unknown[]) {
     void reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+  useEffect(() => {
+    if (online && failed.current) void reload();
+  }, [online, reload]);
 
   return { data, setData, error, loading, loadedAt, reload };
 }

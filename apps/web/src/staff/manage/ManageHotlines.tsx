@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Pencil, Plus, Save, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
 import type { Hotline } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
 import { createHotline, fetchHotlines, updateHotline } from '../../lib/admin';
 import {
+  LoadProblem,
   Field,
   PageTitle,
   card,
@@ -22,7 +23,6 @@ const NUMBER_PATTERN = /^[0-9+()\-\s]{3,24}$/;
 /** Numbers shown on the residents' Hotlines screen (saved on their phones for offline calling). */
 export default function ManageHotlines() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const { barangays } = useReference();
   const list = useServerData(fetchHotlines, []);
   const [editing, setEditing] = useState<Hotline | 'new' | null>(null);
@@ -50,11 +50,7 @@ export default function ManageHotlines() {
           {notice}
         </Alert>
       )}
-      {list.error != null && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {errorMessage(list.error)}
-        </Alert>
-      )}
+      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
 
       {editing !== null && (
         <HotlineForm
