@@ -178,6 +178,15 @@ test.describe('resident', () => {
     await expect(page.getByText('You already asked for Rescue')).toBeHidden();
   });
 
+  test('says when the server did not accept a changed profile', async ({ page }) => {
+    await registerResident(page, uniqueTag('Refused Save'));
+    await page.goto('/me');
+    await refuseOps(page, 'unknown_barangay');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Not accepted. Please call your barangay.')).toBeVisible();
+    await expect(page.getByText('Saved and sent to your barangay.')).toBeHidden();
+  });
+
   test('a double tap on Send makes one request', async ({ page }) => {
     let requests = 0;
     page.on('request', (request) => {

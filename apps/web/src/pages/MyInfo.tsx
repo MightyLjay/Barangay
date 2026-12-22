@@ -11,9 +11,14 @@ import { DeliveryStatus } from '../components/DeliveryStatus';
 import { useProfile } from '../hooks/useProfile';
 import { useReference } from '../hooks/useReference';
 import { useConnectivity } from '../hooks/useConnectivity';
-import { db } from '../lib/db';
 import { HOME_PATH } from '../lib/showcase';
-import { eraseMyData, saveProfile, UnsentHelpError } from '../lib/resident';
+import { eraseMyData, profileDelivery, saveProfile, UnsentHelpError } from '../lib/resident';
+
+const SAVED_LABELS = {
+  queued: 'profile.savedPending',
+  sent: 'profile.savedSent',
+  rejected: 'safe.rejected',
+} as const;
 
 /** View and change the profile and household; remove everything (Data Privacy Act). */
 export function MyInfo() {
@@ -26,14 +31,7 @@ export function MyInfo() {
   const [removeError, setRemoveError] = useState<'failed' | 'unsent' | null>(null);
   const [removing, setRemoving] = useState(false);
   const [removed, setRemoved] = useState(false);
-  const profileUnsent = useLiveQuery(
-    async () =>
-      (await db.outbox
-        .where('type')
-        .equals('resident.upsert')
-        .and((op) => op.state === 'pending')
-        .count()) > 0,
-  );
+  const delivery = useLiveQuery(profileDelivery) ?? 'queued';
 
   if (!loaded) return null;
   if (noStorage) {
@@ -71,10 +69,7 @@ export function MyInfo() {
       <div className="flex flex-col gap-8">
         {saved && (
           <div className="rounded-md border border-sea/40 bg-sea-wash px-4 py-3">
-            <DeliveryStatus
-              state={profileUnsent ? 'queued' : 'sent'}
-              label={profileUnsent ? t('profile.savedPending') : t('profile.savedSent')}
-            />
+            <DeliveryStatus state={delivery} label={t(SAVED_LABELS[delivery])} />
           </div>
         )}
 

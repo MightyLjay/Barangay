@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/lib/db';
 import { cancelHelpRequest, createHelpRequest, type HelpForm } from '../src/lib/help';
 import { flushOutbox } from '../src/lib/outbox';
-import { eraseMyData, UnsentHelpError } from '../src/lib/resident';
+import {
+  eraseMyData,
+  profileDelivery,
+  saveProfile,
+  UnsentHelpError,
+  type ProfileForm,
+} from '../src/lib/resident';
 import { accept, noSignal, stubServer, type SentOp } from './server';
 
 const FORM: HelpForm = {
@@ -23,6 +29,44 @@ const taken = (path: string, body: unknown) =>
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+describe('saving the profile', () => {
+  const PROFILE: ProfileForm = {
+    displayName: 'Maria',
+    barangayId: 2,
+    phone: null,
+    smsAlerts: false,
+    household: [],
+    language: 'en',
+  };
+
+  it('knows whether the newest save is waiting, refused or with the barangay', async () => {
+    stubServer(noSignal);
+    await saveProfile(PROFILE);
+    await flushOutbox();
+    expect(await profileDelivery()).toBe('queued');
+
+    stubServer((_path, body) => ({
+      body: {
+        results: (body as { ops: SentOp[] }).ops.map(({ opId }) => ({
+          opId,
+          status: 'rejected',
+          reason: 'unknown_barangay',
+        })),
+        serverTime: new Date().toISOString(),
+      },
+    }));
+    await saveProfile(PROFILE);
+    await flushOutbox();
+    expect(await profileDelivery()).toBe('rejected');
+
+    // Corrected and saved again: the old refusal no longer counts.
+    stubServer(taken);
+    await saveProfile({ ...PROFILE, barangayId: 1 });
+    await flushOutbox();
+    expect(await profileDelivery()).toBe('sent');
+  });
 });
 
 describe('"Remove my information"', () => {
