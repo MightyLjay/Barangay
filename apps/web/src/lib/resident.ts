@@ -10,7 +10,7 @@ import {
 import { apiFetch, ApiError } from './api';
 import { db, type DeliveryState, type LocalCheckIn, type LocalProfile } from './db';
 import { deviceHeader, ensureDevice } from './device';
-import { enqueue, flushOutbox, onSettled, retrySoon } from './outbox';
+import { enqueue, flushOutbox, onSettled, retrySoon, waitingOps } from './outbox';
 
 /**
  * The resident's identity, profile and "I'm Safe" check-ins. Everything is saved on the phone
@@ -78,6 +78,32 @@ async function queueProfile(profile: LocalProfile) {
   if (Number.isFinite(firstQueuedAt)) {
     await db.outbox.update(opId, { createdAt: firstQueuedAt });
   }
+}
+
+/**
+ * The phone took a new identity because the server erased the old one (lib/help.ts): the profile
+ * moves along. The server still has the household members' ids, nameless, under the old identity
+ * and takes them from nobody else, so they get new ones, also in reports that wait to be sent.
+ * Call inside a transaction on db.profile and db.outbox.
+ */
+export async function moveProfile(id: string): Promise<void> {
+  const old = await db.profile.get('me');
+  if (!old) return;
+  const ids = new Map(old.household.map((member) => [member.id, crypto.randomUUID()]));
+  const household = old.household.map((member) => ({ ...member, id: ids.get(member.id)! }));
+  const profile: LocalProfile = { ...old, id, household };
+  await db.profile.put(profile);
+  await waitingOps('check_in.create').modify((op) => {
+    const data = op.data as CheckInInput;
+    if (data.memberId) op.data = { ...data, memberId: ids.get(data.memberId) ?? data.memberId };
+  });
+  // Saved since then, and still waiting or refused with the old identity: it goes out again.
+  const unsent = await db.outbox
+    .where('type')
+    .equals('resident.upsert')
+    .and((op) => op.state === 'pending' || op.reason === 'device_mismatch')
+    .count();
+  if (unsent > 0) await queueProfile(profile);
 }
 
 /** Where the last saved profile is: waiting on this phone, refused, or with the barangay. */
@@ -163,11 +189,7 @@ onSettled('check_in.create', async (op, result) => {
           db.device.get('me'),
           db.checkIns.get(data.id),
         ]);
-        const registering = await db.outbox
-          .where('type')
-          .equals('resident.upsert')
-          .and((queued) => queued.state === 'pending')
-          .count();
+        const registering = await waitingOps('resident.upsert').count();
         if (!profile || !device || !local || local.retried) return false;
         if (!profile.registered && registering === 0) return false;
         await db.checkIns.update(data.id, { retried: true });
@@ -175,7 +197,8 @@ onSettled('check_in.create', async (op, result) => {
           await db.profile.update('me', { registered: false });
           await queueProfile({ ...profile, registered: false });
         }
-        await enqueue('check_in.create', data);
+        // As it is now: the household may have new ids since this one left (moveProfile).
+        await enqueue('check_in.create', (await db.outbox.get(op.opId))?.data ?? data);
         return true;
       },
     );
@@ -193,11 +216,7 @@ onSettled('check_in.create', async (op, result) => {
 export class UnsentHelpError extends Error {}
 
 async function hasUnsentHelp(): Promise<boolean> {
-  const ops = await db.outbox
-    .where('type')
-    .equals('help_request.create')
-    .and((op) => op.state === 'pending')
-    .toArray();
+  const ops = await waitingOps('help_request.create').toArray();
   const requests = await db.helpRequests.bulkGet(ops.map((op) => (op.data as { id: string }).id));
   return requests.some((request) => request && !request.cancelRequested);
 }

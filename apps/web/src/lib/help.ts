@@ -12,6 +12,7 @@ import { db, type LocalHelpRequest } from './db';
 import { deviceHeader, ensureDevice, renewDevice } from './device';
 import { enqueue, flushOutbox, onSettled, waitingOps } from './outbox';
 import { sendPhotos, type PreparedPhoto } from './photos';
+import { moveProfile } from './resident';
 
 /**
  * Request Help (DESIGN §7). Saved on the phone and queued in one transaction, then sent when
@@ -134,7 +135,7 @@ async function resendAsNewPhone(data: HelpRequestInput, refusedId?: string): Pro
     if (!renewed) {
       const older = (await followed()).map((request) => request.id);
       const device = await renewDevice();
-      await db.profile.update('me', { id: device.id });
+      await moveProfile(device.id);
       await markLost(older); // they belong to the old identity
     }
     await db.helpRequests.update(data.id, { retried: true });

@@ -112,7 +112,8 @@ describe('after "Remove my information" lost its answer', () => {
     const id = await createHelpRequest(FORM);
     await flushOutbox();
     const erased = await token();
-    await db.profile.put({ key: 'me', id: erased.split('.')[0]!, displayName: 'Maria' } as never);
+    const profile = { key: 'me', id: erased.split('.')[0]!, displayName: 'Maria', household: [] };
+    await db.profile.put(profile as never);
 
     const calls: ReturnType<typeof stubServer> = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {

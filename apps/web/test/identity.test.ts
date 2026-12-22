@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/lib/db';
 import { cancelHelpRequest, createHelpRequest, type HelpForm } from '../src/lib/help';
 import { flushOutbox, retrySoon } from '../src/lib/outbox';
-import { eraseMyData } from '../src/lib/resident';
+import {
+  eraseMyData,
+  markSafe,
+  profileDelivery,
+  saveProfile,
+  type ProfileForm,
+} from '../src/lib/resident';
 import { phoneServer } from './server';
 
 /**
@@ -22,6 +28,19 @@ const FORM: HelpForm = {
   notes: null,
   reporterName: null,
   reporterPhone: null,
+};
+const CHILD = {
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Ana',
+  ageGroup: 'child' as const,
+};
+const PROFILE: ProfileForm = {
+  displayName: 'Maria',
+  barangayId: 2,
+  phone: null,
+  smsAlerts: false,
+  household: [CHILD],
+  language: 'en',
 };
 const get = async (id: string) => (await db.helpRequests.get(id))!;
 const identity = async () => (await db.device.get('me'))!.id;
@@ -146,4 +165,79 @@ describe('asked for help and cancelled it with no signal, under the old identity
       (await db.outbox.where('state').equals('pending').sortBy('createdAt')).map((op) => op.type),
     ).toEqual(['help_request.create', 'help_request.cancel']);
   });
+});
+
+describe('a registered household, after the phone took a new identity', () => {
+  /** "I'm Safe" for everyone, as the screen sends it. */
+  async function allSafe() {
+    const { displayName, household } = (await db.profile.get('me'))!;
+    await markSafe({
+      status: 'safe',
+      facilityId: null,
+      people: [
+        { memberId: null, personName: displayName },
+        ...household.map(({ id, name }) => ({ memberId: id, personName: name })),
+      ],
+    });
+  }
+  const deliveries = async () => (await db.checkIns.toArray()).map((checkIn) => checkIn.delivery);
+
+  async function erasedHousehold() {
+    const server = phoneServer();
+    server.connect();
+    await saveProfile(PROFILE);
+    await flushOutbox();
+    await eraseUnheard(server);
+    return server;
+  }
+
+  it('can still be marked safe, the children too', async () => {
+    const server = await erasedHousehold();
+    server.connect();
+    await createHelpRequest(FORM);
+    await flushOutbox();
+    await allSafe();
+    await flushOutbox();
+    expect(await deliveries()).toEqual(['sent', 'sent']);
+    expect(server.safe).toEqual(['me', 'Ana']);
+    expect(server.phones.get(await identity())).toMatchObject({ registered: true });
+  });
+
+  it.each(['before', 'after'])(
+    'reports that were waiting go out as well, made %s the request',
+    async (order) => {
+      const server = await erasedHousehold();
+      server.connect(noSignal);
+      if (order === 'before') await allSafe();
+      const id = await createHelpRequest(FORM);
+      if (order === 'after') await allSafe();
+      await flushOutbox();
+      server.connect();
+      await sendAll();
+      expect(await get(id)).toMatchObject({ delivery: 'sent' });
+      expect(await deliveries()).toEqual(['sent', 'sent']);
+      expect(server.safe.toSorted()).toEqual(['Ana', 'me']);
+    },
+  );
+
+  it.each(['before', 'after'])(
+    'a profile that was waiting goes out as well, saved %s the request',
+    async (order) => {
+      const server = await erasedHousehold();
+      server.connect(noSignal);
+      const save = () => saveProfile({ ...PROFILE, displayName: 'Maria Cruz' });
+      if (order === 'before') await save();
+      await createHelpRequest(FORM);
+      if (order === 'after') await save();
+      await flushOutbox();
+      server.connect();
+      await sendAll();
+      expect(await db.outbox.where('state').equals('pending').count()).toBe(0);
+      expect(server.phones.get(await identity())).toMatchObject({ registered: true });
+      expect(await profileDelivery()).toBe('sent');
+      await allSafe();
+      await flushOutbox();
+      expect(await deliveries()).toEqual(['sent', 'sent']);
+    },
+  );
 });
