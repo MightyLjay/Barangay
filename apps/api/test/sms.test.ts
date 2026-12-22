@@ -5,6 +5,7 @@ import {
   checkIns,
   helpRequestEvents,
   helpRequests,
+  householdMembers,
   residents,
   smsMessages,
 } from '../src/db/schema';
@@ -223,6 +224,13 @@ describe('SMS webhook', () => {
     expect((await requestsFrom(phone))[0]!.status).toBe('cancelled');
   });
 
+  it('does not confirm a number of people that was not in the text', async () => {
+    const phone = '+639171110012';
+    await text(phone, 'TULONG SAGIP San Isidro tabi ng kapilya');
+    expect((await repliesTo(phone))[0]).toContain('(SAGIP, San Isidro)');
+    expect((await requestsFrom(phone))[0]).toMatchObject({ peopleCount: 1 });
+  });
+
   it('STATUS without a number answers about the open request, not a later closed one', async () => {
     const phone = '+639171110011';
     await text(phone, 'TULONG SAGIP 5 San Isidro');
@@ -333,6 +341,76 @@ describe('SMS webhook', () => {
     ]);
     const after = await t.call('GET', '/dashboard/summary', { token: admin });
     expect(after.body.checkIns.safe).toBe(before.body.checkIns.safe + 4);
+  });
+
+  describe('SAFE from a registered household', () => {
+    /** Someone with a household of this size (themselves included), registered in the app. */
+    async function household(phone: string, size: number) {
+      const id = crypto.randomUUID();
+      await t.db.insert(residents).values({
+        id,
+        orgId: t.orgId,
+        barangayId: 1,
+        phone,
+        displayName: 'Juan Cruz',
+        consentAt: new Date(),
+      });
+      await t.db.insert(householdMembers).values(
+        Array.from({ length: size - 1 }, (_, i) => ({
+          id: crypto.randomUUID(),
+          residentId: id,
+          name: `Member ${i + 1}`,
+          ageGroup: 'adult' as const,
+        })),
+      );
+      return id;
+    }
+    const checkInsOf = (residentId: string) =>
+      t.db.select().from(checkIns).where(eq(checkIns.residentId, residentId));
+
+    it('marks everyone only when the text says so', async () => {
+      const everyone = await household('+639171120001', 5);
+      await text('+639171120001', 'LIGTAS po kami');
+      expect(await checkInsOf(everyone)).toHaveLength(5);
+
+      const counted = await household('+639171120002', 5);
+      await text('+639171120002', 'LIGTAS 5 Juan Cruz San Isidro');
+      expect(await checkInsOf(counted)).toHaveLength(5);
+
+      // Two of the five are safe. The other three must not be counted as safe.
+      const two = await household('+639171120003', 5);
+      await text('+639171120003', 'LIGTAS 2 Juan Cruz San Isidro');
+      expect(await checkInsOf(two)).toMatchObject([
+        { memberId: null, personName: 'Juan Cruz', peopleCount: 2 },
+      ]);
+      expect((await repliesTo('+639171120003'))[0]).toContain('Naitalang LIGTAS: 2 tao');
+    });
+
+    it('does not mark the owner’s family when a neighbour borrows the phone', async () => {
+      const owner = await household('+639171120004', 3);
+      await text('+639171120004', 'SAFE 4 Pedro Reyes Mabini');
+      expect(await checkInsOf(owner)).toMatchObject([
+        { personName: 'Pedro Reyes', peopleCount: 4, barangayId: 5 },
+      ]);
+    });
+
+    it('records a second family from the same phone, but not the same text twice', async () => {
+      const phone = '+639171120005';
+      await text(phone, 'SAFE 1 Juan Cruz San Isidro');
+      await text(phone, 'SAFE 6 Pedro Reyes Mabini');
+      await text(phone, 'SAFE 6 Pedro Reyes Mabini');
+      await text(phone, 'SAFE');
+      const [resident] = await t.db.select().from(residents).where(eq(residents.phone, phone));
+      const rows = await checkInsOf(resident!.id);
+      expect(rows.map((r) => [r.personName, r.peopleCount])).toEqual([
+        ['Juan Cruz', 1],
+        ['Pedro Reyes', 6],
+      ]);
+      expect((await repliesTo(phone)).slice(2)).toEqual([
+        'You are already marked SAFE. Thank you. Text HELP if that changes.',
+        'You are already marked SAFE. Thank you. Text HELP if that changes.',
+      ]);
+    });
   });
 
   it('lists open evacuation centers for EVAC', async () => {

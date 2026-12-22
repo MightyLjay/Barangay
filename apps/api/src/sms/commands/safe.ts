@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray } from 'drizzle-orm';
 import type { ParsedSms } from '@barangay/shared';
-import { checkIns, householdMembers, residents } from '../../db/schema';
+import { checkIns, householdMembers, residents, smsMessages } from '../../db/schema';
 import { replies } from '../replies';
 import {
   REPEAT_WINDOW_MS,
@@ -12,11 +12,48 @@ import {
   activeIncidentId,
 } from './scope';
 
+const words = (name: string | null) =>
+  (name ?? '')
+    .toLowerCase()
+    .split(/[^\p{L}]+/u)
+    .filter((w) => w.length > 2);
+
+/** Nothing but "SAFE", or a text that counts everyone and doesn't name someone from another home. */
+function isWholeHousehold(
+  p: { count: number | null; name: string | null },
+  resident: Resident,
+  members: { name: string }[],
+): boolean {
+  if (p.count === null && p.name === null) return true;
+  if (p.count !== members.length + 1) return false;
+  const known = [resident.displayName, ...members.map((m) => m.name)].flatMap(words);
+  return p.name === null || words(p.name).some((w) => known.includes(w));
+}
+
+/** "SAFE" again, or the same text again. Another name or number is news: a second family, a fix. */
+async function isRepeat(s: Scope, p: { count: number | null; name: string | null }) {
+  if (p.count === null && p.name === null) return true;
+  const earlier = await s.tx
+    .select({ body: smsMessages.body })
+    .from(smsMessages)
+    .where(
+      and(
+        eq(smsMessages.orgId, s.orgId),
+        eq(smsMessages.phone, s.phone),
+        eq(smsMessages.direction, 'in'),
+        eq(smsMessages.parsedCommand, 'SAFE'),
+        gte(smsMessages.createdAt, new Date(Date.now() - REPEAT_WINDOW_MS)),
+      ),
+    );
+  const same = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+  return earlier.some((m) => same(m.body) === same(s.body));
+}
+
 /** SAFE / LIGTAS: a check-in for the people named or counted in the text. */
 export async function safe(s: Scope, p: Extract<ParsedSms, { command: 'SAFE' }>): Promise<Outcome> {
   const { tx } = s;
   const ids = s.known.map((r) => r.id);
-  if (ids.length > 0) {
+  if (ids.length > 0 && (await isRepeat(s, p))) {
     const [recent] = await tx
       .select({ id: checkIns.id })
       .from(checkIns)
@@ -73,12 +110,14 @@ export async function safe(s: Scope, p: Extract<ParsedSms, { command: 'SAFE' }>)
   };
 
   // A registered household: "SAFE" marks everyone on it, one row per person like the app does.
-  const members = r.consentAt
+  // "SAFE 2" from a household of five doesn't: the other three may be the ones being looked for.
+  const household = r.consentAt
     ? await tx
         .select({ id: householdMembers.id, name: householdMembers.name })
         .from(householdMembers)
         .where(eq(householdMembers.residentId, r.id))
     : [];
+  const members = isWholeHousehold(p, r, household) ? household : [];
   const rows =
     members.length > 0
       ? [

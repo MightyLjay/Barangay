@@ -223,6 +223,37 @@ describe('parseSms', () => {
     expect(parseSms('SAAAFE kami', BARANGAYS)).toMatchObject({ command: null });
   });
 
+  it('carries out CANCEL and STOP only when that is all the text says', () => {
+    for (const body of [
+      'CANCEL',
+      'Cancel na po',
+      'cancel request 4821',
+      'CANCEL 4821 salamat po',
+    ]) {
+      expect([body, parseSms(body, BARANGAYS)]).toMatchObject([body, { command: 'CANCEL' }]);
+    }
+    for (const body of ['STOP', 'stop po', 'STOP ALL', 'Stop alerts please']) {
+      expect([body, parseSms(body, BARANGAYS)]).toMatchObject([body, { command: 'STOP' }]);
+    }
+    for (const body of [
+      'Cancel na po ba ang klase bukas?',
+      'Cancel ba?',
+      'Stop na po ang ulan dito',
+      'Stop na ba ang alerts?',
+    ]) {
+      expect([body, parseSms(body, BARANGAYS)]).toMatchObject([body, { command: null }]);
+    }
+  });
+
+  it('does not take "po kami" after SAFE as a name', () => {
+    expect(parseSms('Ligtas po kami', BARANGAYS)).toMatchObject({ command: 'SAFE', name: null });
+    expect(parseSms('SAFE na po kaming lahat San Isidro', BARANGAYS)).toMatchObject({
+      command: 'SAFE',
+      name: null,
+      barangayId: 2,
+    });
+  });
+
   it('reads reference numbers with or without #', () => {
     expect(parseSms('STATUS 4821', BARANGAYS)).toMatchObject({ command: 'STATUS', ref: 4821 });
     expect(parseSms('status #4821', BARANGAYS)).toMatchObject({ ref: 4821 });
@@ -243,6 +274,78 @@ describe('parseSms', () => {
       barangayId: 2,
     });
     expect(parseSms('stop', BARANGAYS)).toMatchObject({ command: 'STOP' });
+  });
+
+  it('takes the barangay over a street or purok with the same name', () => {
+    for (const body of [
+      'TULONG SAGIP 5 kanto ng Mabini St, Brgy San Isidro',
+      'TULONG SAGIP 5 Brgy San Isdro, Mabini St',
+      'TULONG SAGIP 5 Mabini Street San Isidro',
+      'TULONG SAGIP 5 Brgy.San Isidro,tabi ng kapilya',
+    ]) {
+      expect([body, parseSms(body, BARANGAYS)]).toMatchObject([body, { barangayId: 2 }]);
+    }
+    // A landmark that starts with "St." does not hide the only barangay named.
+    expect(parseSms('HELP RESCUE 5 Mabini St. Joseph Chapel', BARANGAYS)).toMatchObject({
+      barangayId: 5,
+      landmark: 'St. Joseph Chapel',
+    });
+  });
+
+  it('reads numbered barangays only when they are called a barangay', () => {
+    const numbered = [
+      { id: 21, name: 'Barangay 1 (Pob.)' },
+      { id: 22, name: 'Barangay 2' },
+      { id: 23, name: 'Barangay 3' },
+      { id: 32, name: 'Barangay 12' },
+    ];
+    for (const [body, id] of [
+      ['TULONG SAGIP 5 Purok 3 Brgy 12', 32],
+      ['TULONG SAGIP 5 Blk 2 Lot 1 Brgy. 12', 32],
+      ['TULONG SAGIP 5 brgy12', 32],
+      ['TULONG SAGIP 5 Brgy 1', 21],
+      ['TULONG SAGIP 5 Barangay 1 (Pob.)', 21],
+      ['TULONG SAGIP 5 tabi ng bahay 3', null],
+      ['TULONG SAGIP 5 Brgy 13', null],
+    ] as const) {
+      expect([body, parseSms(body, numbered)]).toMatchObject([body, { barangayId: id }]);
+    }
+  });
+
+  it('takes the longer of two names that end the same', () => {
+    const upper = [...BARANGAYS, { id: 8, name: 'Upper Poblacion' }];
+    expect(parseSms('SAFE 3 Pedro Reyes Upper Poblacion', upper)).toMatchObject({
+      barangayId: 8,
+      name: 'Pedro Reyes',
+    });
+    expect(parseSms('REG Ana Cruz Upper Poblacion', upper)).toMatchObject({ barangayId: 8 });
+    const norte = [...BARANGAYS, { id: 7, name: 'San Isidro Norte' }];
+    expect(parseSms('HELP RESCUE 5 San Isidro Norte St. Joseph Chapel', norte)).toMatchObject({
+      barangayId: 7,
+      landmark: 'St. Joseph Chapel',
+    });
+  });
+
+  it('reads the number of people wherever it is, and only that', () => {
+    for (const [body, count] of [
+      ['TULONG SAGIP San Isidro 5 tao', 5],
+      ['TULONG SAGIP San Isidro, 7 na tao sa bubong', 7],
+      ['TULONG SAGIP San Isidro 5kami', 5],
+      ['HELP RESCUE San Isidro we are 6 people', 6],
+      ['TULONG SAGIP 5-6 tao San Isidro', 6],
+      ['TULONG 2.5 km from San Isidro', null],
+      ['TULONG 3 hours na kami dito San Isidro', null],
+      ['TULONG SAGIP San Isidro 09171234567', null],
+    ] as const) {
+      expect([body, parseSms(body, BARANGAYS)]).toMatchObject([
+        body,
+        { command: 'HELP', peopleCount: count },
+      ]);
+    }
+    expect(parseSms('Ligtas po kami 5 kami San Isidro', BARANGAYS)).toMatchObject({
+      command: 'SAFE',
+      count: 5,
+    });
   });
 
   it('does not take a short name from a typo', () => {

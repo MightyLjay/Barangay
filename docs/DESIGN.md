@@ -298,7 +298,11 @@ Parser rules:
   can only see, cancel or add photos to requests it made in the app — never to one texted from the number in
   its profile — and removing its information leaves the callback number on a texted request still open.
 - SAFE from an unknown number creates a minimal SMS-only resident (number, the name and barangay texted) so
-  the check-in can be counted. From a registered household, `SAFE` marks everyone on it.
+  the check-in can be counted. From a registered household, `SAFE` alone (or with the household's full number)
+  marks everyone on it; `SAFE 2 …` is one record of two people, never the whole family. Another name or number
+  from the same phone is a second family, not a repeat.
+- CANCEL and STOP are carried out only when the text says nothing else ("Cancel na po", "CANCEL 4821"); a
+  longer text that starts with them ("Cancel na po ba ang klase?") goes to the staff inbox.
 - REG records consent (`consent_version = sms:<notice version>`) and turns alerts on; it needs a barangay.
   STOP sets `sms_opt_out` (alerts only — replies to the person's own texts still go out).
 - REG from a number lifts its STOP for **every** profile on that number (STOP covered the whole number).

@@ -177,6 +177,22 @@ const NOT_SAFE_WORDS = new Set([
   ...wordSet('missing nawawala naiwan hinahanap sugatan nasugatan injured hurt'),
 ]);
 
+/** "Ligtas na po kami lahat": words around SAFE that are not somebody's name. */
+const NAME_FILLERS = wordSet(
+  'po na ako kami kaming kmi lahat lang dito sa ng at okay ok i am we are all here now',
+);
+/**
+ * CANCEL and STOP are carried out only when the text says nothing else than these words. "Cancel na
+ * po ba ang klase bukas?" is a question for staff, and must not call off a rescue.
+ */
+const CANCEL_FILLERS = wordSet(
+  'po na please pls the my our request help tulong rescue lang ang yung aking namin ko salamat ' +
+    'thanks thank you ok okay',
+);
+const STOP_FILLERS = wordSet(
+  'po na please pls all the alert alerts text texts sms message messages ang mga salamat thanks',
+);
+
 /** Lowercase, no accents, letters and digits only: "Sto." → "sto", "Niño" → "nino". */
 function fold(word: string): string {
   return word
@@ -403,6 +419,11 @@ function readRef(tokens: Token[]): number | null {
   return null;
 }
 
+/** True when nothing is left but words from this list, numbers and punctuation. */
+function onlySays(tokens: readonly Token[], fillers: ReadonlySet<string>): boolean {
+  return tokens.every(({ folded }) => /^\d*$/.test(folded) || fillers.has(folded));
+}
+
 function commandFor(word: string): SmsCommand | null {
   for (const [command, words] of Object.entries(SMS_COMMAND_KEYWORDS)) {
     if ((words as readonly string[]).includes(word)) return command as SmsCommand;
@@ -476,10 +497,15 @@ export function parseSms(body: string, barangays: readonly SmsBarangay[]): Parse
       ) {
         return { command: null, mentionsHelp: true };
       }
-      return { ...base, command, count, name: place.rest, barangayId: place.barangayId };
+      const name = onlySays(rest, NAME_FILLERS) ? null : place.rest;
+      return { ...base, command, count, name, barangayId: place.barangayId };
     }
-    case 'STATUS':
     case 'CANCEL':
+      if (body.includes('?') || !onlySays(tokens, CANCEL_FILLERS)) {
+        return { command: null, mentionsHelp: mentionsHelp(body, tokens) };
+      }
+      return { ...base, command, ref: readRef(tokens) };
+    case 'STATUS':
       return { ...base, command, ref: readRef(tokens) };
     case 'EVAC': {
       const place = splitPlace(tokens, barangays);
@@ -490,6 +516,9 @@ export function parseSms(body: string, barangays: readonly SmsBarangay[]): Parse
       return { ...base, command, name: place.rest, barangayId: place.barangayId };
     }
     case 'STOP':
+      if (body.includes('?') || !onlySays(tokens, STOP_FILLERS)) {
+        return { command: null, mentionsHelp: mentionsHelp(body, tokens) };
+      }
       return { ...base, command };
   }
 }
