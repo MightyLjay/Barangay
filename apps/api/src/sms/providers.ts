@@ -115,7 +115,7 @@ export class AndroidGatewaySmsProvider implements SmsProvider {
 /**
  * Semaphore (semaphore.co), a Philippine bulk SMS provider. Form-encoded POST; the response is a
  * list with one entry per recipient. Check the parameters against their current docs before the
- * pilot (PROGRESS follow-ups).
+ * pilot (docs/PROGRESS.md, "Before a real pilot").
  */
 export class SemaphoreSmsProvider implements SmsProvider {
   readonly name = 'semaphore';

@@ -2,8 +2,8 @@
 
 <!-- impeccable:product-schema 1 -->
 
-The full product design (roles, schema, API, SMS, offline sync) is `../../docs/DESIGN.md`; progress and
-decisions are in `../../docs/PROGRESS.md`. This file is the short product record for interface work.
+The full product design (roles, schema, API, SMS, offline sync) is `../../docs/DESIGN.md`; progress is
+in `../../docs/PROGRESS.md` and decisions in `../../docs/DECISIONS.md`. This file is the short product record for interface work.
 
 ## Platform
 
@@ -67,14 +67,14 @@ its sender can see that it did; residents find an open evacuation center with sp
 - Red is reserved for emergencies: Request Help and 911 only. Never use a red cross (a protected emblem,
   RA 10072).
 - Text sent by SMS must stay plain GSM-7 (no emoji or curly quotes).
-- Undecided: whether the product keeps the name "Project Barangay" (the user did not mark the name as
-  binding; do not rename without asking). Bisaya UI comes later (keys ready).
+- Undecided: whether the product keeps the name "Project Barangay" (a placeholder until
+  a pilot barangay picks one). Bisaya UI comes later (keys ready).
 
 ## Brand Commitments
 
 - **The house logo stays:** a house mark with a red base line (`public/` icons and the masthead). Never a
   red cross.
-- Not binding for the redesign (the user chose not to keep them on 2026-12-08): navy as the main color and
+- Not binding for the redesign (decided on 2026-12-08): navy as the main color and
   the formal government-portal tone. `docs/DESIGN.md` §9 still describes that look until a new
   visual system replaces it.
 

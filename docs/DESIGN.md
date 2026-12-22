@@ -1,7 +1,7 @@
 # Project Barangay — Design
 
 > Living design doc. Written 2026-12-04 from the initial design review.
-> When a decision changes, update this file **and** add a line to the decision log in [PROGRESS.md](PROGRESS.md).
+> When a decision changes, update this file **and** add a line to the [decision log](DECISIONS.md).
 
 A disaster-ready community app for the Philippines that keeps working during typhoons and floods when
 internet is weak or gone. Residents mark themselves safe, request help, and find evacuation centers and

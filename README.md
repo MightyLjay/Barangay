@@ -10,7 +10,8 @@ by app and SMS. English and Tagalog.
 > **Live demo: [barangay.pages.dev](https://barangay.pages.dev)**. Open
 > **[Staff sign-in → Try as admin](https://barangay.pages.dev/staff/login)** to see the staff side
 > with one click. The data is fictional and rebuilt every day. It runs on free plans (Cloudflare Pages,
-> Render, Neon), so the first visit after a quiet spell can take about a minute while the API wakes up.
+> Render, Neon), so after a quiet spell the API needs up to a minute to wake up. Meanwhile the app shows a
+> built-in copy of the demo, labelled as one, and sends what you do as soon as the server answers.
 > How it is hosted: [docs/DEPLOYMENT.md → Public demo](docs/DEPLOYMENT.md#public-demo-portfolio-free-plans).
 
 <p>
@@ -107,7 +108,9 @@ number, not per IP, because Philippine carriers share IPs across many subscriber
 
 ## What is real in this repository
 
-Everything goes through the real API and a real PostgreSQL database. Nothing on screen is mocked.
+Everything goes through the real API and a real PostgreSQL database. Two things on screen are stand-ins, and both
+say so: the demo's built-in copy of its own data while the server wakes, and the preview of the text message a
+stuck request would become.
 
 - **The demo's data** (requests, check-ins, texts, an alert) is created at startup by sending it
   through the same API endpoints a phone and a responder use. It is rebuilt every day at 3:00 AM
@@ -115,18 +118,19 @@ Everything goes through the real API and a real PostgreSQL database. Nothing on 
 - **SMS in the demo is simulated.** The _Try a text_ box hands a text to the real parser and command
   handlers, and shows the reply the server wrote, but nothing leaves the server. Real texts need the
   gateway phone and a Semaphore account ([docs/DEPLOYMENT.md → SMS](docs/DEPLOYMENT.md#6-sms)).
-- **The free plan sleeps.** The demo API wakes in about a minute after being idle. Meanwhile the
-  resident app works from what it saved, and the staff sign-in says the server is starting. A real
-  deployment needs an always-on server; the steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **The free plan sleeps.** The demo API wakes in up to a minute after being idle. Meanwhile the
+  resident app works from what it saved (on a first visit, from the built-in copy), and the one-click staff
+  sign-in waits for the server and says so. A real deployment needs an always-on server; the steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Tests
 
-| What                                          | How                                                                                                                                                                                                                                                                             |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **126 API tests** (Vitest)                    | The real Express app against an in-memory PostgreSQL (PGlite): sync, duplicates, status rules, roles, SMS parsing and replies, photo uploads, the demo reset.                                                                                                                   |
-| **14 end-to-end tests, 18 runs** (Playwright) | A real browser against the production build: the full help loop from a resident to a responder and back, roles, SMS, alerts, Tagalog, **going offline** on a phone, a photo from phone to responder, the demo's No signal switch, and a first visit while the server is asleep. |
-| **Load test**                                 | 5,000 phones reconnecting within 60 seconds: p95 under 20 ms on a laptop, no errors ([results](docs/DEPLOYMENT.md#7-load-test-on-staging-never-on-production)).                                                                                                                 |
-| **CI** (GitHub Actions)                       | Formatting, lint (Oxlint), type check, API tests, build and the end-to-end tests on every push to `main` and every pull request.                                                                                                                                                |
+| What                                          | How                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **131 API tests** (Vitest)                    | The real Express app against an in-memory PostgreSQL (PGlite): sync, duplicates, status rules, roles, SMS parsing and replies, photo uploads, the demo reset, a database that drops its connections.                                                                                                         |
+| **43 web unit tests** (Vitest)                | The code that decides whether a request arrives: the outbox (order, retries, a lost answer), connectivity, data saved on the phone, and that both languages have the same texts.                                                                                                                             |
+| **17 end-to-end tests, 21 runs** (Playwright) | A real browser against the production build: the full help loop from a resident to a responder and back, roles, SMS, alerts, Tagalog, **going offline** on a phone, a photo from phone to responder, the demo's No signal switch, a first visit while the server is asleep, and the public demo's own build. |
+| **Load test**                                 | 5,000 phones reconnecting within 60 seconds: p95 under 20 ms on a laptop, no errors ([results](docs/DEPLOYMENT.md#7-load-test-on-staging-never-on-production)).                                                                                                                                              |
+| **CI** (GitHub Actions)                       | Formatting, lint (Oxlint), type check, both sets of unit and API tests, build and the end-to-end tests on every push and pull request.                                                                                                                                                                       |
 
 ## Architecture
 
@@ -173,6 +177,7 @@ To try a text without a phone, sign in as an admin and open **Settings → Text 
 | `npm run dev`                       | API (restarts on change) and web app (hot reload) together                                                              |
 | `npm run demo`                      | The public demo on this computer, in memory; `npm run demo -- api preview` serves the production build on :4174 instead |
 | `npm test -w @barangay/api`         | API tests                                                                                                               |
+| `npm test -w @barangay/web`         | Web app unit tests                                                                                                      |
 | `npm run test:e2e`                  | End-to-end tests (uses the Chrome installed on this computer)                                                           |
 | `npm run lint`                      | Oxlint                                                                                                                  |
 | `npm run typecheck`                 | TypeScript check of every workspace and the end-to-end tests                                                            |
@@ -202,11 +207,13 @@ packages/shared/  Constants and Zod schemas used by both    (@barangay/shared)
 e2e/              Playwright end-to-end tests
 loadtest/         Reconnect-storm load test (k6 and plain Node)
 scripts/          Local demo and README screenshots
-docs/             Design, progress and deployment notes
+docs/             Design, decisions, build log and deployment notes
 ```
 
 - [docs/DESIGN.md](docs/DESIGN.md): the design (roles, risks, database, API, SMS commands, offline sync, visual style)
-- [docs/PROGRESS.md](docs/PROGRESS.md): what was built in each step, the decision log and open questions
+- [docs/PROGRESS.md](docs/PROGRESS.md): where the project stands, what is not built, what a pilot needs
+- [docs/DECISIONS.md](docs/DECISIONS.md): every decision with its reason
+- [docs/BUILD-LOG.md](docs/BUILD-LOG.md): what was built in each step and how it was checked
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): hosting, settings, load test and the pilot checklist
 
 ## What's next

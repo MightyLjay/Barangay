@@ -22,10 +22,6 @@ dev-dist/
 test-results/
 playwright-report/
 
-# Impeccable design-hook cache and private exceptions (config.json is shared)
-.impeccable/hook.cache.json
-.impeccable/config.local.json
-
 # Neon agent tooling, installed per developer (neon mcp / neon skills); .mcp.json names our Neon project
 .mcp.json
 skills-lock.json
