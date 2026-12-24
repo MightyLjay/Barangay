@@ -1,7 +1,7 @@
 # Audit, 22–23 December 2026
 
 A full check of the project on the branch `audit`, made from `demo-ready` at `804ba89`. Nothing was pushed, merged or
-deployed, and the live demo and its data were not touched.
+deployed during the audit, and the live demo and its data were not touched. The result went live on 23 December.
 
 ## Result
 
@@ -251,8 +251,8 @@ These are product decisions, so nothing was changed. The first six matter most.
 20. If "Remove my information" went through but its answer got lost, a request for help still gets out, but I'm Safe is
     refused (the app says so). Letting it through would register someone again who asked to be removed. Which is right?
 
-**On GitHub:** the automatic checks (GitHub Actions) are set up in the repository but have never run there. They need to
-be switched on, or looked at, in the repository's Actions tab.
+**On GitHub:** the automatic checks (GitHub Actions) had never run, because they were switched off in the repository. They
+have been on since 24 December, and every step of the first run passed.
 
 ## Left alone, and why
 
@@ -271,4 +271,4 @@ be switched on, or looked at, in the repository's Actions tab.
 - **Real phones:** whether an iPhone fills in the text from "Send by SMS", screen readers, a real full disk.
 - **Real network and database speed.** Every timing is from one laptop with an in-memory PostgreSQL.
 - **The wording in Tagalog and Bisaya,** which a native speaker should read.
-- **The checks on GitHub's own Linux machines,** and a browser tab left open across a real deployment.
+- **A browser tab left open across a real deployment.**
