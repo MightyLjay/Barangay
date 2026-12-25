@@ -53,7 +53,8 @@ export function Alert({ tone, icon: Icon, children, actions }: Props) {
         className={`size-6 shrink-0 ${bulletin ? BULLETIN_ICON_COLORS[tone] : ICON_COLORS[tone]}`}
         strokeWidth={2}
       />
-      <p className="min-w-0 flex-1 text-base font-medium">{children}</p>
+      {/* A minimum, so a wide button goes below instead of squeezing the text to a word per line. */}
+      <p className="min-w-32 flex-1 text-base font-medium">{children}</p>
       {actions && <div className="flex gap-2">{actions}</div>}
     </div>
   );
