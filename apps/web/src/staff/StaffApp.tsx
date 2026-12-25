@@ -7,6 +7,7 @@ import { StaffLogin } from './StaffLogin';
 import { StaffRequests } from './StaffRequests';
 import { StaffRequestDetail } from './StaffRequestDetail';
 import { StaffNewRequest } from './StaffNewRequest';
+import { NewRequestAlert } from './request/NewRequestAlert';
 import { useStaffSession } from './hooks';
 
 /**
@@ -82,6 +83,7 @@ function RequireStaff() {
   return (
     <div className="flex flex-col">
       <StaffNav isAdmin={session.user.role === 'admin'} requestScreen={requestScreen} />
+      <NewRequestAlert />
       {band ? (
         <Outlet />
       ) : (

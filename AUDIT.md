@@ -224,8 +224,9 @@ Three reviewers read the whole difference and tried to break it. "New in this au
 
 These are product decisions, so nothing was changed. The first six matter most.
 
-1. **How many open requests may one phone have?** One script can send 750 in 15 seconds. The oldest now stays on the
-   list whatever happens, but responders would still be flooded. Suggestion: 5 per phone.
+1. **How many open requests may one phone have?** One script could send 750 in 15 seconds. The oldest now stays on the
+   list whatever happens, and since 25 December a phone gets 10 through in ten minutes and new phones at one address
+   60 a minute. A limit on _open_ requests is still yours to decide. Suggestion: 5 per phone.
 2. **Which first words make a request by text?** `TULUNGAN`, `PATULONG`, `SAGIP`, `RESCUE`, `ILIGTAS`, or a help word
    anywhere ("Good pm po, tulong…"), wait in the staff inbox, marked. Suggestion: let the first five make a request.
 3. **When an emergency closes with requests still open,** should they move to the next one? Now they only count on the

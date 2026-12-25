@@ -1186,6 +1186,25 @@ wrong; a responder's phone no longer shows or loses requests that changed hands.
 **Checked:** 219 API tests, 179 web tests, 44 end-to-end tests (71 runs), lint, types, Prettier, build. The
 residents' JavaScript is still about 210 KB gzipped.
 
+## New requests: heard, sorted, and safe from floods (2026-12-25)
+
+**Why:** a review of the whole design found that nothing told a responder about a new request, that a new rescue
+could sit under hours-old food requests, and that a script could fill the list by making up a new phone each time.
+
+- **Floods:** 120 requests sent with a new phone id each were all saved. The old limit counted the id the phone
+  gave itself. Now only an id the server has checked gets its own limit, and new phones share one per address
+  (`apps/api/src/sync/limits.ts`). The same attack gets 60 a minute through. The rest are not refused but left
+  unanswered: the outbox already kept anything the server didn't answer, so phones needed no change.
+- **Order:** nobody on it yet, then the most urgent need, then the longest wait (`apps/web/src/staff/order.ts`).
+- **Announced:** a band on every staff screen, a count on the browser's tab, and a sound to turn on
+  (`apps/web/src/staff/request/newRequests.ts`, `apps/web/src/lib/sound.ts`).
+
+**Found on the way:** Tagalog counts 2, 3 and 5 with the same form as 1, so "3 new requests" would have read as one;
+a test that compares both languages caught it. And the app never checks for signal while hidden, so an alert that
+waited for "online" would have gone quiet for good after one dropped connection.
+
+**Checked:** 229 API tests, 196 web tests, 45 end-to-end tests (72 runs), lint, types, Prettier, build.
+
 ## Versions at setup (2026-12-05)
 
 Node 24.15 · npm 11.12 · TypeScript 7.0 · Vite 8.4 · React 19.3 · React Router 8.5 · Tailwind CSS 4.3 ·

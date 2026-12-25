@@ -27,11 +27,11 @@ import { useBarangayName, useStaffOutbox, useStaffRequests, useStaffSession } fr
 import { RefusedLog } from './request/RefusedLog';
 import { RefusedUpdate } from './request/RefusedUpdate';
 import { RequestRow } from './request/RequestRow';
+import { SoundButton, useSound } from './request/SoundButton';
 import { byLastChange, byUrgency } from './order';
 import { effectiveStatus } from './StatusBadge';
-import { secondaryButton } from './ui';
+import { linkButton, secondaryButton } from './ui';
 
-const POLL_MS = 30_000;
 /** Rows drawn at a time: hundreds of them freeze a cheap phone. */
 const PAGE = 100;
 
@@ -52,8 +52,8 @@ function isOpen(request: StaffHelpRequest) {
 }
 
 /**
- * The responder's worklist. Reads only from the copy on the phone, refreshed every 30 s while
- * visible and online, so it keeps working in a dead zone. New requests first, the most urgent need on
+ * The responder's worklist. Reads only from the copy on the phone, refreshed every 30 s
+ * (newRequests.ts), so it keeps working in a dead zone. New requests first, the most urgent need on
  * top (order.ts).
  */
 export function StaffRequests() {
@@ -63,6 +63,7 @@ export function StaffRequests() {
   const outbox = useStaffOutbox();
   const { barangays } = useReference();
   const online = useConnectivity();
+  const sound = useSound();
   useNow(30_000); // keeps "waiting 12 min" current
   const navigate = useNavigate();
   const arrival = (useLocation().state as { logged?: string } | null)?.logged;
@@ -85,13 +86,8 @@ export function StaffRequests() {
 
   const canRefresh = online && Boolean(session && !session.expired);
   useEffect(() => {
-    if (!canRefresh) return;
-    const poll = () => {
-      if (document.visibilityState === 'visible') void refreshStaffList().catch(() => {});
-    };
-    poll();
-    const timer = window.setInterval(poll, POLL_MS);
-    return () => window.clearInterval(timer);
+    // Up to date as soon as it opens; from then on the staff frame refreshes it (newRequests.ts).
+    if (canRefresh) void refreshStaffList().catch(() => {});
   }, [canRefresh]);
 
   const pendingByRequest = useMemo(() => {
@@ -256,14 +252,26 @@ export function StaffRequests() {
         />
       ))}
 
-      <p className="-mb-2 flex items-center gap-2 text-sm text-chart-2">
-        {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
-        {!online
-          ? t('staff.offlineList')
-          : session.listFetchedAt
-            ? t('staff.updated', { time: formatRelativeTime(session.listFetchedAt, i18n.language) })
-            : t('staff.notUpdated')}
-      </p>
+      <div className="-mb-3 flex flex-col">
+        <div className="flex items-center justify-between gap-2">
+          <p className="flex items-center gap-2 text-sm text-chart-2">
+            {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
+            {!online
+              ? t('staff.offlineList')
+              : session.listFetchedAt
+                ? t('staff.updated', {
+                    time: formatRelativeTime(session.listFetchedAt, i18n.language),
+                  })
+                : t('staff.notUpdated')}
+          </p>
+          <SoundButton className={`${linkButton} shrink-0`} />
+        </div>
+        {sound !== 'off' && (
+          <p className="pb-2 text-sm text-chart-2">
+            {t(sound === 'on' ? 'staff.soundOnHint' : 'staff.soundBlocked')}
+          </p>
+        )}
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <Link
           to="/staff/new"

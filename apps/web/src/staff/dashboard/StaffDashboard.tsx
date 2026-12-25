@@ -45,13 +45,22 @@ export default function StaffDashboard() {
   function refreshAll() {
     void summary.reload();
     void facilities.reload();
-    void refreshStaffList().catch(() => {});
   }
   usePolling(refreshAll, POLL_MS, online);
-  // The map's request pins come from the request list on this phone: bring it up to date now.
+  // The map's request pins come from the request list on this phone: bring it up to date now (the
+  // staff frame keeps it so, request/newRequests.ts).
   useEffect(() => {
     if (online) void refreshStaffList().catch(() => {});
   }, [online]);
+
+  // The list on this phone changed after the numbers were counted (a new request was just
+  // announced): count again now, or the two would disagree until the next refresh.
+  const { data: counted, reload: recount } = summary;
+  const lastChange = requests.reduce((last, r) => (r.updatedAt > last ? r.updatedAt : last), '');
+  const outdated = counted !== undefined && lastChange > counted.generatedAt;
+  useEffect(() => {
+    if (outdated) void recount();
+  }, [outdated, recount]);
 
   const data = summary.data;
   const centers = useMyCenters(facilities.data);

@@ -17,8 +17,9 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 10 to 13 December | A photo with a help request; clean-up                                                                   |
 | 22 December       | A check before release: fixes for small phones, texts and the sleeping server; more tests               |
 | 22 to 23 December | A full audit: every main flow, security, SMS, offline; what was found is in [AUDIT.md](../AUDIT.md)     |
+| 25 December       | New requests announced with a band, a tab count and a sound; the most urgent first; a limit on floods   |
 
-**Tests:** 219 API tests, 179 web tests, 44 end-to-end tests (71 runs).
+**Tests:** 229 API tests, 196 web tests, 45 end-to-end tests (72 runs).
 
 ## Phase 1 checklist
 
@@ -67,7 +68,8 @@ The steps and the full checklist are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Not built
 
-- Push notifications to responders (the list asks every 30 seconds while it is open), sharing a responder's location.
+- Push notifications to responders: a new request is announced, with a sound if they want, only while the app is open.
+- Sharing a responder's location.
 - Reopening a closed request, undoing a merge.
 - CSV exports, charts per incident, staff changing their own password.
 - Alert templates, scheduled alerts, alerts and replies in Bisaya.

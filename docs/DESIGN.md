@@ -364,6 +364,18 @@ Two kinds of data, opposite strategies:
 9. A location rougher than 5 km is left out: it is a guess from the internet address, and would point
    responders the wrong way.
 
+### How responders hear about a request
+
+- The list puts the requests nobody has taken first, and among those the most urgent need: rescue, medical, other,
+  shelter, food or water; then the longest wait. "Other" comes third because it holds texts nobody could read.
+- While a staff screen is open, the phone asks for changes every 30 s, also behind another tab, and whatever it
+  believes about the signal (it doesn't check for signal while hidden). In the public demo a hidden tab stops
+  after 15 minutes, so the free server and database can sleep.
+- A request that arrives meanwhile is announced on every staff screen: a band with its need and barangay, the
+  number of untaken requests on the browser's tab, and a sound if the person turned it on. Browsers keep a page
+  silent until it is touched, also after a reload; the list says so while that is the case.
+- With the app closed, or the phone's screen off, nothing is announced yet: that needs push notifications.
+
 ### Duplicate submissions — three layers
 
 | Cause                                                      | Defense                                                                                                                                         |

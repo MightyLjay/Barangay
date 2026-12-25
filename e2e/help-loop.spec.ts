@@ -58,6 +58,39 @@ test('a help request goes from a resident to a responder and the progress comes 
   await staffContext.close();
 });
 
+test('a responder on another screen is told about a new request without touching anything', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000); // the list asks every 30 seconds
+  const responderContext = await browser.newContext();
+  const responder = await responderContext.newPage();
+  await signInStaff(responder, 'responder');
+  // The press that turns it on is also what lets the browser play it.
+  await responder.getByRole('button', { name: 'Turn on sound' }).click();
+  await expect(responder.getByText(/^A sound plays for each new request/)).toBeVisible();
+  await responder.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(responder.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+
+  const residentContext = await browser.newContext();
+  const resident = await residentContext.newPage();
+  const landmark = uniqueTag('Beside the water tank');
+  await resident.goto('/help');
+  await chooseNeed(resident, 'Medical');
+  await resident.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+  await resident.getByLabel('Landmark or address').fill(landmark);
+  await resident.getByRole('button', { name: 'Send request for help' }).click();
+
+  const news = responder.getByRole('alert');
+  await expect(news).toHaveText('New request: Medical · Poblacion', { timeout: 45_000 });
+  await expect(responder).toHaveTitle(/^\(\d+\) Responders · Project Barangay$/);
+  await responder.getByRole('link', { name: /^Open #\d+$/ }).click();
+  await expect(responder.getByText(landmark)).toBeVisible();
+  await expect(news).toHaveCount(0);
+
+  await residentContext.close();
+  await responderContext.close();
+});
+
 test('a responder only sees requests from the barangays they cover', async ({ browser }) => {
   const residentContext = await browser.newContext();
   const resident = await residentContext.newPage();

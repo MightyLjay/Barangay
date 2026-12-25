@@ -739,6 +739,9 @@ The bulletin band at the top of Home: a full-width sea field with the 6rem white
   acknowledged `signal-2`, on the way `signal-1` (ink text), resolved white with an `ink-2` border, closed
   `paper`; condensed uppercase labels. Chart bars and map pins use the same ramp (`dashboard/colors.ts`);
   evacuation centers on the map are ink squares, amber when full.
+- **New request band:** under the menu bar on every staff screen, sticky, `signal-3` like the "New" label: the
+  need's icon, one bold line, a white button that opens the request and an outlined one for the sound. It never
+  moves the focus and is hidden in print.
 - **Dashboard:** a sea band with the incident as the title (the screen's name read out first), the "as
   of" stamp, Situation report and Refresh as sea buttons, and four readings (waiting, open, checked in, in
   centers with a white bar). Below on paper: attention line, status split and needs side by side, the map,

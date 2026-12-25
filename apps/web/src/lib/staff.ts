@@ -289,6 +289,10 @@ export async function sendStaffEvent(
   void flushOutbox();
 }
 
+/** Requests this page logged itself: they are no news to the person who typed them. */
+const loggedHere = new Set<string>();
+export const wasLoggedHere = (id: string) => loggedHere.has(id);
+
 /**
  * A request taken by radio, phone or in person. Queued like everything else. `again` is the
  * refused one this corrects: it goes when the new one is safely saved, and its time is kept.
@@ -298,6 +302,7 @@ export async function logRequest(
   again?: { opId: string; data: HelpRequestInput },
 ): Promise<string> {
   const id = crypto.randomUUID();
+  loggedHere.add(id);
   const data: HelpRequestInput = {
     ...input,
     id,
