@@ -170,6 +170,29 @@ describe('a phoned-in request the server refuses', () => {
 describe('the request list', () => {
   const rows = () => document.querySelectorAll('a[href^="/staff/requests/"]').length;
 
+  it('puts danger to life first among the requests nobody has taken, and says so', async () => {
+    const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+    await db.staffRequests.bulkPut([
+      request({ refCode: 1, type: 'food_water', receivedAt: minutesAgo(90) }),
+      request({ refCode: 2, type: 'shelter', receivedAt: minutesAgo(80) }),
+      request({ refCode: 3, type: 'other', receivedAt: minutesAgo(70) }),
+      request({ refCode: 4, type: 'medical', receivedAt: minutesAgo(60) }),
+      request({ refCode: 5, type: 'rescue', receivedAt: minutesAgo(5) }),
+      request({ refCode: 6, type: 'rescue', receivedAt: minutesAgo(20) }),
+      // Someone is on these already, so they come after every new one.
+      request({ refCode: 7, type: 'food_water', status: 'acknowledged' }),
+      request({ refCode: 8, type: 'rescue', status: 'acknowledged' }),
+    ]);
+    openScreens(screens, '/staff');
+    const order = () =>
+      all('li a', /#/).map((row) => Number(/#(\d+)/.exec(row.textContent ?? '')![1]));
+    await until(() => expect(order()).toEqual([6, 5, 4, 3, 2, 1, 8, 7]));
+    expect(pageText()).toContain('New requests first, the most urgent need on top');
+    button(/^Closed/).click();
+    await until(() => expect(pageText()).toContain('No closed requests'));
+    expect(pageText()).not.toContain('the most urgent need on top');
+  });
+
   it('shows the first 100, the longest waiting on top, and more when asked', async () => {
     const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
     await db.staffRequests.bulkPut(

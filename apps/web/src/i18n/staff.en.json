@@ -29,6 +29,7 @@
     "filterBarangay": "Barangay",
     "allTypes": "All needs",
     "allBarangays": "All barangays",
+    "orderHint": "New requests first, the most urgent need on top. Same need: the longest wait first.",
     "emptyOpen": "No open requests. New ones appear here automatically.",
     "emptyClosed": "No closed requests in the last 7 days.",
     "logRequest": "Log a request",

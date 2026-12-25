@@ -29,6 +29,7 @@
     "filterBarangay": "Barangay",
     "allTypes": "Lahat ng kailangan",
     "allBarangays": "Lahat ng barangay",
+    "orderHint": "Una ang mga bago, at nasa itaas ang pinaka-agaran. Kung pareho ang kailangan, una ang mas matagal nang naghihintay.",
     "emptyOpen": "Walang bukas na request. Kusang lalabas dito ang mga bago.",
     "emptyClosed": "Walang saradong request sa nakaraang 7 araw.",
     "logRequest": "Magtala ng request",

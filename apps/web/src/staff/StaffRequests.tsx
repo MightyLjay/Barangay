@@ -27,7 +27,8 @@ import { useBarangayName, useStaffOutbox, useStaffRequests, useStaffSession } fr
 import { RefusedLog } from './request/RefusedLog';
 import { RefusedUpdate } from './request/RefusedUpdate';
 import { RequestRow } from './request/RequestRow';
-import { STATUS_RANK, effectiveStatus } from './StatusBadge';
+import { byLastChange, byUrgency } from './order';
+import { effectiveStatus } from './StatusBadge';
 import { secondaryButton } from './ui';
 
 const POLL_MS = 30_000;
@@ -52,7 +53,8 @@ function isOpen(request: StaffHelpRequest) {
 
 /**
  * The responder's worklist. Reads only from the copy on the phone, refreshed every 30 s while
- * visible and online, so it keeps working in a dead zone. Oldest-waiting new requests first.
+ * visible and online, so it keeps working in a dead zone. New requests first, the most urgent need on
+ * top (order.ts).
  */
 export function StaffRequests() {
   const { t, i18n } = useTranslation();
@@ -114,12 +116,7 @@ export function StaffRequests() {
   const shown = (tab === 'open' ? openItems : closedItems)
     .filter(({ request }) => !type || request.type === type)
     .filter(({ request }) => barangayId === '' || request.barangayId === barangayId)
-    .sort((a, b) =>
-      tab === 'open'
-        ? STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
-          a.request.receivedAt.localeCompare(b.request.receivedAt)
-        : b.request.updatedAt.localeCompare(a.request.updatedAt),
-    );
+    .sort(tab === 'open' ? byUrgency : byLastChange);
 
   if (!session) return null;
   // The open requests this person is on are always drawn, whatever the limit.
@@ -368,6 +365,9 @@ export function StaffRequests() {
             </div>
           ))}
 
+      {tab === 'open' && shown.length > 0 && (
+        <p className="-mb-2 text-sm text-chart-2">{t('staff.orderHint')}</p>
+      )}
       {shown.length === 0 ? (
         <p className="rounded-md border border-rule bg-white px-4 py-6 text-center text-base text-chart-2">
           {tab === 'open' ? t('staff.emptyOpen') : t('staff.emptyClosed')}
