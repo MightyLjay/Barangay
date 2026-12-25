@@ -18,8 +18,9 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 22 December       | A check before release: fixes for small phones, texts and the sleeping server; more tests               |
 | 22 to 23 December | A full audit: every main flow, security, SMS, offline; what was found is in [AUDIT.md](../AUDIT.md)     |
 | 25 December       | New requests announced with a band, a tab count and a sound; the most urgent first; a limit on floods   |
+| 25 December       | Notifications for responders, also with the app closed                                                  |
 
-**Tests:** 229 API tests, 196 web tests, 45 end-to-end tests (72 runs).
+**Tests:** 258 API tests, 210 web tests, 47 end-to-end tests (74 runs).
 
 ## Phase 1 checklist
 
@@ -66,9 +67,13 @@ The steps and the full checklist are in [DEPLOYMENT.md](DEPLOYMENT.md).
 - [ ] **Map tiles:** OpenStreetMap's public servers are fine for a few admins, not for wide use. Set
       `VITE_MAP_TILE_URL` to a provider first.
 
+- [ ] **Try notifications on the responders' own phones.** They were checked with Chrome on Windows and Google's push
+      service. Android phones with strict battery saving may hold them back, and an iPhone needs the app on its Home
+      Screen. A notification is an extra: someone still has to watch the list.
+
 ## Not built
 
-- Push notifications to responders: a new request is announced, with a sound if they want, only while the app is open.
+- Notifications for residents, and for alerts: only new help requests are announced, to staff.
 - Sharing a responder's location.
 - Reopening a closed request, undoing a merge.
 - CSV exports, charts per incident, staff changing their own password.

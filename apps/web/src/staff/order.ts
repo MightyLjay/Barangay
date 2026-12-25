@@ -1,17 +1,5 @@
-import type { HelpRequestStatus, HelpRequestType, StaffHelpRequest } from '@barangay/shared';
+import { NEED_RANK, type HelpRequestStatus, type StaffHelpRequest } from '@barangay/shared';
 import { STATUS_RANK } from './StatusBadge';
-
-/**
- * How soon each need can cost a life. "Other" comes before shelter and food: it holds the texts
- * whose words the system could not read, so it may be anything.
- */
-const NEED_RANK: Record<HelpRequestType, number> = {
-  rescue: 0,
-  medical: 1,
-  other: 2,
-  shelter: 3,
-  food_water: 4,
-};
 
 type Item = { request: StaffHelpRequest; status: HelpRequestStatus };
 

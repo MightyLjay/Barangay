@@ -136,7 +136,9 @@ export const requireResident: RequestHandler = (req, _res, next) => {
  * Which barangays a staff member may see: null = all of their organization (admins),
  * otherwise the barangays a responder is assigned to.
  */
-export function barangayScope(staff: StaffPrincipal): number[] | null {
+export function barangayScope(
+  staff: Pick<StaffPrincipal, 'role' | 'barangayIds'>,
+): number[] | null {
   return staff.role === 'admin' ? null : staff.barangayIds;
 }
 

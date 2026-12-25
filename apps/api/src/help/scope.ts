@@ -30,6 +30,22 @@ export function scopeCondition(staff: StaffPrincipal) {
   );
 }
 
+/** The same rule as `scopeCondition`, for a request that was already read. */
+export function canSee(
+  staff: Pick<StaffPrincipal, 'id' | 'orgId' | 'role' | 'barangayIds'>,
+  request: Pick<HelpRow, 'orgId' | 'barangayId' | 'assignedTo'>,
+): boolean {
+  if (request.orgId !== staff.orgId) return false;
+  const scope = barangayScope(staff);
+  if (scope === null) return true;
+  if (scope.length === 0) return false;
+  return (
+    request.barangayId === null ||
+    scope.includes(request.barangayId) ||
+    request.assignedTo === staff.id
+  );
+}
+
 /**
  * Joins the possible duplicate only when this staff member may open it. A responder must not be
  * offered "Open #1002" or "Merge into #1002" for a request in a barangay they don't cover.

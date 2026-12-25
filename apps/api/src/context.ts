@@ -1,5 +1,6 @@
 import type { Env } from './env';
 import type { Db } from './db/client';
+import type { StaffPush } from './push/service';
 
 /** Everything a route needs, passed in explicitly (no globals) so tests can build their own. */
 export type AppContext = {
@@ -11,4 +12,6 @@ export type AppContext = {
   resetting?: boolean;
   /** When the API last answered a request other than /health (ms since epoch). */
   lastRequestAt?: number;
+  /** Notifications for responders whose app is closed. Without it, nobody is notified. */
+  push?: StaffPush;
 };

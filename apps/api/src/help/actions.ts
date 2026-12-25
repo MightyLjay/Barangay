@@ -324,5 +324,6 @@ export async function logHelpRequest(
     return row.refCode;
   });
   if (refCode === null) return { status: 'duplicate' };
+  ctx.push?.requestCreated(input.id);
   return { status: 'applied', ref: refCode };
 }

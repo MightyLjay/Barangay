@@ -66,7 +66,7 @@ test('a responder on another screen is told about a new request without touching
   const responder = await responderContext.newPage();
   await signInStaff(responder, 'responder');
   // The press that turns it on is also what lets the browser play it.
-  await responder.getByRole('button', { name: 'Turn on sound' }).click();
+  await responder.getByRole('switch', { name: 'Sound' }).click();
   await expect(responder.getByText(/^A sound plays for each new request/)).toBeVisible();
   await responder.getByRole('link', { name: 'Dashboard' }).click();
   await expect(responder.getByRole('heading', { name: 'Dashboard' })).toBeVisible();

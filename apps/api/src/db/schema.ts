@@ -143,6 +143,39 @@ export const staffSessions = pgTable(
   (t) => [index('staff_sessions_user_idx').on(t.userId)],
 );
 
+/**
+ * Phones where a staff member turned on notifications for new requests. It belongs to the sign-in
+ * session: signing out, or an admin switching the account off, ends the notifications too.
+ */
+export const pushSubscriptions = pgTable('push_subscriptions', {
+  /** The address at the browser's push service. Whoever knows it can't read what is sent. */
+  endpoint: text('endpoint').primaryKey(),
+  sessionHash: text('session_hash')
+    .notNull()
+    .unique()
+    .references(() => staffSessions.tokenHash, { onDelete: 'cascade' }),
+  /** The phone's public key and shared secret: what is sent can be read on that phone only. */
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  language: language('language').notNull(),
+  lastOpenedAt: timestamp('last_opened_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * The key pair that shows push services a notification comes from this server. One row, made by the
+ * server itself on its first start. A new pair would silence every phone, so it is never replaced.
+ */
+export const pushKeys = pgTable(
+  'push_keys',
+  {
+    id: integer('id').primaryKey().default(1),
+    publicKey: text('public_key').notNull(),
+    privateKey: text('private_key').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check('push_keys_one_row_ck', sql`${t.id} = 1`)],
+);
+
 // ── Incidents ─────────────────────────────────────────────────────────────────────────────────
 export const incidents = pgTable(
   'incidents',

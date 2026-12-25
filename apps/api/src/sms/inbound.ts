@@ -51,7 +51,8 @@ export async function handleInboundSms(
   const phone = normalizePhMobile(sms.from);
   const at = new Date(Math.min(sms.receivedAt?.getTime() ?? Date.now(), Date.now()));
 
-  return ctx.db.transaction(async (tx) => {
+  let newRequestId: string | undefined;
+  const result = await ctx.db.transaction(async (tx): Promise<InboundResult> => {
     const [stored] = await tx
       .insert(smsMessages)
       .values({
@@ -112,6 +113,7 @@ export async function handleInboundSms(
       known,
     };
     const outcome = await carryOut(scope, parsed);
+    newRequestId = outcome.isNewRequest ? outcome.related?.id : undefined;
 
     await tx
       .update(smsMessages)
@@ -143,6 +145,8 @@ export async function handleInboundSms(
     }
     return { duplicate: false, messageId: stored.id, replyIds } as const;
   });
+  if (newRequestId) ctx.push?.requestCreated(newRequestId); // only once it is really saved
+  return result;
 }
 
 function carryOut(s: Scope, parsed: ParsedSms): Promise<Outcome> {

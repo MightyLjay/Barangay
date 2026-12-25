@@ -18,6 +18,8 @@ type Barangay = { id: number; name: string };
 export type Outcome = {
   reply: string | null;
   related?: { type: 'help_request' | 'resident' | 'check_in'; id: string };
+  /** The text opened a new help request (`related`), so responders are told. */
+  isNewRequest?: boolean;
 };
 
 export type Scope = {

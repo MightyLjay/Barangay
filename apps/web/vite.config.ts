@@ -66,6 +66,8 @@ function headersFile(headers: Record<string, string>): Plugin {
         ...lines({ 'Cache-Control': 'public, max-age=31536000, immutable' }),
         '/sw.js',
         ...lines({ 'Cache-Control': 'no-cache' }),
+        '/push-sw.js',
+        ...lines({ 'Cache-Control': 'no-cache' }),
         '',
       ].join('\n');
       this.emitFile({ type: 'asset', fileName: '_headers', source });
@@ -127,7 +129,9 @@ export default defineConfig(({ mode }) => {
           // ...except the responder screens: residents on 2G shouldn't download them. A responder
           // gets them cached the first time they open /staff (runtime cache below). The demo's
           // portfolio page is not part of the app at all.
-          globIgnores: ['**/staff-*', '**/showcase-*'],
+          globIgnores: ['**/staff-*', '**/showcase-*', 'push-sw.js'],
+          // Notifications for responders. The browser keeps this file with the service worker.
+          importScripts: ['/push-sw.js'],
           runtimeCaching: [
             {
               urlPattern: /\/assets\/staff-[\w.-]+\.(js|css)$/,

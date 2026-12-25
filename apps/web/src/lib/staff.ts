@@ -17,6 +17,7 @@ import { apiFetch, ApiError, NetworkError } from './api';
 import { deviceOnline } from './connectivity';
 import { db } from './db';
 import { enqueue, flushOutbox, onSettled, retrySoon } from './outbox';
+import { forgetPush } from './push';
 
 /**
  * Responders and admins on this phone. The session token lives in IndexedDB so the staff screens
@@ -65,6 +66,7 @@ async function startSession(raw: unknown): Promise<void> {
   // A different person on a shared phone must not see the last one's offline copy, and the last
   // one's unsent updates must never go out under the new person's name.
   if (previous && previous.user.id !== user.id) {
+    await forgetPush();
     await clearStaffData();
     await discardStaffOps();
   }
@@ -109,6 +111,7 @@ export async function signOut(): Promise<void> {
     }
   }
   refreshing = null;
+  await forgetPush();
   await clearStaffData();
   await discardStaffOps();
 }

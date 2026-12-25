@@ -10,6 +10,7 @@ import type { AppContext } from './context';
 import { startKeepAwake } from './demo/keep-awake';
 import { resetDemoIfDue } from './demo/reset';
 import { nextDemoReset } from './demo/schedule';
+import { createStaffPush } from './push/service';
 import { createSmsProviders } from './sms/providers';
 import { startSmsWorker } from './sms/queue';
 
@@ -73,7 +74,15 @@ if (!org) {
   process.exit(1);
 }
 
-const ctx: AppContext = { env, db: database.db, defaultOrgId: org.id };
+const ctx: AppContext = {
+  env,
+  db: database.db,
+  defaultOrgId: org.id,
+  push: await createStaffPush(database.db, {
+    demo: env.DEMO_MODE,
+    contact: env.CORS_ORIGINS.find((origin) => origin.startsWith('https://')),
+  }),
+};
 const bootstrapCache = new BootstrapCache();
 const app = createApp(ctx, bootstrapCache);
 

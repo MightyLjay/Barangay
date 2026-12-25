@@ -28,6 +28,18 @@ export const HELP_REQUEST_TYPES = ['rescue', 'medical', 'food_water', 'shelter',
 export type HelpRequestType = (typeof HELP_REQUEST_TYPES)[number];
 
 /**
+ * How soon each need can cost a life. "Other" comes before shelter and food: it holds the texts
+ * whose words the system could not read, so it may be anything.
+ */
+export const NEED_RANK: Record<HelpRequestType, number> = {
+  rescue: 0,
+  medical: 1,
+  other: 2,
+  shelter: 3,
+  food_water: 4,
+};
+
+/**
  * Help request status is a forward-only state machine (DESIGN §7):
  * new → acknowledged → en_route → resolved. `cancelled` is a side exit.
  * The array order is the progress order.

@@ -7,9 +7,12 @@ import { DEMO_ORG_SLUG } from '../env';
 import { createDemoActivity } from './activity';
 import { demoNeedsReset } from './schedule';
 
-/** Every table the app owns (not Drizzle's own migrations table). */
+/**
+ * Every table the app owns (not Drizzle's own migrations table), except the key for notifications:
+ * it holds nothing a visitor made, and browsers remember it.
+ */
 const APP_TABLES = (Object.values(schema) as unknown[])
-  .filter((value): value is PgTable => is(value, PgTable))
+  .filter((value): value is PgTable => is(value, PgTable) && value !== schema.pushKeys)
   .map((table) => `"${getTableName(table)}"`);
 
 /**

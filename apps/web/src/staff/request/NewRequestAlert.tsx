@@ -6,8 +6,9 @@ import { HELP_TYPE_ICONS } from '../../components/HelpFields';
 import { useReference } from '../../hooks/useReference';
 import { prepareSound } from '../../lib/sound';
 import { useBarangayName, useStaffSession } from '../hooks';
-import { SoundButton, useSound } from './SoundButton';
+import { SoundButton } from './SoundButton';
 import { useNewRequests } from './newRequests';
+import { usePushMessages } from './push';
 
 const onBand =
   'flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-base font-semibold transition-colors duration-150 ease-out focus-visible:outline-white';
@@ -23,11 +24,11 @@ export function NewRequestAlert() {
   const signedIn = Boolean(session && !session.expired);
   const openId = useMatch('/staff/requests/:id')?.params.id;
   const { waiting, arrived, hide } = useNewRequests(signedIn, meta?.demo ?? false, openId);
-  const sound = useSound();
   const first = arrived[0];
   const barangayName = useBarangayName(first ? [first.barangayId] : []);
 
   useEffect(prepareSound, []);
+  usePushMessages(signedIn ? session?.token : undefined);
 
   // Signed out by the server: the list stands still, so a count would be a guess.
   const count = signedIn ? waiting.length : 0;
@@ -73,11 +74,9 @@ export function NewRequestAlert() {
             {t('staff.openOther', { ref: first.refCode })}
           </Link>
           {/* On a phone the band must not cover the screen: the list has this button too. */}
-          {sound === 'off' && (
-            <SoundButton
-              className={`${onBand} border border-white/60 whitespace-nowrap hover:bg-white/15 max-sm:hidden`}
-            />
-          )}
+          <SoundButton
+            className={`${onBand} border border-white/60 whitespace-nowrap hover:bg-white/15 max-sm:hidden`}
+          />
         </div>
       </div>
     </div>

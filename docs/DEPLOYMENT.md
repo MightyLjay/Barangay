@@ -285,6 +285,8 @@ should be higher. Measure it on staging before the pilot.
 
 ## 8. Backups and monitoring
 
+- Notifications for responders need no setup: the server makes its key pair on the first start and keeps it in the
+  database (`push_keys`), so it is part of every backup. If that row is lost, everyone has to turn notifications on again.
 - Check how far back the Neon plan can restore, and take a weekly `pg_dump` as well during the
   pilot. Try one restore into a scratch database, so you know it works.
 - An uptime monitor that calls `/api/v1/health` every few minutes and alerts the developer and the

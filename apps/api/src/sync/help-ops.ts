@@ -140,6 +140,7 @@ export const helpRequestCreate: OpHandler = async (data, oc) => {
       : rejected('id_conflict');
   }
 
+  oc.ctx.push?.requestCreated(input.id);
   return { status: 'applied', ref: refCode };
 };
 

@@ -57,6 +57,13 @@
       "when": 1796889548923,
       "tag": "0007_help_request_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798205777013,
+      "tag": "0008_push_notifications",
+      "breakpoints": true
     }
   ]
 }

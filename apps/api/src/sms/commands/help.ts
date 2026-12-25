@@ -152,5 +152,6 @@ export async function help(s: Scope, p: Extract<ParsedSms, { command: 'HELP' }>)
             barangayName: barangayName(s, barangayId),
           }),
     related: { type: 'help_request', id },
+    isNewRequest: true,
   };
 }

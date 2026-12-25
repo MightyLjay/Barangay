@@ -303,7 +303,7 @@ describe('the sound', () => {
     all('button', 'Turn on sound')[0]!.click();
     await until(() => expect(notes).toBeGreaterThan(0));
     expect(soundState()).toBe('on');
-    await until(() => expect(all('button', 'Turn off sound')).toHaveLength(1));
+    await until(() => expect(button('Sound').getAttribute('aria-checked')).toBe('true'));
   });
 
   it('plays once for requests that arrive together', async () => {

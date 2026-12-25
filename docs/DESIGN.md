@@ -101,17 +101,19 @@ future paying customers.
 | 11   | 9    | SMS broadcast to registered numbers (preview → confirm)                       |
 | 12   | 10   | k6 load test, privacy notice, pilot prep                                      |
 
-**Deliberately not in Phase 1:** photos, push notifications, offline map tiles, relief inventory
+**Deliberately not in Phase 1:** photos, notifications, offline map tiles, relief inventory
 (free-text "available items" instead), Bisaya UI (keys ready; Bisaya **SMS keywords** are included).
 Added after Phase 1 (2026-12-10): **relief supply levels**, a first step towards inventory: each center or
 relief point lists the supplies it gives out (water, food packs, rice, hygiene kits, medicine, blankets,
 baby supplies) with a level (plenty, low, out), not a count, so a busy desk can keep it current.
 Also added after Phase 1 (2026-12-10): **one photo with a help request** (§7 "Payload budget"), taken or
 chosen on the phone, made small there and sent after the request itself.
+And (2026-12-25): **notifications for responders** about new requests, also with the app closed (§7 "How responders
+hear about a request").
 
 ### Phase 2 — "Multiple barangays, real operations"
 
-Push notifications · more photo uses (several per request, photos from responders) · offline map pack (PMTiles) · relief inventory · Bisaya UI ·
+More photo uses (several per request, photos from responders) · offline map pack (PMTiles) · relief inventory · Bisaya UI ·
 phone verification (OTP) · vulnerable-persons registry · DSWD-style CSV exports ·
 retention/anonymization jobs · live family-status links · PostGIS.
 
@@ -138,6 +140,9 @@ barangays           id, org_id→, name, psgc_code, center_lat, center_lng
 users  (staff)      id, org_id→, name, email, password_hash, role(admin|responder), is_active
 user_barangays      user_id→, barangay_id→                    -- responder coverage
 staff_sessions      id, user_id→, token_hash, expires_at      -- signed-in staff; the token itself is not stored
+push_subscriptions  endpoint, session→ (unique, gone with the session), p256dh, auth, language,
+                    last_opened_at                            -- phones to notify
+push_keys           one row: the server's own key pair for notifications, made on the first start and never replaced
 incidents           id, org_id→, name, type, status(active|closed), wind_signal?(1–5, PAGASA, relayed
                     by the LGU), started_at, closed_at
 
@@ -230,6 +235,7 @@ Residents send `X-Device-Token: <residentUuid>.<secret>`; staff send `Authorizat
 | `GET /broadcasts` · `POST /broadcasts/:id/withdraw`        | staff · admin | List (latest 50) with delivery counts. Withdraw hides it from `/bootstrap` and cancels texts not yet sent; sent texts can't be recalled                                                                                                                                                                                                                                                                                                                                                            |
 | `GET/POST/PATCH /users`                                    | admin         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `GET /audit-logs?limit=&before=`                           | admin         | Newest first. In the public demo the IP address is always empty: visitors share one admin account                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `GET /push/key` · `PUT/DELETE /push/subscription`          | staff         | Notifications on this phone. `PUT` saves the browser's address for the current sign-in; a new one is sent a first notification and refused (409 `push_not_delivered`) if that fails. Only known push services (400 otherwise)                                                                                                                                                                                                                                                                      |
 | `GET /sms/inbox` · `POST /sms/:id/handled`                 | staff         | Texts no command could be read from, help words first ("pls po tulong baha"). Staff call back, make a request from it (linked), or mark it done                                                                                                                                                                                                                                                                                                                                                    |
 | `GET /sms/messages?before=&phone=`                         | admin         | Every text in and out, newest first, 50 a page; `before` = the id of the last text shown (one alert's texts share a timestamp)                                                                                                                                                                                                                                                                                                                                                                     |
 | `POST /sms/simulate`                                       | admin         | **Development and the public demo only** (404 otherwise): handle a typed text as if a phone sent it; replies never leave the server in the demo                                                                                                                                                                                                                                                                                                                                                    |
@@ -374,7 +380,20 @@ Two kinds of data, opposite strategies:
 - A request that arrives meanwhile is announced on every staff screen: a band with its need and barangay, the
   number of untaken requests on the browser's tab, and a sound if the person turned it on. Browsers keep a page
   silent until it is touched, also after a reload; the list says so while that is the case.
-- With the app closed, or the phone's screen off, nothing is announced yet: that needs push notifications.
+- **With the app closed: a notification** (Web Push), if the person turned it on for that phone. The browser makes an
+  address at its maker's push service (Google, Mozilla, Apple, Microsoft); the server sends to it and
+  `apps/web/public/push-sw.js` shows it. It costs nothing and needs no account there.
+  - **Who:** whoever may see the request (admins; responders of that barangay; everyone if the barangay is
+    unknown), except the person who logged it. It belongs to the sign-in: signing out ends it.
+  - **What it says:** need, barangay, number of people, reference. Never a name, phone number, landmark or note,
+    because it shows on a locked screen. What is sent is encrypted for that phone.
+  - **When:** the first request at once, after it is saved and answered; what arrives in the next 10 seconds goes
+    together as one ("3 new requests. Most urgent: Rescue"). A request that somebody took meanwhile is left out.
+  - **Never silently off:** turning it on sends a first notification, and it counts as on only if the push service took
+    it. A phone whose sign-in ran out gets one last message that says so.
+  - **In the public demo** each one starts with "Demo" and they stop an hour after the app was last opened: visitors see
+    each other's made-up requests.
+  - **Addresses:** only the four push services are ever called, whatever the phone says (`push/services.ts`).
 
 ### Duplicate submissions — three layers
 

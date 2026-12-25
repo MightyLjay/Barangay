@@ -27,10 +27,10 @@ import { useBarangayName, useStaffOutbox, useStaffRequests, useStaffSession } fr
 import { RefusedLog } from './request/RefusedLog';
 import { RefusedUpdate } from './request/RefusedUpdate';
 import { RequestRow } from './request/RequestRow';
-import { SoundButton, useSound } from './request/SoundButton';
+import { HearAboutNew } from './request/HearAboutNew';
 import { byLastChange, byUrgency } from './order';
 import { effectiveStatus } from './StatusBadge';
-import { linkButton, secondaryButton } from './ui';
+import { secondaryButton } from './ui';
 
 /** Rows drawn at a time: hundreds of them freeze a cheap phone. */
 const PAGE = 100;
@@ -63,7 +63,6 @@ export function StaffRequests() {
   const outbox = useStaffOutbox();
   const { barangays } = useReference();
   const online = useConnectivity();
-  const sound = useSound();
   useNow(30_000); // keeps "waiting 12 min" current
   const navigate = useNavigate();
   const arrival = (useLocation().state as { logged?: string } | null)?.logged;
@@ -253,24 +252,17 @@ export function StaffRequests() {
       ))}
 
       <div className="-mb-3 flex flex-col">
-        <div className="flex items-center justify-between gap-2">
-          <p className="flex items-center gap-2 text-sm text-chart-2">
-            {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
-            {!online
-              ? t('staff.offlineList')
-              : session.listFetchedAt
-                ? t('staff.updated', {
-                    time: formatRelativeTime(session.listFetchedAt, i18n.language),
-                  })
-                : t('staff.notUpdated')}
-          </p>
-          <SoundButton className={`${linkButton} shrink-0`} />
-        </div>
-        {sound !== 'off' && (
-          <p className="pb-2 text-sm text-chart-2">
-            {t(sound === 'on' ? 'staff.soundOnHint' : 'staff.soundBlocked')}
-          </p>
-        )}
+        <p className="flex items-center gap-2 text-sm text-chart-2">
+          {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
+          {!online
+            ? t('staff.offlineList')
+            : session.listFetchedAt
+              ? t('staff.updated', {
+                  time: formatRelativeTime(session.listFetchedAt, i18n.language),
+                })
+              : t('staff.notUpdated')}
+        </p>
+        <HearAboutNew />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Link

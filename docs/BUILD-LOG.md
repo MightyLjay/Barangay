@@ -1205,6 +1205,31 @@ waited for "online" would have gone quiet for good after one dropped connection.
 
 **Checked:** 229 API tests, 196 web tests, 45 end-to-end tests (72 runs), lint, types, Prettier, build.
 
+## Notifications with the app closed (2026-12-25)
+
+**Why:** the band, the count and the sound need an open page. At three in the morning nobody has one.
+
+- **Server** (`apps/api/src/push`): one place that is told about every new request, whether from the app, a text or a
+  colleague. It answers the resident first, then picks the phones and sends, with the `web-push` library.
+- **App** (`apps/web/src/lib/push.ts`, `public/push-sw.js`): a switch above the request list. A tap on the notification
+  opens the request in the staff tab that is already open, or in a new one. An open list refreshes at once.
+
+**Checked for real:** a visible Chrome with an empty profile, the app's tab closed, a request sent as from a phone:
+the notification was there 0.1 to 0.7 seconds later, in every run whose arrival was timed, through Google's push service. The very first one,
+right after turning it on, took up to 9 seconds.
+
+**Found on the way:**
+
+- A sign-in ends after 14 unused days, and the notifications would have stopped without a word. Now the phone gets a last
+  one that says so.
+- Windows can switch off all notifications, and then the browser says "shown" while nobody sees anything. The app can't know,
+  so it says where to look if the first one doesn't appear.
+- In the public demo a visitor would have received other visitors' made-up rescues all day. Those now start with "Demo"
+  and stop after an hour.
+- A wide button squeezed a notice to one word per line on phones in Tagalog. The button now goes below.
+
+**Checked:** 258 API tests, 210 web tests, 47 end-to-end tests (74 runs), lint, types, Prettier, build.
+
 ## Versions at setup (2026-12-05)
 
 Node 24.15 · npm 11.12 · TypeScript 7.0 · Vite 8.4 · React 19.3 · React Router 8.5 · Tailwind CSS 4.3 ·

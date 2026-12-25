@@ -17,6 +17,7 @@ import { helpRequestsRouter } from './routes/help-requests';
 import { dashboardRouter } from './routes/dashboard';
 import { smsRouter } from './routes/sms';
 import { broadcastsRouter } from './routes/broadcasts';
+import { pushRouter } from './routes/push';
 import { BootstrapCache } from './cache';
 import { errorHandler, notFound } from './middleware/errors';
 
@@ -91,6 +92,7 @@ export function createApp(ctx: AppContext, bootstrapCache = new BootstrapCache()
   api.use(dashboardRouter(ctx));
   api.use(smsRouter(ctx));
   api.use(broadcastsRouter(ctx, bootstrapCache));
+  api.use(pushRouter(ctx));
   app.use(API_PREFIX, api);
 
   app.use(notFound);

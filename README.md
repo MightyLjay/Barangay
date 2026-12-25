@@ -96,6 +96,15 @@ local SIM running an SMS gateway app. Bulk alerts go out through Semaphore. Both
 - The design follows a formal public-service style: large touch targets, high contrast, line icons, red
   kept for _Request Help_ and _911_ only. The 911 hotline is on every screen.
 
+### Responders hear about it, even with the app closed
+
+- A new request reaches the phones of the responders who cover that barangay as a **notification** (Web Push), usually
+  within a second. Each person turns it on with a switch above the request list, and a first notification proves it
+  works on that phone. On an iPhone the app must be on the Home Screen first.
+- It says only the need, the barangay and how many people, in English or Tagalog: anyone may see a locked screen.
+- With a staff page open, a band and a count on the browser's tab announce it too, with a sound if they want one.
+- Requests nobody has taken come first in the list, the most urgent need on top.
+
 ### It treats personal data carefully
 
 Built with the Philippine Data Privacy Act in mind: a privacy notice and consent before any personal
@@ -120,6 +129,8 @@ stuck request would become.
 - **SMS in the demo is simulated.** The _Try a text_ box hands a text to the real parser and command
   handlers, and shows the reply the server wrote, but nothing leaves the server. Real texts need the
   gateway phone and a Semaphore account ([docs/DEPLOYMENT.md → SMS](docs/DEPLOYMENT.md#6-sms)).
+- **Notifications in the demo are real,** but each one starts with "Demo", and they stop an hour after you last opened
+  the app.
 - **The free plan sleeps.** The demo API wakes in up to a minute after being idle. Meanwhile the
   resident app works from what it saved (on a first visit, from the built-in copy), and the one-click staff
   sign-in waits for the server and says so. A real deployment needs an always-on server; the steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
@@ -128,9 +139,9 @@ stuck request would become.
 
 | What                                          | How                                                                                                                                                                                                                                                                                                          |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **229 API tests** (Vitest)                    | The real Express app against an in-memory PostgreSQL (PGlite): sync, floods, duplicates, status rules, roles, SMS parsing and replies, photo uploads, the demo reset, a database that drops its connections.                                                                                                 |
-| **196 web tests** (Vitest)                    | The code that decides whether a request arrives: the outbox (order, retries, a lost answer), connectivity, data saved on the phone. Single screens when the server refuses, is slow or doesn't answer. And that both languages have the same texts.                                                          |
-| **45 end-to-end tests, 72 runs** (Playwright) | A real browser against the production build: the full help loop from a resident to a responder and back, roles, SMS, alerts, Tagalog, **going offline** on a phone, a photo from phone to responder, the demo's No signal switch, a first visit while the server is asleep, and the public demo's own build. |
+| **258 API tests** (Vitest)                    | The real Express app against an in-memory PostgreSQL (PGlite): sync, floods, notifications, duplicates, status rules, roles, SMS parsing and replies, photo uploads, the demo reset, a database that drops its connections.                                                                                  |
+| **210 web tests** (Vitest)                    | The code that decides whether a request arrives: the outbox (order, retries, a lost answer), connectivity, data saved on the phone. Single screens when the server refuses, is slow or doesn't answer. And that both languages have the same texts.                                                          |
+| **47 end-to-end tests, 74 runs** (Playwright) | A real browser against the production build: the full help loop from a resident to a responder and back, roles, SMS, alerts, Tagalog, **going offline** on a phone, a photo from phone to responder, the demo's No signal switch, a first visit while the server is asleep, and the public demo's own build. |
 | **Load test**                                 | 5,000 phones reconnecting within 60 seconds: p95 under 20 ms on a laptop, no errors ([results](docs/DEPLOYMENT.md#7-load-test-on-staging-never-on-production)).                                                                                                                                              |
 | **CI** (GitHub Actions)                       | A workflow for every push and pull request: formatting, lint (Oxlint), type check, both sets of unit and API tests, build and the end-to-end tests.                                                                                                                                                          |
 
@@ -221,7 +232,7 @@ docs/             Design, decisions, build log and deployment notes
 ## What's next
 
 Phase 1 covers one municipality through one typhoon; since then it has gained relief supply levels, text
-threads, a situation report, the wind signal and photos on help requests. Planned next: push
-notifications, offline map packs, full relief inventory (counts), a Bisaya interface, phone number verification, and CSV
+threads, a situation report, the wind signal, photos on help requests and notifications for responders. Planned next:
+offline map packs, full relief inventory (counts), a Bisaya interface, phone number verification, and CSV
 exports in the format DSWD uses ([roadmap](docs/DESIGN.md#3-roadmap)). Before real residents rely on it,
 a barangay must commit to watching the requests: a help button nobody answers is worse than none.
