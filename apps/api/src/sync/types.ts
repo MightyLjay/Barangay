@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import type { SyncOpResult } from '@barangay/shared';
 import type { AppContext } from '../context';
 import type { ResidentPrincipal, StaffPrincipal } from '../auth/middleware';
+import type { HelpRequestLimits } from './limits';
 
 /** What an op handler knows about the request it is part of. */
 export type OpContext = {
@@ -13,9 +14,14 @@ export type OpContext = {
   resident: ResidentPrincipal | null;
   /** The raw X-Device-Token, needed to register a phone the server hasn't seen yet. */
   deviceClaim: { id: string; secret: string } | null;
+  limits: HelpRequestLimits;
 };
 
-export type OpOutcome = Omit<SyncOpResult, 'opId'>;
+/**
+ * `later`: over a limit for now. The phone gets no answer for this op or the ones after it, so it
+ * keeps them, in order, and tries again by itself.
+ */
+export type OpOutcome = Omit<SyncOpResult, 'opId'> | { status: 'later' };
 
 export type OpHandler = (data: unknown, oc: OpContext) => Promise<OpOutcome>;
 

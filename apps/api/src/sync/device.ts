@@ -20,10 +20,12 @@ export async function findDevice(
       orgId: residents.orgId,
       barangayId: residents.barangayId,
       tokenHash: residents.deviceTokenHash,
+      firstSeenAt: residents.createdAt,
     })
     .from(residents)
     .where(eq(residents.id, claim.id));
   if (!found) return null;
   if (!found.tokenHash || !sameHash(found.tokenHash, sha256(claim.secret))) return 'other';
-  return { id: found.id, orgId: found.orgId, barangayId: found.barangayId };
+  const { id, orgId, barangayId, firstSeenAt } = found;
+  return { id, orgId, barangayId, firstSeenAt };
 }

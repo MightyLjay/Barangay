@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { OPEN_HELP_STATUSES, PHOTO_MIME } from '@barangay/shared';
 import type { AppContext } from '../context';
@@ -13,6 +13,7 @@ import {
 import { requireResident } from '../auth/middleware';
 import { writeAudit } from '../audit';
 import { HttpError, isUuid } from '../http';
+import { callerKey } from '../sync/limits';
 
 /** A JPEG starts with the bytes FF D8 FF; anything else is refused, whatever its label says. */
 function isJpeg(body: Buffer): boolean {
@@ -33,10 +34,7 @@ export function residentsRouter(ctx: AppContext): Router {
     limit: ctx.env.NODE_ENV === 'test' ? 1000 : 10,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    keyGenerator: (req) =>
-      req.get('x-device-token')?.split('.')[0] ??
-      // groups IPv6 addresses by /56, as /sync/push does
-      ipKeyGenerator(req.ip ?? 'unknown'),
+    keyGenerator: callerKey,
     message: { error: 'too_many_requests', message: 'Too many photos. Try again shortly.' },
   });
 

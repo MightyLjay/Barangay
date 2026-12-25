@@ -21,6 +21,8 @@ export type ResidentPrincipal = {
   id: string;
   orgId: number;
   barangayId: number | null;
+  /** When the server first heard from this phone. */
+  firstSeenAt: Date;
 };
 
 declare module 'express-serve-static-core' {
@@ -94,6 +96,7 @@ export function authenticate(ctx: AppContext): RequestHandler {
             orgId: residents.orgId,
             barangayId: residents.barangayId,
             tokenHash: residents.deviceTokenHash,
+            firstSeenAt: residents.createdAt,
           })
           .from(residents)
           .where(eq(residents.id, residentId))
@@ -103,6 +106,7 @@ export function authenticate(ctx: AppContext): RequestHandler {
             id: resident.id,
             orgId: resident.orgId,
             barangayId: resident.barangayId,
+            firstSeenAt: resident.firstSeenAt,
           };
         }
       }

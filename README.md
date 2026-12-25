@@ -104,7 +104,9 @@ alerts, texts to residents, merges and every change to accounts, centers and set
 append-only audit log that the database itself refuses to change; each step of a help request is kept on
 that request's own history, with who did it and when. A strict
 Content-Security-Policy allows no inline scripts. Sending is rate-limited per device and SMS replies per
-number, not per IP, because Philippine carriers share IPs across many subscribers.
+number, not per IP, because Philippine carriers share IPs across many subscribers. Phones the server has
+never seen share a wide limit per address, so a script can't flood the list by making up a new phone each
+time. A call for help over a limit is never refused: it waits on the phone and is sent again.
 
 ## What is real in this repository
 

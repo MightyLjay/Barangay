@@ -68,6 +68,11 @@ export const helpRequestCreate: OpHandler = async (data, oc) => {
     .where(and(eq(barangays.id, input.barangayId), eq(barangays.orgId, orgId)));
   if (!barangay) return rejected('unknown_barangay');
 
+  const phoneId = oc.resident?.id ?? oc.deviceClaim?.id;
+  if (phoneId && (await oc.limits.mustWait(oc.req, { id: phoneId, known: oc.resident }))) {
+    return { status: 'later' };
+  }
+
   const resident = await ensureDeviceResident(oc, input.barangayId);
   if (!resident) return rejected('device_mismatch');
 

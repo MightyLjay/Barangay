@@ -33,6 +33,11 @@ export const EnvSchema = z.object({
    * key on the address that many hops back; too low and every phone shares the proxy's limit.
    */
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
+  /**
+   * Phones the server has never seen share a limit per address (sync/limits.ts). Off only for the
+   * load test, where one computer plays thousands of them.
+   */
+  LIMIT_PER_ADDRESS: z.stringbool().default(true),
 
   // ── Database ──
   /** Real PostgreSQL. When unset (development only) a local PGlite database is used instead. */

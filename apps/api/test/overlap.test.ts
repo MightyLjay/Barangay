@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { helpRequestEvents, helpRequests, users } from '../src/db/schema';
 import { applyStaffEvent } from '../src/help/actions';
 import { helpRequestCreate } from '../src/sync/help-ops';
+import { HelpRequestLimits } from '../src/sync/limits';
 import { residentUpsert } from '../src/sync/resident-ops';
 import type { OpContext } from '../src/sync/types';
 import type { AppContext } from '../src/context';
@@ -31,6 +32,7 @@ const unknownPhone = (deviceClaim: OpContext['deviceClaim']): OpContext => ({
   staff: null,
   resident: null,
   deviceClaim,
+  limits: new HelpRequestLimits(ctx.env),
 });
 const help = (id = randomUUID()) => ({
   id,

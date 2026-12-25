@@ -411,7 +411,10 @@ Service worker (Workbox via `vite-plugin-pwa`) precaches the app shell · Indexe
   rebuild. An idle API makes no database queries, so a managed database can scale to zero.
 - A dropped database connection (a managed database sleeping or restarting) is logged and replaced on the
   next query; it never stops the API.
-- Jittered client retries; rate-limit by device/phone, not IP.
+- Jittered client retries; rate-limit by device/phone, not IP. A phone makes up its own id, so only an id the
+  server has checked gets its own limit. Phones it has never seen share a wide one per address.
+- New help requests: 10 in ten minutes per phone, and 60 a minute from new phones at one address. A request
+  over a limit is never refused: the server leaves it unanswered, and the phone keeps it and sends it again.
 - `/bootstrap` keeps the serialized response and its ETag in memory; a phone that already has the data gets
   `304 Not Modified` with no database query and no hashing. Browsers revalidate after 60 s and may show a
   stale copy for 10 minutes while they fetch (`stale-while-revalidate`).

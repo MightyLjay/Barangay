@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { and, desc, eq, gte } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -14,6 +14,7 @@ import { helpRequests } from '../db/schema';
 import { HttpError, isUuid, parseInput } from '../http';
 import { toResidentHelpRequest } from '../mappers';
 import { helpRequestCancel, helpRequestCreate } from '../sync/help-ops';
+import { callerKey, HelpRequestLimits } from '../sync/limits';
 import { checkInCreate, residentUpsert } from '../sync/resident-ops';
 import { helpRequestEvent, helpRequestLog } from '../sync/staff-ops';
 import { rejected, type OpContext, type OpHandler, type OpOutcome } from '../sync/types';
@@ -52,20 +53,23 @@ function parseDeviceClaim(header: string | undefined) {
 export function syncRouter(ctx: AppContext): Router {
   const router = Router();
 
-  // Per device (or per IP when there's no device token). Generous: a phone that was offline for
-  // a day may flush several batches in a row, but a stuck retry loop gets slowed down.
+  // Per phone or staff member. Generous: a phone that was offline for a day may flush several
+  // batches in a row, but a stuck retry loop gets slowed down. Phones the server doesn't know
+  // (their first message) are counted together per address, and a carrier has many behind one.
   const pushLimiter = rateLimit({
     windowMs: 60 * 1000,
-    limit: ctx.env.NODE_ENV === 'test' ? 10_000 : 30,
+    limit: (req) => {
+      if (ctx.env.NODE_ENV === 'test') return 10_000;
+      if (req.resident || req.staff) return 30;
+      return ctx.env.LIMIT_PER_ADDRESS ? 300 : 100_000;
+    },
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    keyGenerator: (req) =>
-      req.get('x-device-token')?.split('.')[0] ??
-      req.staff?.id ??
-      // groups IPv6 addresses by /56 so one phone can't dodge the limit by rotating addresses
-      ipKeyGenerator(req.ip ?? 'unknown'),
+    keyGenerator: callerKey,
     message: { error: 'too_many_requests', message: 'Too many sync requests. Try again shortly.' },
   });
+
+  const limits = new HelpRequestLimits(ctx.env);
 
   router.post('/sync/push', pushLimiter, async (req, res) => {
     const { ops } = parseInput(SyncPushRequestSchema, req.body);
@@ -80,6 +84,7 @@ export function syncRouter(ctx: AppContext): Router {
       staff: req.staff ?? null,
       resident: req.resident ?? null,
       deviceClaim,
+      limits,
     };
     const results: SyncOpResult[] = [];
     for (const op of ops) {
@@ -94,6 +99,7 @@ export function syncRouter(ctx: AppContext): Router {
         console.warn(describeError(error));
         outcome = rejected('invalid');
       }
+      if (outcome.status === 'later') break;
       results.push({ opId: op.opId, ...outcome });
     }
 

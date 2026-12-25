@@ -142,7 +142,8 @@ export const residentUpsert: OpHandler = async (data, oc) => {
   });
   if (!saved) return rejected('erased');
 
-  oc.resident = { id: profile.id, orgId, barangayId: profile.barangayId };
+  const firstSeenAt = oc.resident?.firstSeenAt ?? new Date();
+  oc.resident = { id: profile.id, orgId, barangayId: profile.barangayId, firstSeenAt };
   return { status: 'applied' };
 };
 

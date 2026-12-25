@@ -251,7 +251,9 @@ in the same minute. Each fake phone downloads the reference data (most already h
 `304 Not Modified`), 70 % send "I'm Safe", 10 % a help request, then they ask for updates.
 
 It creates fake residents and help requests, so run it **only against a staging copy**: a
-separate Neon branch or database with its own API instance, deleted afterwards.
+separate Neon branch or database with its own API instance, deleted afterwards. Set
+`LIMIT_PER_ADDRESS=false` on that instance: one computer plays every phone, and new phones at one
+address otherwise share a limit. Never set it in production.
 
 With k6 (install it from k6.io; it can push far more traffic than a laptop running Node):
 

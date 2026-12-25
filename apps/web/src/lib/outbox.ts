@@ -176,7 +176,8 @@ async function doFlush(): Promise<void> {
     for (const op of due) {
       const result = byId.get(op.opId);
       if (!result) {
-        // Not answered (shouldn't happen) — keep it, but don't retry it in a tight loop.
+        // Not answered: many requests came at once, and the server asks this one to wait
+        // (apps/api/src/sync/limits.ts). It stays here, in its place, and goes out later.
         const attempts = op.attempts + 1;
         await db.outbox.update(op.opId, {
           attempts,

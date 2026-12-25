@@ -95,6 +95,29 @@ describe('the outbox', () => {
     expect(delivered).toContain(4); // the one behind it still went out
   });
 
+  it('keeps what the server asks to wait, in its order, and sends the same ids later', async () => {
+    let room = 1; // the server takes this many and leaves the rest unanswered
+    const calls = stubServer((_path, body) => ({
+      body: accept((body as { ops: SentOp[] }).ops.slice(0, room)),
+    }));
+    let clock = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => (clock += 10));
+    for (const n of [1, 2, 3]) await add(n);
+    await flushOutbox();
+    expect(calls).toHaveLength(1); // no hurry: it does not ask again at once
+    const kept = await waiting();
+    expect(kept.map((op) => [op.data, op.state, op.attempts])).toEqual([
+      [{ n: 2 }, 'pending', 1],
+      [{ n: 3 }, 'pending', 1],
+    ]);
+
+    room = 25;
+    clock += 60_000;
+    await flushOutbox();
+    expect(opsOf(calls[1]!).map((op) => op.opId)).toEqual(kept.map((op) => op.opId));
+    expect(await waiting()).toEqual([]);
+  });
+
   it('marks what the server refuses, so the screen can say so, and moves on', async () => {
     stubServer((_path, body) => {
       const { ops } = body as { ops: SentOp[] };
