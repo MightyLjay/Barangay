@@ -743,8 +743,8 @@ The bulletin band at the top of Home: a full-width sea field with the 6rem white
   need's icon, one bold line, a white button that opens the request and an outlined one for the sound. It never
   moves the focus and is hidden in print.
 - **Switches** (Sound, Notifications above the request list): the label, then a 2.5rem track with a 2px `ink` border,
-  white with an ink knob when off, ink with a white knob when on, at least 2.75rem high to press. One line at
-  320 px, so the icons are left out on phones. Under them, one short line per switch that says what to expect.
+  white with an ink knob when off, ink with a white knob when on, at least 2.75rem high to press. The icons are left out on
+  phones, so both fit on one line at 375 px; on narrower ones they take two in Tagalog. Under them, one short line per switch that says what to expect.
 - **Notification icon** (`public/badge-96x96.png`): the house with the check cut out, white on nothing, because phones
   use only its shape.
 - **Dashboard:** a sea band with the incident as the title (the screen's name read out first), the "as
