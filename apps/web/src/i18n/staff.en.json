@@ -208,7 +208,7 @@
     "peopleInOpen_one": "{{count}} person needs help",
     "peopleInOpen_other": "{{count}} people need help",
     "kpiCheckedIn": "People checked in",
-    "safeEvacuated": "Safe {{safe}} · Evacuated {{evacuated}}",
+    "safeEvacuated": "Safe {{safe}} · Evacuated {{evacuated}}",
     "kpiCenters": "In evacuation centers",
     "capacity": "of {{capacity}} spaces · {{full}} full",
     "noCapacity": "No capacity set for open centers",

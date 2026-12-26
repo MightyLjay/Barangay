@@ -67,6 +67,8 @@ await shot(desk, 'staff-request');
 await desk.setViewportSize({ width: 1280, height: 800 });
 
 // The text simulator: the whole card, from the text typed in to the reply the server wrote.
+// (A tall window, so the header doesn't lie over it.)
+await desk.setViewportSize({ width: 1280, height: 1600 });
 await desk.goto(`${BASE}/staff/manage/texts`);
 await desk.getByLabel('From (mobile number)').fill('09170000300');
 await desk.getByLabel('Text', { exact: true }).fill('EVAC Poblacion');

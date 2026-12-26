@@ -208,7 +208,7 @@
     "peopleInOpen_one": "{{count}} tao ang nangangailangan ng tulong",
     "peopleInOpen_other": "{{count}} tao ang nangangailangan ng tulong",
     "kpiCheckedIn": "Mga nag-check in",
-    "safeEvacuated": "Ligtas {{safe}} · Lumikas {{evacuated}}",
+    "safeEvacuated": "Ligtas {{safe}} · Lumikas {{evacuated}}",
     "kpiCenters": "Nasa evacuation center",
     "capacity": "sa {{capacity}} na puwesto · {{full}} puno",
     "noCapacity": "Walang nakatakdang kapasidad ang mga bukas na center",

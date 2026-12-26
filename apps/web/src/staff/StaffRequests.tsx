@@ -177,7 +177,7 @@ export function StaffRequests() {
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 max-sm:w-full">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 max-sm:w-full sm:flex-1 sm:basis-80">
           <h2 className="flex-1 basis-50 text-screen sm:basis-full">{t('staff.listTitle')}</h2>
           <button
             type="button"
@@ -296,7 +296,7 @@ export function StaffRequests() {
         />
       ))}
 
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div role="tablist" className={`${choices} w-full bg-white sm:w-auto`}>
           {(['open', 'closed'] as const).map((value) => (
             <button
@@ -318,7 +318,7 @@ export function StaffRequests() {
         </div>
         <div className="flex w-full gap-2.5 sm:w-auto [&>label]:min-w-0 [&>label]:flex-1 sm:[&>label]:w-52">
           <label className="flex flex-col gap-1 text-sm font-semibold">
-            <span className="max-sm:sr-only">{t('staff.filterType')}</span>
+            <span className="sr-only">{t('staff.filterType')}</span>
             <select
               value={type}
               onChange={(e) => {
@@ -337,7 +337,7 @@ export function StaffRequests() {
           </label>
           {myBarangays.length > 1 && (
             <label className="flex flex-col gap-1 text-sm font-semibold">
-              <span className="max-sm:sr-only">{t('staff.filterBarangay')}</span>
+              <span className="sr-only">{t('staff.filterBarangay')}</span>
               <select
                 value={barangayId}
                 onChange={(e) => {
@@ -359,7 +359,7 @@ export function StaffRequests() {
       </div>
 
       <div className="-my-1 flex flex-wrap items-start justify-between gap-x-6">
-        <p className="flex min-h-11 items-center gap-2 text-sm text-ink-2">
+        <p className="flex min-h-11 items-center gap-2 text-sm text-ink-2 lg:flex-1 lg:basis-96">
           {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
           <span>
             {!online
