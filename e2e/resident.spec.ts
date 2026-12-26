@@ -519,7 +519,8 @@ test.describe('resident', () => {
     for (const [place, path] of [
       ['Centers', '/centers'],
       ['Hotlines', '/hotlines'],
-      ['Me', '/me'],
+      // Someone new registers first; the menu still says they are at "Me".
+      ['Me', '/setup?next=/me'],
       ['Home', '/'],
     ] as const) {
       const link = menu.getByRole('link', { name: place, exact: true });

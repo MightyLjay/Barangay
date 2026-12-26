@@ -1,10 +1,22 @@
-import { NavLink } from 'react-router';
+import { Link, matchPath, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { House, MapPin, Phone, PhoneCall, UserRound, type LucideIcon } from 'lucide-react';
 import { HOME_PATH } from '../lib/showcase';
 
 const itemClass =
   'flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-md text-xs font-semibold';
+
+/**
+ * Is this place where the person is? Someone new who opens "Me" registers first (/setup), and that
+ * still counts as "Me": the menu always shows where they are.
+ */
+function useIsCurrent(to: string, end = false) {
+  const { pathname, search } = useLocation();
+  if (to === '/me' && pathname === '/setup') {
+    return new URLSearchParams(search).get('next') === '/me';
+  }
+  return matchPath({ path: to, end }, pathname) !== null;
+}
 
 /**
  * The resident's menu on phones and tablets, always under the thumb, with 911 raised in the middle
@@ -50,22 +62,19 @@ function Item({
   icon: LucideIcon;
   label: string;
 }) {
+  const current = useIsCurrent(to, end);
   return (
     <li>
-      <NavLink
+      <Link
         to={to}
-        end={end}
-        className={({ isActive }) => `${itemClass} ${isActive ? 'text-safe' : 'text-ink'}`}
+        aria-current={current ? 'page' : undefined}
+        className={`${itemClass} ${current ? 'text-safe' : 'text-ink'}`}
       >
-        {({ isActive }) => (
-          <>
-            <Icon aria-hidden="true" className="size-6" strokeWidth={isActive ? 2.75 : 2} />
-            <span className={isActive ? 'font-bold underline decoration-2 underline-offset-4' : ''}>
-              {label}
-            </span>
-          </>
-        )}
-      </NavLink>
+        <Icon aria-hidden="true" className="size-6" strokeWidth={current ? 2.75 : 2} />
+        <span className={current ? 'font-bold underline decoration-2 underline-offset-4' : ''}>
+          {label}
+        </span>
+      </Link>
     </li>
   );
 }
@@ -97,28 +106,44 @@ export function HeaderNav() {
     <nav aria-label={t('nav.main')} className="hidden lg:block">
       <ul className="flex items-center gap-1">
         {items.map((item) => (
-          <li key={item.to}>
-            <NavLink
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `flex min-h-11 items-center rounded-full px-2.5 text-base whitespace-nowrap transition-colors duration-150 xl:px-4 ${
-                  isActive ? 'bg-safe-wash font-semibold text-safe' : 'hover:bg-wash'
-                }`
-              }
-            >
-              {item.short ? (
-                <>
-                  <span className="xl:hidden">{item.short}</span>
-                  <span className="max-xl:hidden">{item.label}</span>
-                </>
-              ) : (
-                item.label
-              )}
-            </NavLink>
-          </li>
+          <HeaderItem key={item.to} {...item} />
         ))}
       </ul>
     </nav>
+  );
+}
+
+function HeaderItem({
+  to,
+  end,
+  label,
+  short,
+}: {
+  to: string;
+  end?: boolean;
+  label: string;
+  /** For narrower laptops, where the full label doesn't fit. */
+  short?: string;
+}) {
+  const current = useIsCurrent(to, end);
+  return (
+    <li>
+      <Link
+        to={to}
+        aria-current={current ? 'page' : undefined}
+        className={`flex min-h-11 items-center rounded-full px-2.5 text-base whitespace-nowrap transition-colors duration-150 xl:px-4 ${
+          current ? 'bg-safe-wash font-semibold text-safe' : 'hover:bg-wash'
+        }`}
+      >
+        {short ? (
+          <>
+            <span className="xl:hidden">{short}</span>
+            <span className="max-xl:hidden">{label}</span>
+          </>
+        ) : (
+          label
+        )}
+      </Link>
+    </li>
   );
 }
