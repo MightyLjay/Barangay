@@ -3,7 +3,14 @@ import { Check } from 'lucide-react';
 import type { Paint } from './Court';
 
 export type TrackState = 'done' | 'current' | 'todo';
-export type TrackStep = { key: string; label: string; state: TrackState; time?: string };
+export type TrackStep = {
+  key: string;
+  label: string;
+  /** What it says while this is the step being waited for: "Waiting to be seen", never "Seen". */
+  waiting?: string;
+  state: TrackState;
+  time?: string;
+};
 
 const CHECK: Record<Paint, string> = {
   help: 'text-help',
@@ -62,8 +69,10 @@ export function RequestTrack({ steps, paint }: { steps: TrackStep[]; paint: Pain
               }`}
             >
               <span>
-                {step.label}
-                <span className="sr-only"> ({t(`help.stepState.${step.state}`)})</span>
+                {step.state === 'current' ? (step.waiting ?? step.label) : step.label}
+                {step.state !== 'current' && (
+                  <span className="sr-only"> ({t(`help.stepState.${step.state}`)})</span>
+                )}
               </span>
               {step.time && <span className="font-normal whitespace-nowrap">{step.time}</span>}
             </span>

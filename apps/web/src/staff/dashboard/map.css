@@ -3,3 +3,12 @@
   font-family: inherit;
   font-size: inherit;
 }
+
+/* Leaflet's own + and − are 30 px: too small for a thumb. */
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-ink);
+  line-height: 2.75rem;
+}

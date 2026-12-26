@@ -239,10 +239,9 @@ const TEXTS: [from: string, message: string][] = [
 ];
 
 const ALERT = {
-  bodyEn:
-    'Typhoon Signal No. 2. Residents of low-lying parts of Mabini and Santa Cruz: go to the nearest open evacuation center now.',
+  bodyEn: 'Low-lying parts of Mabini and Santa Cruz: go to the nearest open evacuation center now.',
   bodyTl:
-    'Signal No. 2. Mga nakatira sa mabababang bahagi ng Mabini at Santa Cruz: pumunta na sa pinakamalapit na bukas na evacuation center.',
+    'Mabababang bahagi ng Mabini at Santa Cruz: pumunta na sa pinakamalapit na bukas na evacuation center.',
 };
 
 /** Creates the demo's activity through a private copy of the API on the same database. */

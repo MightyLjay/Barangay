@@ -146,7 +146,7 @@ export function Centers() {
               })}
             </div>
 
-            <div className="flex items-end gap-2.5">
+            <div className="flex items-end gap-2.5 lg:max-xl:flex-col lg:max-xl:items-stretch">
               <label
                 className={`flex min-w-0 flex-1 flex-col gap-1.5 ${labelClass} 2xl:w-56 2xl:flex-none`}
               >

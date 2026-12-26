@@ -18,8 +18,12 @@ test('a HELP text from a basic phone becomes a help request with a reply', async
   await expect(reply).toBeVisible();
   const ref = /#(\d+)/.exec((await reply.textContent()) ?? '')![1]!;
 
-  // The request is in the responders' list, marked as coming by SMS.
+  // The request is in the responders' list, marked as coming by SMS. A phone shows the requests
+  // without scrolling.
+  await page.setViewportSize({ width: 390, height: 700 });
   await page.goto('/staff');
+  const lane = page.getByRole('region', { name: /^New/ });
+  await expect(lane.getByRole('listitem').first()).toBeInViewport({ ratio: 0.9 });
   await page.getByRole('link', { name: new RegExp(`#${ref}\\b`) }).click();
   // The parser read the barangay and landmark, and the original text is kept with the request.
   await expect(page.getByText(`San Isidro — ${landmark}`)).toBeVisible();
@@ -81,9 +85,9 @@ test("the situation report's table by need counts only open requests as open", a
   }
   await page.goto('/staff');
   await page.getByRole('link', { name: new RegExp(`Food or water #${refs[1]}\\b`) }).click();
-  await page.getByRole('button', { name: 'On the way' }).click();
-  await page.getByRole('button', { name: 'Resolved' }).click();
-  await expect(page.getByRole('button', { name: 'Resolved' })).toBeHidden();
+  await page.getByRole('button', { name: 'Mark on the way' }).click();
+  await page.getByRole('button', { name: 'Mark resolved' }).click();
+  await expect(page.getByRole('button', { name: 'Mark resolved' })).toBeHidden();
 
   await page.goto('/staff/report');
   const stillOpen = page.getByText('Still open', { exact: true }).locator('..');

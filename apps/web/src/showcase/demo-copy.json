@@ -258,8 +258,8 @@
   "alerts": [
     {
       "id": 1,
-      "bodyEn": "Typhoon Signal No. 2. Residents of low-lying parts of Mabini and Santa Cruz: go to the nearest open evacuation center now.",
-      "bodyTl": "Signal No. 2. Mga nakatira sa mabababang bahagi ng Mabini at Santa Cruz: pumunta na sa pinakamalapit na bukas na evacuation center.",
+      "bodyEn": "Low-lying parts of Mabini and Santa Cruz: go to the nearest open evacuation center now.",
+      "bodyTl": "Mabababang bahagi ng Mabini at Santa Cruz: pumunta na sa pinakamalapit na bukas na evacuation center.",
       "targetBarangayIds": [],
       "createdAt": "2000-01-01T00:00:00.000Z"
     }

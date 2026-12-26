@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Printer, WifiOff } from 'lucide-react';
 import { Alert } from '../../components/Alert';
-import { LABEL } from '../../components/formStyles';
 import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
@@ -92,15 +91,15 @@ export default function StaffReport() {
         >
           {/* The report's own head: who, what, when — what a printed copy needs to stand alone. */}
           <header className="flex flex-col gap-1.5">
-            <p className={`${LABEL} text-ink-2`}>
-              {meta?.org.name} · {t('report.kind')}
-            </p>
             <h3 id="report-heading" className="text-screen">
               {data.incident
                 ? `${t(`incident.type.${data.incident.type}`)}: ${data.incident.name}`
                 : t('report.lastDays')}
             </h3>
             <p className="text-base text-ink-2 tabular-nums">
+              {/* The printed copy has no page title above it. */}
+              <span className="hidden print:inline">{t('report.kind')} · </span>
+              {meta && `${meta.org.name} · `}
               {t('report.period', {
                 from: formatDateTime(data.from, lang),
                 to: data.incident?.closedAt

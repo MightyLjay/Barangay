@@ -180,7 +180,7 @@ export function Attention({ data }: { data: DashboardSummary }) {
         <li>
           <Link
             to="/staff"
-            className="text-base font-semibold text-safe underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-base font-semibold text-safe underline underline-offset-4"
           >
             {t('dashboard.reviewRequests')}
           </Link>

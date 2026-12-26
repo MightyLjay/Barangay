@@ -7,7 +7,7 @@
     "requestHelp": "Humingi ng tulong",
     "requestHelpHint": "Rescue, medikal, pagkain, tubig o matutuluyan",
     "imSafe": "Ligtas ako",
-    "imSafeHint": "Ipaalam sa barangay at pamilya",
+    "imSafeHint": "Ipaalam sa barangay at pamilya na ayos ka lang",
     "evacuationCenters": "Mga evacuation center",
     "hotlines": "Mga hotline",
     "worksOffline": "Gumagana kahit walang signal.",
@@ -25,9 +25,14 @@
   },
   "connectivity": {
     "offline": "Walang koneksyon. Gumagana pa rin ang app kahit offline.",
-    "unreachable": "Hindi pa maabot ang server. Baka nagsisimula pa lang ito, at maaaring umabot nang isang minuto. Gumagana pa rin ang app at patuloy itong sumusubok.",
-    "noSignal": "Pinatay ang signal para sa demo. Humingi ng tulong: maghihintay ang request sa teleponong ito.",
-    "signalBack": "Ibalik ang signal"
+    "unreachable": "Hindi pa maabot ang server. Gumagana pa rin ang app at patuloy itong sumusubok.",
+    "noSignal": "Walang signal (demo). Maghihintay sa telepono ang request.",
+    "signalBack": "Ibalik ang signal",
+    "unreachableWhy": "Baka nagsisimula pa lang ito, at maaaring umabot nang isang minuto.",
+    "waiting_one": "Walang signal · {{count}} update ang naghihintay na maipadala",
+    "waiting_other": "Walang signal · {{count}} update ang naghihintay na maipadala",
+    "unreachableWaiting_one": "Hindi pa maabot ang server · {{count}} update ang naghihintay na maipadala",
+    "unreachableWaiting_other": "Hindi pa maabot ang server · {{count}} update ang naghihintay na maipadala"
   },
   "pwa": {
     "offlineReady": "Naka-save na sa teleponong ito. Gumagana na ang app kahit walang internet.",
@@ -62,7 +67,6 @@
   "data": {
     "savedShort": "na-save sa teleponong ito {{time}}",
     "demoCopy": "Kopya ng datos ng demo habang nagsisimula ang server",
-    "demoCopyShort": "Kopya ng demo",
     "notDownloaded": "Hindi pa na-download",
     "notDownloadedHint": "Kumonekta sa internet kahit isang beses at mase-save ang listahang ito sa iyong telepono para magamit kahit walang signal.",
     "connecting": "Kumokonekta sa server",
@@ -106,7 +110,6 @@
     "figOpenValue": "{{open}}/{{total}}",
     "figPeople": "Tao sa mga center",
     "figFree": "Natitirang puwesto",
-    "colPoint": "Relief point",
     "listLabel": "Aling listahan",
     "tabCentersShort": "Mga center",
     "sortNearestShort": "Malapit"
@@ -160,13 +163,19 @@
     "changedTitle": "Nagbago ang abiso sa privacy",
     "changedHint": "Pakibasa itong muli",
     "changedDecline": "Kung hindi ka pumapayag, maaari mong burahin ang iyong impormasyon sa \"Aking impormasyon\".",
-    "accepted": "Salamat. Na-save na ang iyong sagot."
+    "accepted": "Salamat. Na-save na ang iyong sagot.",
+    "shortTitle": "Ang impormasyon mo",
+    "shortWhat": "Ise-save namin ang ilalagay mo rito, ang mga update at mga hiling mo ng tulong.",
+    "shortRights": "Puwede mo itong itama o burahin anumang oras.",
+    "readFull": "Basahin ang buong abiso",
+    "shortWhy": "Gagamitin ito ng mga responder ng barangay at LGU para mahanap at matulungan ka, at wala nang iba."
   },
   "setup": {
     "title": "Iparehistro ang teleponong ito",
     "intro": "Magparehistro nang isang beses para malaman ng barangay na ligtas ka. Hindi kailangan ng password.",
     "stepPrivacy": "Ang iyong privacy",
-    "stepYou": "Ikaw at ang iyong pamilya"
+    "stepYou": "Tungkol sa iyo",
+    "introSafe": "Una, sino ka? Isang beses lang ito, at walang password."
   },
   "profile": {
     "name": "Iyong pangalan",
@@ -231,8 +240,8 @@
     "another": "Magpadala ng bagong update"
   },
   "outbox": {
-    "waiting_one": "{{count}} update ang naka-save sa telepono, naghihintay ng signal",
-    "waiting_other": "{{count}} update ang naka-save sa telepono, naghihintay ng signal"
+    "waiting_one": "May {{count}} update sa telepono na hindi pa naipapadala",
+    "waiting_other": "May {{count}} update sa telepono na hindi pa naipapadala"
   },
   "help": {
     "typeHeading": "Ano ang kailangan mo?",
@@ -350,7 +359,6 @@
     },
     "stepState": {
       "done": "tapos na",
-      "current": "ito ang hinihintay ngayon",
       "todo": "hindi pa"
     },
     "next": "Susunod",
@@ -360,7 +368,13 @@
     "lastHint": "Hindi kailangang punan ang mga ito. Puwede nang ipadala.",
     "typeElse": "Iba pa",
     "typeElseHint": "Mailalarawan mo ito sa huling hakbang",
-    "worksOffline": "Gumagana kahit walang signal: naka-save ang request sa teleponong ito at kusang ipapadala."
+    "worksOffline": "Gumagana kahit walang signal: naka-save ang request sa teleponong ito at kusang ipapadala.",
+    "trackWaiting": {
+      "sent": "Hinihintay na maipadala",
+      "acknowledged": "Hinihintay na makita",
+      "en_route": "Hinihintay na umalis ang team",
+      "resolved": "Hinihintay ang pagdating nila"
+    }
   },
   "staff": {
     "loginOffline": "Kailangan ng internet para mag-sign in. Subukan ulit kapag may signal."

@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Check,
   CircleHelp,
   Droplets,
   HeartPulse,
@@ -23,7 +24,7 @@ export const HELP_TYPE_ICONS: Record<HelpRequestType, LucideIcon> = {
   other: CircleHelp,
 };
 
-/** Large tiles for "What do you need?", for a responder logging a call. */
+/** What is needed, one row for each kind, for a responder logging a call. */
 export function HelpTypePicker({
   value,
   onChange,
@@ -33,22 +34,22 @@ export function HelpTypePicker({
   value: HelpRequestType | null;
   onChange: (type: HelpRequestType) => void;
   error?: string;
-  /** Extra notes shown under the tiles. */
+  /** Extra notes shown under the rows. */
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className={legendClass}>{t('help.typeHeading')}</legend>
-      <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+      <legend className={legendClass}>{t('staff.needHeading')}</legend>
+      <div className="flex flex-col divide-y divide-rule border-y border-rule">
         {HELP_REQUEST_TYPES.map((option) => {
           const Icon = HELP_TYPE_ICONS[option];
           const selected = value === option;
           return (
             <label
               key={option}
-              className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-md border-2 px-3.5 py-3 transition-colors duration-150 has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ink max-sm:flex-col max-sm:items-start max-sm:gap-2 ${
-                selected ? 'border-safe bg-safe-wash' : 'border-rule bg-white hover:border-ink/50'
+              className={`flex min-h-16 cursor-pointer items-center gap-4 px-3 py-2.5 transition-colors duration-150 has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-ink ${
+                selected ? 'bg-safe text-white' : 'hover:bg-wash'
               }`}
             >
               <input
@@ -61,16 +62,15 @@ export function HelpTypePicker({
               />
               <Icon
                 aria-hidden="true"
-                className={`size-8 shrink-0 ${selected ? 'text-safe' : ''}`}
+                className={`size-8 shrink-0 ${selected ? '' : 'text-safe'}`}
               />
-              <span className="flex min-w-0 flex-col">
-                <span className="text-base leading-tight font-bold">
-                  {t(`help.type.${option}`)}
-                </span>
-                <span className="text-sm leading-snug text-ink-2">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-lg leading-tight font-bold">{t(`help.type.${option}`)}</span>
+                <span className={`text-sm leading-snug ${selected ? '' : 'text-ink-2'}`}>
                   {t(`help.typeHint.${option}`)}
                 </span>
               </span>
+              {selected && <Check aria-hidden="true" className="size-7 shrink-0" strokeWidth={3} />}
             </label>
           );
         })}

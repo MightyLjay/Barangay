@@ -32,9 +32,9 @@ test('a help request goes from a resident to a responder and the progress comes 
   await expect(staff.getByText(landmark)).toBeVisible();
 
   await staff.getByRole('button', { name: 'Acknowledge' }).click();
-  await expect(staff.getByRole('button', { name: 'On the way' })).toBeVisible();
-  await staff.getByRole('button', { name: 'On the way' }).click();
-  await expect(staff.getByRole('button', { name: 'Resolved' })).toBeVisible();
+  await expect(staff.getByRole('button', { name: 'Mark on the way' })).toBeVisible();
+  await staff.getByRole('button', { name: 'Mark on the way' }).click();
+  await expect(staff.getByRole('button', { name: 'Mark resolved' })).toBeVisible();
 
   // ── Resident sees the progress ──
   await expect(async () => {
@@ -43,7 +43,7 @@ test('a help request goes from a resident to a responder and the progress comes 
   }).toPass({ timeout: 20_000 });
 
   // ── Responder resolves it; the resident's request closes ──
-  await staff.getByRole('button', { name: 'Resolved' }).click();
+  await staff.getByRole('button', { name: 'Mark resolved' }).click();
   await expect(async () => {
     await resident.getByRole('button', { name: 'Check for updates' }).click({ timeout: 2_000 });
     await expect(resident.getByRole('button', { name: 'Check for updates' })).toBeHidden({

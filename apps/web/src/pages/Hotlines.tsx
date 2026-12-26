@@ -92,6 +92,7 @@ export function Hotlines() {
       stamp={stamp}
       aside={button}
       intro={t('hotlines.intro')}
+      bandFirst
       band={
         <a
           href="tel:911"
@@ -99,18 +100,18 @@ export function Hotlines() {
             label: t('emergency.hotlineLabel'),
             number: '911',
           })}
-          className="group flex items-center justify-between gap-4 rounded-md bg-white px-5 py-3 text-help lg:px-7 lg:py-6"
+          className="group flex items-center justify-between gap-4 rounded-md bg-white px-5 py-3 text-help xl:px-7 xl:py-6"
         >
-          <span className="flex flex-col">
-            <span className="text-[5.5rem] leading-[0.9] font-bold tracking-[-0.04em] lg:text-[8.5rem]">
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[5.5rem] leading-[0.9] font-bold tracking-[-0.04em] max-[359px]:text-[4.25rem] xl:text-[7rem] 2xl:text-[8.5rem]">
               911
             </span>
             <span className="text-base leading-tight font-semibold">
               {t('emergency.hotlineLabel')}
             </span>
           </span>
-          <span className="flex size-18 shrink-0 items-center justify-center rounded-full bg-help text-white transition-transform duration-300 ease-court group-hover:scale-105 lg:size-24">
-            <PhoneCall aria-hidden="true" className="size-9 lg:size-12" strokeWidth={2.25} />
+          <span className="flex size-18 shrink-0 items-center justify-center rounded-full bg-help text-white transition-transform duration-300 ease-court group-hover:scale-105 max-[359px]:size-14 xl:size-20 2xl:size-24">
+            <PhoneCall aria-hidden="true" className="size-1/2" strokeWidth={2.25} />
           </span>
         </a>
       }

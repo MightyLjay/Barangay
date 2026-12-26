@@ -7,7 +7,7 @@
     "requestHelp": "Request help",
     "requestHelpHint": "Rescue, medical, food, water or shelter",
     "imSafe": "I'm safe",
-    "imSafeHint": "Tell your barangay and your family",
+    "imSafeHint": "Tell your barangay and your family you are okay",
     "evacuationCenters": "Evacuation centers",
     "hotlines": "Hotlines",
     "worksOffline": "Works with no signal.",
@@ -25,9 +25,14 @@
   },
   "connectivity": {
     "offline": "No connection. The app still works offline.",
-    "unreachable": "Can't reach the server yet. It may be starting up, which can take up to a minute. The app still works and keeps trying.",
-    "noSignal": "Signal switched off for the demo. Ask for help: the request waits on this phone.",
-    "signalBack": "Bring the signal back"
+    "unreachable": "Can't reach the server yet. The app still works and keeps trying.",
+    "noSignal": "Signal off (demo). Requests wait on this phone.",
+    "signalBack": "Bring the signal back",
+    "unreachableWhy": "It may be starting up, which can take up to a minute.",
+    "waiting_one": "No signal · {{count}} update waiting to be sent",
+    "waiting_other": "No signal · {{count}} updates waiting to be sent",
+    "unreachableWaiting_one": "Can't reach the server yet · {{count}} update waiting to be sent",
+    "unreachableWaiting_other": "Can't reach the server yet · {{count}} updates waiting to be sent"
   },
   "pwa": {
     "offlineReady": "Saved on this phone. The app now works without internet.",
@@ -62,7 +67,6 @@
   "data": {
     "savedShort": "saved on this phone {{time}}",
     "demoCopy": "Copy of the demo’s data, shown while its server starts",
-    "demoCopyShort": "Demo copy",
     "notDownloaded": "Not downloaded yet",
     "notDownloadedHint": "Connect to the internet once and this list will be saved on your phone for use without signal.",
     "connecting": "Connecting to the server",
@@ -106,7 +110,6 @@
     "figOpenValue": "{{open}}/{{total}}",
     "figPeople": "People in centers",
     "figFree": "Spaces left",
-    "colPoint": "Relief point",
     "listLabel": "Which list",
     "tabCentersShort": "Centers",
     "sortNearestShort": "Nearest"
@@ -160,13 +163,19 @@
     "changedTitle": "The privacy notice has changed",
     "changedHint": "Please read it again",
     "changedDecline": "If you do not agree, you can remove your information under \"My information\".",
-    "accepted": "Thank you. Your answer has been saved."
+    "accepted": "Thank you. Your answer has been saved.",
+    "shortTitle": "Your information",
+    "shortWhat": "We keep what you enter here, your updates and requests for help.",
+    "shortRights": "You can change or remove it at any time.",
+    "readFull": "Read the full notice",
+    "shortWhy": "Barangay and LGU responders use it to find and help you, and for nothing else."
   },
   "setup": {
     "title": "Register this phone",
     "intro": "Register once so your barangay knows who is safe. No password needed.",
     "stepPrivacy": "Your privacy",
-    "stepYou": "You and your household"
+    "stepYou": "About you",
+    "introSafe": "First, who are you? You do this once, with no password."
   },
   "profile": {
     "name": "Your name",
@@ -231,8 +240,8 @@
     "another": "Send another update"
   },
   "outbox": {
-    "waiting_one": "{{count}} update saved on this phone, waiting for signal",
-    "waiting_other": "{{count}} updates saved on this phone, waiting for signal"
+    "waiting_one": "{{count}} update on this phone is still waiting to be sent",
+    "waiting_other": "{{count}} updates on this phone are still waiting to be sent"
   },
   "help": {
     "typeHeading": "What do you need?",
@@ -350,7 +359,6 @@
     },
     "stepState": {
       "done": "done",
-      "current": "waiting on this now",
       "todo": "not yet"
     },
     "next": "Next",
@@ -360,7 +368,13 @@
     "lastHint": "Nothing here is required. You can send now.",
     "typeElse": "Something else",
     "typeElseHint": "You can describe it in the last step",
-    "worksOffline": "Works with no signal: your request is saved on this phone and sent by itself."
+    "worksOffline": "Works with no signal: your request is saved on this phone and sent by itself.",
+    "trackWaiting": {
+      "sent": "Waiting to be sent",
+      "acknowledged": "Waiting to be seen",
+      "en_route": "Waiting for a team to set out",
+      "resolved": "Waiting for them to arrive"
+    }
   },
   "staff": {
     "loginOffline": "Signing in needs internet. Try again when you have signal."

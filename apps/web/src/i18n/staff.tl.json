@@ -97,8 +97,8 @@
     "call": "Tawagan ang {{phone}}",
     "noPhone": "Walang numero",
     "acknowledge": "Nakita na",
-    "enRoute": "Papunta na",
-    "resolve": "Naresolba",
+    "enRoute": "Markahan: papunta na",
+    "resolve": "Markahan: tapos na",
     "closeWithout": "Isara nang walang tulong",
     "closeReason": "Bakit isasara? (kailangan)",
     "closeReasonHint": "hal. maling ulat, nailigtas na ng kapitbahay, hindi mahanap",
@@ -189,7 +189,15 @@
     "mergeMoved": "Isinama na sa ibang request ang #{{ref}}. Buksan ang #{{ref}} para makita kung alin.",
     "barangayGone": "Wala na sa listahan ang barangay",
     "showMore": "Magpakita pa ng {{count}}",
-    "laneEmpty": "Wala sa ngayon"
+    "laneEmpty": "Wala sa ngayon",
+    "needHeading": "Ano ang kailangan nila?",
+    "options": "Mga opsyon",
+    "showingOnly": "{{what}} lang",
+    "trackWaiting": {
+      "acknowledged": "Naghihintay ng responder",
+      "en_route": "Hinihintay na umalis",
+      "resolved": "Hindi pa natatapos"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -315,7 +323,6 @@
     "closeConfirm": "Oo, isara",
     "incidentClosed": "Naisara ang emergency.",
     "pastIncidents": "Mga nakaraang emergency",
-    "centersHint": "Mga evacuation center at relief point",
     "barangaysTitle": "Mga barangay",
     "barangaysHint": "Mga sakop na lugar at ang gitna nila sa mapa",
     "barangaysLongHint": "Dito pumipili ang mga residente. Kapag in-archive, nakatago ang barangay pero hindi nawawala ang kasaysayan nito.",
@@ -392,8 +399,8 @@
     "incidentChanged": "May ibang nagbago sa emergency na ito. Ipinapakita rito kung ano na ito ngayon."
   },
   "texts": {
-    "waiting_one": "May {{count}} text na hindi nabasa ng system at kailangang basahin ng tao.",
-    "waiting_other": "May {{count}} text na hindi nabasa ng system at kailangang basahin ng tao.",
+    "waiting_one": "May {{count}} text na kailangang basahin ng tao.",
+    "waiting_other": "May {{count}} text na kailangang basahin ng tao.",
     "openInbox": "Basahin ang mga text",
     "title": "Mga text na babasahin",
     "hint": "Mga text na hindi naintindihan ng system. Basahin ang bawat isa: kung may nangangailangan ng tulong, gumawa ng hiling; kung wala, markahang tapos.",

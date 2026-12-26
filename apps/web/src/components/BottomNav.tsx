@@ -89,7 +89,7 @@ export function HeaderNav() {
   const { t } = useTranslation();
   const items = [
     { to: HOME_PATH, label: t('nav.home'), end: true },
-    { to: '/centers', label: t('home.evacuationCenters') },
+    { to: '/centers', label: t('home.evacuationCenters'), short: t('nav.centers') },
     { to: '/hotlines', label: t('home.hotlines') },
     { to: '/me', label: t('nav.myInfo') },
   ];
@@ -102,12 +102,19 @@ export function HeaderNav() {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex min-h-11 items-center rounded-full px-3 text-base whitespace-nowrap transition-colors duration-150 xl:px-4 ${
+                `flex min-h-11 items-center rounded-full px-2.5 text-base whitespace-nowrap transition-colors duration-150 xl:px-4 ${
                   isActive ? 'bg-safe-wash font-semibold text-safe' : 'hover:bg-wash'
                 }`
               }
             >
-              {item.label}
+              {item.short ? (
+                <>
+                  <span className="xl:hidden">{item.short}</span>
+                  <span className="max-xl:hidden">{item.label}</span>
+                </>
+              ) : (
+                item.label
+              )}
             </NavLink>
           </li>
         ))}

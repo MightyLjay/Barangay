@@ -30,7 +30,7 @@ test('with no signal the app opens, keeps a help request, and sends it when sign
 
   await expect(page).toHaveURL(/\/help\/[0-9a-f-]{36}$/);
   await expect(page.getByText('No reference number yet')).toBeVisible();
-  await expect(page.getByText(/saved on this phone, waiting for signal/)).toBeVisible();
+  await expect(page.getByText(/update waiting to be sent/)).toBeVisible();
 
   // ── Signal back: the phone sends it without the person doing anything ──
   await context.setOffline(false);

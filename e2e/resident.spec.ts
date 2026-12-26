@@ -43,6 +43,14 @@ test.describe('resident', () => {
   });
 
   test('registers once, then marks the household safe', async ({ page }) => {
+    // A new phone is asked who they are first, on a screen that still says "I'm safe".
+    await page.goto('/safe');
+    await expect(page).toHaveURL(/\/setup\?next=\/safe$/);
+    await expect(page.getByRole('heading', { name: "I'm safe" })).toBeVisible();
+    await expect(page.getByText('What we collect')).toBeHidden();
+    await page.getByText('Read the full notice').click();
+    await expect(page.getByText('What we collect')).toBeVisible();
+
     const name = uniqueTag('Safe Resident');
     await registerResident(page, name, 'San Isidro');
 
@@ -207,7 +215,7 @@ test.describe('resident', () => {
     await expect(page.getByText('This phone can no longer follow this request')).toBeVisible();
     await expect(page.getByText('If you still need help, send a new request')).toBeVisible();
     await expect(page.getByRole('button', { name: 'We no longer need help' })).toBeHidden();
-    await expect(page.getByText('waiting on this now')).toBeHidden();
+    await expect(page.getByText(/^Waiting/)).toBeHidden();
     await page.goto('/help');
     await expect(page.getByText('You have a request for help that is still open.')).toBeHidden();
   });

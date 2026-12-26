@@ -24,7 +24,7 @@ await shot(desk, 'portfolio-laptop');
 // The court: the two halves, the wind signal in the middle, and the latest alert.
 await desk.goto(`${BASE}/home`);
 await desk
-  .getByText(/Typhoon Signal No\. 2/)
+  .getByText(/nearest open evacuation center now/)
   .filter({ visible: true })
   .first()
   .waitFor();
@@ -84,7 +84,7 @@ const phone = await browser.newContext({ ...devices['Pixel 7'] });
 const mobile = await phone.newPage();
 await mobile.goto(`${BASE}/home`);
 await mobile
-  .getByText(/Typhoon Signal No\. 2/)
+  .getByText(/nearest open evacuation center now/)
   .filter({ visible: true })
   .first()
   .waitFor();

@@ -241,7 +241,11 @@ export function StaffRequestDetail() {
                 en_route: t('staff.track.en_route'),
                 resolved: t('staff.track.resolved'),
                 cancelled: t('staff.track.cancelled'),
-              })}
+              }).map((step) =>
+                step.key === 'acknowledged' || step.key === 'en_route' || step.key === 'resolved'
+                  ? { ...step, waiting: t(`staff.trackWaiting.${step.key}`) }
+                  : step,
+              )}
             />
           </div>
           {!request.duplicateOf && open && next.length > 0 && (

@@ -23,18 +23,18 @@ test('the demo switch holds a help request with no signal and sends it when sign
   await page.goto('/');
   await expect(page.getByText('Typhoon: Demo Typhoon')).toBeVisible();
   await page.getByRole('button', { name: 'Try with no signal' }).click();
-  await expect(page.getByText(/Signal switched off for the demo/)).toBeVisible();
+  await expect(page.getByText(/Signal off \(demo\)/)).toBeVisible();
 
   // The switch lasts for the tab: a new page load is still offline.
   const landmark = uniqueTag('Blue gate by the chapel');
   await page.goto('/help');
-  await expect(page.getByText(/Signal switched off for the demo/)).toBeVisible();
+  await expect(page.getByText(/Signal off \(demo\)/)).toBeVisible();
   await answerHelp(page, 'Medical', { barangay: 'Mabini', landmark });
   await page.getByRole('button', { name: 'Send request for help' }).click();
 
   await expect(page).toHaveURL(/\/help\/[0-9a-f-]{36}$/);
   await expect(page.getByText('No reference number yet')).toBeVisible();
-  await expect(page.getByText(/saved on this phone, waiting for signal/)).toBeVisible();
+  await expect(page.getByText(/update waiting to be sent/)).toBeVisible();
 
   // Signal back: the phone sends it without the person doing anything else.
   await page.getByRole('button', { name: 'Bring the signal back' }).click();

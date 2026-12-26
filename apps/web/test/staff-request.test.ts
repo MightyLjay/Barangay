@@ -43,17 +43,19 @@ describe('a request’s page', () => {
     openScreens(screens, `/staff/requests/${help.id}`);
     await until(() => button('Acknowledge'));
     button('Acknowledge').click();
-    // "On the way" is now where "Acknowledge" was.
+    // "Mark on the way" is now where "Acknowledge" was.
     await until(() =>
-      expect(document.querySelector('section button')!.textContent).toBe('On the way'),
+      expect(document.querySelector('section button')!.textContent).toBe('Mark on the way'),
     );
-    button('On the way').click();
+    button('Mark on the way').click();
     await wait(200);
     expect(await statuses()).toEqual(['acknowledged']);
 
     // A second later it is a new, deliberate press.
-    await until(() => expect(button('On the way').getAttribute('aria-disabled')).not.toBe('true'));
-    button('On the way').click();
+    await until(() =>
+      expect(button('Mark on the way').getAttribute('aria-disabled')).not.toBe('true'),
+    );
+    button('Mark on the way').click();
     await until(async () => expect(await statuses()).toEqual(['acknowledged', 'en_route']));
   });
 
@@ -117,11 +119,13 @@ describe('a request’s page', () => {
     const full = vi
       .spyOn(db.outbox, 'put')
       .mockRejectedValue(new DOMException('Full', 'QuotaExceededError'));
-    button('On the way').click();
+    button('Mark on the way').click();
     await until(() => expect(alert()).toContain('Not saved or sent'));
     full.mockRestore();
-    await until(() => expect(button('On the way').getAttribute('aria-disabled')).not.toBe('true'));
-    button('On the way').click();
+    await until(() =>
+      expect(button('Mark on the way').getAttribute('aria-disabled')).not.toBe('true'),
+    );
+    button('Mark on the way').click();
     await until(async () => expect(await statuses()).toEqual(['en_route']));
     await until(() => expect(alert()).toBe(''));
 

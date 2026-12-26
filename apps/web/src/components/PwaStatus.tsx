@@ -1,12 +1,18 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { CircleCheck, RefreshCw, X } from 'lucide-react';
 import { Alert } from './Alert';
 
+/** Long enough to read twice; then the screen is theirs again. */
+const SAVED_SHOWN_MS = 10_000;
+
 /**
  * Two messages from the service worker:
  * - "offline ready": shown once, the first time the app is fully saved on the phone.
- *   This reassurance matters — the app only helps offline if it was opened online first.
+ *   This reassurance matters — the app only helps offline if it was opened online first. It waits
+ *   while someone is asking for help, where every line pushes the next question down.
  * - "update available": we ask instead of reloading by ourselves (see vite.config.ts).
  */
 export function PwaStatus() {
@@ -16,6 +22,14 @@ export function PwaStatus() {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW();
+
+  const asking = useLocation().pathname === '/help';
+  const showSaved = offlineReady && !needRefresh && !asking;
+  useEffect(() => {
+    if (!showSaved) return;
+    const timer = window.setTimeout(() => setOfflineReady(false), SAVED_SHOWN_MS);
+    return () => window.clearTimeout(timer);
+  }, [showSaved, setOfflineReady]);
 
   if (needRefresh) {
     return (
@@ -46,7 +60,7 @@ export function PwaStatus() {
     );
   }
 
-  if (offlineReady) {
+  if (showSaved) {
     // One line on a phone and an icon to close it, so the first-visit notice takes little room.
     return (
       <Alert

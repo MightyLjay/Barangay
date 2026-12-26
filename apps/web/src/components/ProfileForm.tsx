@@ -17,13 +17,21 @@ type Props = {
   barangays: Barangay[];
   initial?: Partial<ProfileValues>;
   submitLabel: string;
+  /** Registering asks only about the person; the others in the house can be added later. */
+  withHousehold?: boolean;
   onSubmit: (values: ProfileValues) => Promise<void> | void;
 };
 
 type Errors = Partial<Record<'displayName' | 'barangayId' | 'phone', string>>;
 
 /** Name, barangay, optional mobile number, SMS alerts, and household members. */
-export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props) {
+export function ProfileForm({
+  barangays,
+  initial,
+  submitLabel,
+  withHousehold = true,
+  onSubmit,
+}: Props) {
   const { t, i18n } = useTranslation();
   const ids = useId();
   const [displayName, setDisplayName] = useState(initial?.displayName ?? '');
@@ -170,74 +178,76 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
         </div>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className={`${legendClass} float-left w-full`}>{t('profile.household')}</legend>
-        <p className={`${hintClass} -mt-1`}>{t('profile.householdHint')}</p>
-        {household.length > 0 && (
-          <ul className="border-t border-rule">
-            {household.map((member, index) => (
-              <li
-                key={member.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-2 border-b border-rule py-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto]"
-              >
-                <label className="flex flex-col gap-1 text-sm font-semibold">
-                  {t('profile.memberName')}
-                  <input
-                    value={member.name}
-                    onChange={(e) => updateMember(member.id, { name: e.target.value })}
-                    maxLength={80}
-                    // Only right after "Add household member" was pressed: typing goes to the new row.
-                    // eslint-disable-next-line jsx-a11y/no-autofocus
-                    autoFocus={index === household.length - 1 && !member.name}
-                    className={inputClass}
-                  />
-                </label>
-                <label className="col-span-1 row-start-2 flex flex-col gap-1 text-sm font-semibold sm:row-start-auto">
-                  {t('profile.ageGroup')}
-                  <select
-                    value={member.ageGroup}
-                    onChange={(e) =>
-                      updateMember(member.id, {
-                        ageGroup: e.target.value as HouseholdMember['ageGroup'],
-                      })
-                    }
-                    className={inputClass}
-                  >
-                    {AGE_GROUPS.map((group) => (
-                      <option key={group} value={group}>
-                        {t(`profile.age.${group}`)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setHousehold((rows) => rows.filter((m) => m.id !== member.id))}
-                  aria-label={t('profile.removeMember', { name: member.name || '—' })}
-                  className="col-start-2 row-start-1 flex size-13 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-150 hover:bg-wash hover:text-ink sm:col-start-3"
+      {withHousehold && (
+        <fieldset className="flex flex-col gap-3">
+          <legend className={`${legendClass} float-left w-full`}>{t('profile.household')}</legend>
+          <p className={`${hintClass} -mt-1`}>{t('profile.householdHint')}</p>
+          {household.length > 0 && (
+            <ul className="border-t border-rule">
+              {household.map((member, index) => (
+                <li
+                  key={member.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-2 border-b border-rule py-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto]"
                 >
-                  <Trash2 aria-hidden="true" className="size-5" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {household.length < MAX_HOUSEHOLD_MEMBERS && (
-          <button
-            type="button"
-            onClick={() =>
-              setHousehold((rows) => [
-                ...rows,
-                { id: crypto.randomUUID(), name: '', ageGroup: 'adult' },
-              ])
-            }
-            className="flex min-h-13 items-center justify-center gap-2 rounded-full border-2 border-dashed border-ink/50 bg-white text-base font-semibold transition-colors duration-150 hover:border-ink"
-          >
-            <Plus aria-hidden="true" className="size-5" />
-            {t('profile.addMember')}
-          </button>
-        )}
-      </fieldset>
+                  <label className="flex flex-col gap-1 text-sm font-semibold">
+                    {t('profile.memberName')}
+                    <input
+                      value={member.name}
+                      onChange={(e) => updateMember(member.id, { name: e.target.value })}
+                      maxLength={80}
+                      // Only right after "Add household member" was pressed: typing goes to the new row.
+                      // eslint-disable-next-line jsx-a11y/no-autofocus
+                      autoFocus={index === household.length - 1 && !member.name}
+                      className={inputClass}
+                    />
+                  </label>
+                  <label className="col-span-1 row-start-2 flex flex-col gap-1 text-sm font-semibold sm:row-start-auto">
+                    {t('profile.ageGroup')}
+                    <select
+                      value={member.ageGroup}
+                      onChange={(e) =>
+                        updateMember(member.id, {
+                          ageGroup: e.target.value as HouseholdMember['ageGroup'],
+                        })
+                      }
+                      className={inputClass}
+                    >
+                      {AGE_GROUPS.map((group) => (
+                        <option key={group} value={group}>
+                          {t(`profile.age.${group}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setHousehold((rows) => rows.filter((m) => m.id !== member.id))}
+                    aria-label={t('profile.removeMember', { name: member.name || '—' })}
+                    className="col-start-2 row-start-1 flex size-13 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-150 hover:bg-wash hover:text-ink sm:col-start-3"
+                  >
+                    <Trash2 aria-hidden="true" className="size-5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {household.length < MAX_HOUSEHOLD_MEMBERS && (
+            <button
+              type="button"
+              onClick={() =>
+                setHousehold((rows) => [
+                  ...rows,
+                  { id: crypto.randomUUID(), name: '', ageGroup: 'adult' },
+                ])
+              }
+              className="flex min-h-13 items-center justify-center gap-2 rounded-full border-2 border-dashed border-ink/50 bg-white text-base font-semibold transition-colors duration-150 hover:border-ink"
+            >
+              <Plus aria-hidden="true" className="size-5" />
+              {t('profile.addMember')}
+            </button>
+          )}
+        </fieldset>
+      )}
 
       <div className="flex flex-col gap-3">
         {notSaved && (

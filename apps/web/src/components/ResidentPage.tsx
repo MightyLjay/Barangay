@@ -18,6 +18,7 @@ export function ResidentPage({
   stamp,
   aside,
   band,
+  bandFirst = false,
   back = HOME_PATH,
   form = false,
   children,
@@ -32,6 +33,8 @@ export function ResidentPage({
   aside?: ReactNode;
   /** The lower part of the zone: figures, steps. */
   band?: ReactNode;
+  /** On phones the band comes right under the title: 911 before anything there is to read. */
+  bandFirst?: boolean;
   /** Where Back goes; `null` hides it (the first-run setup has nowhere to go back to). */
   back?: string | null;
   /** A form reads better in a narrower column. */
@@ -59,7 +62,12 @@ export function ResidentPage({
       >
         <div className="relative flex flex-col gap-5 overflow-hidden px-5 pt-16 pb-6 sm:px-6 lg:sticky lg:top-18 lg:min-h-[calc(100dvh-4.5rem)] lg:gap-8 lg:px-12 lg:pt-6 lg:pb-12">
           <CourtLines side="top" faint={!onPaint} className="lg:hidden" />
-          <CourtLines side="left" faint={!onPaint} className="max-lg:hidden" />
+          {/* On laptops the lines keep to the lower part, clear of the title and what is read. */}
+          <CourtLines
+            side="bottom"
+            faint={!onPaint}
+            className="max-lg:hidden lg:top-auto lg:bottom-0 lg:h-[56%]"
+          />
           {back !== null && (
             <Link
               to={back}
@@ -72,15 +80,19 @@ export function ResidentPage({
           <div
             className={`relative flex items-start justify-between gap-4 ${back === null ? 'pt-3 lg:pt-[8dvh]' : ''}`}
           >
-            <div className="flex min-w-0 flex-col gap-3 lg:gap-5">
-              <h2 id="page-title" className="text-title">
-                {heading ?? title}
-              </h2>
+            <h2 id="page-title" className="min-w-0 text-title">
+              {heading ?? title}
+            </h2>
+            {aside}
+          </div>
+          {(stamp || intro) && (
+            <div
+              className={`relative -mt-2 flex flex-col gap-3 lg:-mt-3 lg:gap-5 ${bandFirst ? 'max-lg:order-last max-lg:mt-0' : ''}`}
+            >
               {stamp && <div className="text-base leading-snug">{stamp}</div>}
               {intro && <p className="max-w-prose text-base leading-relaxed lg:text-lg">{intro}</p>}
             </div>
-            {aside}
-          </div>
+          )}
           {band && <div className="relative lg:mt-auto">{band}</div>}
         </div>
       </section>

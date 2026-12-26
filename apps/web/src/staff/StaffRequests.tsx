@@ -10,6 +10,8 @@ import {
   TriangleAlert,
   WifiOff,
   MessageSquareText,
+  SlidersHorizontal,
+  ChevronRight,
 } from 'lucide-react';
 import {
   HELP_REQUEST_TYPES,
@@ -21,6 +23,7 @@ import {
 import { Alert } from '../components/Alert';
 import { inputClass } from '../components/formStyles';
 import { useConnectivity } from '../hooks/useConnectivity';
+import { useIsPhone } from '../hooks/useIsPhone';
 import { useNow, useReference } from '../hooks/useReference';
 import { formatElapsed, formatRelativeTime } from '../lib/format';
 import { refreshStaffList, signOut } from '../lib/staff';
@@ -90,6 +93,8 @@ export function StaffRequests() {
   const [limit, setLimit] = useLimit(session?.token);
   const [refreshing, setRefreshing] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const phone = useIsPhone();
 
   const canRefresh = online && Boolean(session && !session.expired);
   useEffect(() => {
@@ -174,23 +179,102 @@ export function StaffRequests() {
     />
   );
 
-  return (
-    <div className="flex flex-col gap-4 sm:gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 max-sm:w-full sm:flex-1 sm:basis-80">
-          <h2 className="flex-1 basis-50 text-screen sm:basis-full">{t('staff.listTitle')}</h2>
-          <button
-            type="button"
-            onClick={() => (unsent > 0 ? setConfirmSignOut(true) : void signOut())}
-            className="flex min-h-11 items-center gap-2 rounded-md text-base font-semibold text-safe underline-offset-4 hover:underline sm:order-last"
+  const account = (
+    <div className="flex flex-wrap items-center gap-x-2.5">
+      <p className="text-base">
+        {session.user.name} ·{' '}
+        {isAdmin ? t('staff.scopeAll') : myBarangays.map((b) => b.name).join(', ') || '—'}
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          if (unsent === 0) return void signOut();
+          setConfirmSignOut(true);
+          window.scrollTo(0, 0); // the question is at the top
+        }}
+        className="flex min-h-11 items-center gap-2 rounded-md text-base font-semibold text-safe underline-offset-4 hover:underline"
+      >
+        <LogOut aria-hidden="true" className="size-5" />
+        {t('staff.signOut')}
+      </button>
+    </div>
+  );
+  const filtering = type !== '' || barangayId !== '';
+  const stamp = (
+    <p className="flex items-center gap-2 text-sm text-ink-2 sm:min-h-11 lg:flex-1 lg:basis-96">
+      {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
+      <span>
+        {!online
+          ? t('staff.offlineList')
+          : session.listFetchedAt
+            ? t('staff.updated', {
+                time: formatRelativeTime(session.listFetchedAt, i18n.language),
+              })
+            : t('staff.notUpdated')}
+        {!phone && tab === 'open' && shown.length > 0 && <> · {t('staff.orderHint')}</>}
+        {/* On a phone the filters are folded away, so say what they leave out. */}
+        {phone && filtering && (
+          <strong className="font-semibold text-ink">
+            {' · '}
+            {t('staff.showingOnly', {
+              what: [type && t(`help.type.${type}`), barangayId !== '' && barangayName(barangayId)]
+                .filter(Boolean)
+                .join(', '),
+            })}
+          </strong>
+        )}
+      </span>
+    </p>
+  );
+  const filters = (
+    <div className="flex w-full gap-2.5 max-sm:flex-col sm:w-auto sm:[&>label]:w-52">
+      <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">
+        <span className="sr-only">{t('staff.filterType')}</span>
+        <select
+          value={type}
+          onChange={(e) => {
+            setType(e.target.value as HelpRequestType | '');
+            setLimit(PAGE);
+          }}
+          className={`${inputClass} min-h-12 font-normal`}
+        >
+          <option value="">{t('staff.allTypes')}</option>
+          {HELP_REQUEST_TYPES.map((value) => (
+            <option key={value} value={value}>
+              {t(`help.type.${value}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {myBarangays.length > 1 && (
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">
+          <span className="sr-only">{t('staff.filterBarangay')}</span>
+          <select
+            value={barangayId}
+            onChange={(e) => {
+              setBarangayId(e.target.value ? Number(e.target.value) : '');
+              setLimit(PAGE);
+            }}
+            className={`${inputClass} min-h-12 font-normal`}
           >
-            <LogOut aria-hidden="true" className="size-5" />
-            {t('staff.signOut')}
-          </button>
-          <p className="text-base max-sm:basis-full">
-            {session.user.name} ·{' '}
-            {isAdmin ? t('staff.scopeAll') : myBarangays.map((b) => b.name).join(', ') || '—'}
-          </p>
+            <option value="">{t('staff.allBarangays')}</option>
+            {myBarangays.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
+  );
+  return (
+    // On a phone the requests come first; what is only needed now and then is behind Options.
+    <div className="flex flex-col gap-3 sm:gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-col max-sm:w-full sm:flex-1 sm:basis-80">
+          <h2 className="text-screen">{t('staff.listTitle')}</h2>
+          {!phone && account}
         </div>
         <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2.5 sm:w-auto">
           <Link to="/staff/new" title={t('staff.logHint')} className={`${primaryButton} min-h-13`}>
@@ -265,20 +349,21 @@ export function StaffRequests() {
       )}
       {/* Texts nobody could read may be emergencies in other words: keep them in view. */}
       {online && (session.textsWaiting ?? 0) > 0 && (
-        <Alert
-          tone="warning"
-          icon={MessageSquareText}
-          actions={
-            <Link
-              to="/staff/texts"
-              className="flex min-h-11 items-center rounded-full bg-ink px-4 text-base sm:px-5 font-semibold text-white hover:bg-ink-2"
-            >
+        <div role="status">
+          <Link
+            to="/staff/texts"
+            className="group flex min-h-13 items-center gap-3 rounded-md bg-signal px-4 py-2 text-base leading-snug font-semibold"
+          >
+            <MessageSquareText aria-hidden="true" className="size-6 shrink-0" strokeWidth={2.25} />
+            <span className="flex-1">
+              {t('texts.waiting', { count: session.textsWaiting ?? 0 })}
+            </span>
+            <span className="underline underline-offset-4 max-sm:sr-only">
               {t('texts.openInbox')}
-            </Link>
-          }
-        >
-          {t('texts.waiting', { count: session.textsWaiting ?? 0 })}
-        </Alert>
+            </span>
+            <ChevronRight aria-hidden="true" className="size-6 shrink-0" strokeWidth={2.25} />
+          </Link>
+        </div>
       )}
       {logged && !refusedLogs.some((op) => op.data.id === logged) && (
         <Alert tone="success" icon={CircleCheck}>
@@ -296,8 +381,8 @@ export function StaffRequests() {
         />
       ))}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        <div role="tablist" className={`${choices} w-full bg-white sm:w-auto`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-3 sm:gap-x-6">
+        <div role="tablist" className={`${choices} bg-white max-sm:flex-1`}>
           {(['open', 'closed'] as const).map((value) => (
             <button
               key={value}
@@ -308,7 +393,7 @@ export function StaffRequests() {
                 setTab(value);
                 setLimit(PAGE);
               }}
-              className={`${choice(tab === value)} sm:px-7`}
+              className={`${choice(tab === value)} max-sm:px-2.5 max-sm:whitespace-nowrap sm:px-7`}
             >
               {value === 'open'
                 ? t('staff.tabOpen', { count: openItems.length })
@@ -316,66 +401,37 @@ export function StaffRequests() {
             </button>
           ))}
         </div>
-        <div className="flex w-full gap-2.5 sm:w-auto [&>label]:min-w-0 [&>label]:flex-1 sm:[&>label]:w-52">
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            <span className="sr-only">{t('staff.filterType')}</span>
-            <select
-              value={type}
-              onChange={(e) => {
-                setType(e.target.value as HelpRequestType | '');
-                setLimit(PAGE);
-              }}
-              className={`${inputClass} min-h-12 font-normal`}
-            >
-              <option value="">{t('staff.allTypes')}</option>
-              {HELP_REQUEST_TYPES.map((value) => (
-                <option key={value} value={value}>
-                  {t(`help.type.${value}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {myBarangays.length > 1 && (
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              <span className="sr-only">{t('staff.filterBarangay')}</span>
-              <select
-                value={barangayId}
-                onChange={(e) => {
-                  setBarangayId(e.target.value ? Number(e.target.value) : '');
-                  setLimit(PAGE);
-                }}
-                className={`${inputClass} min-h-12 font-normal`}
-              >
-                <option value="">{t('staff.allBarangays')}</option>
-                {myBarangays.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+        {phone ? (
+          <button
+            type="button"
+            aria-expanded={optionsOpen}
+            onClick={() => setOptionsOpen(!optionsOpen)}
+            className={`flex min-h-13 items-center gap-2 rounded-full border-2 border-ink px-3.5 text-base font-semibold ${
+              filtering ? 'bg-ink text-white' : 'bg-white'
+            }`}
+          >
+            <SlidersHorizontal aria-hidden="true" className="size-5 shrink-0" />
+            <span className="max-[359px]:sr-only">{t('staff.options')}</span>
+          </button>
+        ) : (
+          filters
+        )}
+      </div>
+      {phone && optionsOpen && (
+        <div className={`${card} flex flex-col gap-4`}>
+          {filters}
+          <HearAboutNew />
+          {account}
         </div>
-      </div>
-
-      <div className="-my-1 flex flex-wrap items-start justify-between gap-x-6">
-        <p className="flex min-h-11 items-center gap-2 text-sm text-ink-2 lg:flex-1 lg:basis-96">
-          {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
-          <span>
-            {!online
-              ? t('staff.offlineList')
-              : session.listFetchedAt
-                ? t('staff.updated', {
-                    time: formatRelativeTime(session.listFetchedAt, i18n.language),
-                  })
-                : t('staff.notUpdated')}
-            {tab === 'open' && shown.length > 0 && (
-              <span className="max-sm:hidden"> · {t('staff.orderHint')}</span>
-            )}
-          </span>
-        </p>
-        <HearAboutNew />
-      </div>
+      )}
+      {phone ? (
+        stamp
+      ) : (
+        <div className="-my-1 flex flex-wrap items-start justify-between gap-x-6">
+          {stamp}
+          <HearAboutNew />
+        </div>
+      )}
 
       {shown.length === 0 && (tab === 'closed' || pendingLogs.length === 0) ? (
         <p className={`${card} text-center text-lg text-ink-2`}>

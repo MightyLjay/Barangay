@@ -141,6 +141,20 @@ body {
   animation-duration: 200ms;
 }
 
+/*
+ * One look for every dropdown: the app's own arrow, with room for it. Outside the layers, so the
+ * padding of a field's own classes doesn't win.
+ */
+select {
+  appearance: none;
+  background-image: url('./assets/chevron.svg');
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1.375rem;
+  padding-right: 2.75rem;
+  text-overflow: ellipsis;
+}
+
 /* Printing (the staff situation report): white paper, A4, the app's frame hidden by print:hidden. */
 @media print {
   @page {

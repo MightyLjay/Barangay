@@ -1249,6 +1249,9 @@ laptop screen. The people it is for are ordinary, and in a hurry.
   first (`rewind` in `apps/web/src/pages/RequestHelp.tsx`).
 - The report lost its colors on paper and ran onto a second page. Print styles now keep both.
 - In Tagalog several rows stuck out sideways on a 320 px phone. Every screen was measured at five widths in both languages.
+- A review of the finished screens found what their maker no longer saw. "I'm safe" on a new phone opened a privacy page
+  three screens long: now it is three sentences, with the whole notice one tap away. A responder's phone showed no request
+  without scrolling. A request nobody had seen yet had "Seen" in bold, and an alert was cut off before its instruction.
 
 **Checked:** 258 API tests, 210 web tests, 48 end-to-end tests (76 runs), lint, types, Prettier, build. The residents'
 JavaScript is still about 210 KB gzipped, and a first visit about 245 KB with the typeface.

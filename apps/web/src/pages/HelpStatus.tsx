@@ -418,6 +418,7 @@ function buildSteps(
     {
       key: 'sent',
       label: t('help.trackShort.sent'),
+      waiting: t('help.trackWaiting.sent'),
       state: state(sent, request.delivery === 'queued'),
       time: request.refCode ? `#${request.refCode}` : undefined,
     },
@@ -435,17 +436,20 @@ function buildSteps(
     {
       key: 'acknowledged',
       label: t('help.trackShort.acknowledged'),
+      waiting: t('help.trackWaiting.acknowledged'),
       state: state(sent && rank >= 1, sent && rank === 0),
       time: request.acknowledgedAt ? time(request.acknowledgedAt) : undefined,
     },
     {
       key: 'en_route',
       label: t('help.trackShort.en_route'),
+      waiting: t('help.trackWaiting.en_route'),
       state: state(sent && rank >= 2, sent && rank === 1),
     },
     {
       key: 'resolved',
       label: t('help.trackShort.resolved'),
+      waiting: t('help.trackWaiting.resolved'),
       state: state(sent && rank >= 3, sent && rank === 2),
       time: request.resolvedAt ? time(request.resolvedAt) : undefined,
     },

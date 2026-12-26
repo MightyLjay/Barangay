@@ -51,9 +51,10 @@ export function Masthead({
           <a
             href="tel:911"
             aria-label={t('emergency.callAria')}
-            className="flex size-11 items-center justify-center rounded-full bg-help text-white ring-2 ring-white lg:hidden"
+            className="flex min-h-11 items-center gap-1.5 rounded-full bg-help px-3.5 text-base font-semibold text-white ring-2 ring-white lg:hidden"
           >
-            <Phone aria-hidden="true" className="size-5" strokeWidth={2.25} />
+            <Phone aria-hidden="true" className="size-5 max-[429px]:hidden" strokeWidth={2.25} />
+            911
           </a>
         )}
         <a

@@ -56,7 +56,7 @@ export function AlertStrip() {
     const { lang, text } = textOf(newest, i18n.language);
     return (
       <Strip className="bg-signal" icon={TriangleAlert}>
-        <span lang={lang} className="line-clamp-3 font-semibold lg:line-clamp-6 lg:text-lg">
+        <span lang={lang} className="line-clamp-4 font-semibold lg:line-clamp-6 xl:text-lg">
           {text}
         </span>
       </Strip>
@@ -88,9 +88,9 @@ function Strip({
   return (
     <a
       href={`#${ALERTS_ID}`}
-      className={`flex min-h-16 items-center gap-3 px-5 pt-3 pb-6 text-base leading-snug -outline-offset-4 focus-visible:shadow-none sm:px-6 lg:items-start lg:gap-5 lg:px-10 lg:py-[max(1rem,3dvh)] xl:px-14 ${className}`}
+      className={`flex min-h-16 items-center gap-3 px-5 pt-3 pb-6 text-base leading-snug -outline-offset-4 focus-visible:shadow-none sm:px-6 lg:items-start lg:gap-3.5 lg:px-8 lg:py-[max(1rem,3dvh)] xl:gap-5 xl:px-14 ${className}`}
     >
-      <Icon aria-hidden="true" className="size-7 shrink-0 lg:size-9" strokeWidth={2.25} />
+      <Icon aria-hidden="true" className="size-7 shrink-0 xl:size-9" strokeWidth={2.25} />
       <span className="min-w-0 flex-1">{children}</span>
       <ChevronDown aria-hidden="true" className="size-6 shrink-0" strokeWidth={2.25} />
     </a>

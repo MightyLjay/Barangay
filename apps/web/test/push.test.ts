@@ -109,6 +109,9 @@ beforeEach(async () => {
 const open = () => openScreens({ '/staff/*': createElement(StaffApp) }, '/staff');
 const isOn = () => button('Notifications').getAttribute('aria-checked');
 
+/** A browser where no media query matches. */
+const noMatch = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+
 describe('turning notifications on', () => {
   it('asks the browser, saves the phone in its language, and says to look for the first one', async () => {
     await i18n.changeLanguage('tl');
@@ -162,7 +165,7 @@ describe('turning notifications on', () => {
 
   it('tells an iPhone user to put the app on the Home Screen first', async () => {
     vi.unstubAllGlobals();
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('matchMedia', noMatch);
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; …) Safari');
     await checkPush('en');
     open();
@@ -173,7 +176,7 @@ describe('turning notifications on', () => {
 
   it('is not offered where the browser cannot do it', async () => {
     vi.unstubAllGlobals();
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('matchMedia', noMatch);
     open();
     await until(() => {
       expect(pageText()).toContain('Help requests');

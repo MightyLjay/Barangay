@@ -97,8 +97,8 @@
     "call": "Call {{phone}}",
     "noPhone": "No phone number",
     "acknowledge": "Acknowledge",
-    "enRoute": "On the way",
-    "resolve": "Resolved",
+    "enRoute": "Mark on the way",
+    "resolve": "Mark resolved",
     "closeWithout": "Close without help",
     "closeReason": "Why is it closed? (required)",
     "closeReasonHint": "e.g. false alarm, already rescued by neighbors, could not be found",
@@ -189,7 +189,15 @@
     "mergeMoved": "#{{ref}} was itself merged into another request. Open #{{ref}} to see which one.",
     "barangayGone": "Barangay no longer listed",
     "showMore": "Show {{count}} more",
-    "laneEmpty": "None right now"
+    "laneEmpty": "None right now",
+    "needHeading": "What do they need?",
+    "options": "Options",
+    "showingOnly": "only {{what}}",
+    "trackWaiting": {
+      "acknowledged": "Waiting for a responder",
+      "en_route": "Waiting to set out",
+      "resolved": "Not resolved yet"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -315,7 +323,6 @@
     "closeConfirm": "Yes, close it",
     "incidentClosed": "Emergency closed.",
     "pastIncidents": "Past emergencies",
-    "centersHint": "Evacuation centers and relief points",
     "barangaysTitle": "Barangays",
     "barangaysHint": "Areas covered and their map centers",
     "barangaysLongHint": "Residents choose from this list. Archiving hides a barangay without losing its history.",
@@ -392,8 +399,8 @@
     "incidentChanged": "Someone else changed this emergency. It is shown here as it is now."
   },
   "texts": {
-    "waiting_one": "{{count}} text could not be read and needs a person.",
-    "waiting_other": "{{count}} texts could not be read and need a person.",
+    "waiting_one": "{{count}} text needs a person to read it.",
+    "waiting_other": "{{count}} texts need a person to read them.",
     "openInbox": "Read texts",
     "title": "Texts to read",
     "hint": "Texts the system could not understand. Read each one: if someone needs help, make a help request; otherwise mark it done.",

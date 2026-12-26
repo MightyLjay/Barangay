@@ -224,7 +224,7 @@ export function CenterList({ centers }: { centers: Facility[] }) {
         aside={
           <Link
             to="/staff/centers"
-            className="text-base font-semibold text-safe underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center text-base font-semibold text-safe underline-offset-4 hover:underline"
           >
             {t('dashboard.updateCenters')}
           </Link>

@@ -75,8 +75,10 @@ function RequireStaff() {
   const { pathname } = useLocation();
   if (!loaded) return null;
   if (!session) return <Navigate to="/staff/login" replace />;
+  // Texts nobody could read become requests: they are read from the same place in the menu.
   const requestScreen =
-    pathname === '/staff' || pathname === '/staff/new' || pathname.startsWith('/staff/requests');
+    ['/staff', '/staff/new', '/staff/texts'].includes(pathname) ||
+    pathname.startsWith('/staff/requests');
   // The dashboard and a request's page are painted from edge to edge; the others get a margin.
   const edgeToEdge = pathname === '/staff/dashboard' || pathname.startsWith('/staff/requests/');
   return (
@@ -87,7 +89,7 @@ function RequireStaff() {
         {edgeToEdge ? (
           <Outlet />
         ) : (
-          <div className="px-4 py-6 lg:px-8 lg:py-8 print:p-0">
+          <div className="px-4 pt-4 pb-6 lg:px-8 lg:py-8 print:p-0">
             <Outlet />
           </div>
         )}
