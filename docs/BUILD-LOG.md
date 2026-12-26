@@ -1252,8 +1252,12 @@ laptop screen. The people it is for are ordinary, and in a hurry.
 - A review of the finished screens found what their maker no longer saw. "I'm safe" on a new phone opened a privacy page
   three screens long: now it is three sentences, with the whole notice one tap away. A responder's phone showed no request
   without scrolling. A request nobody had seen yet had "Seen" in bold, and an alert was cut off before its instruction.
+- GitHub's slower computer failed tests that pass here. Two were small faults in the app: while someone new registered,
+  the menu showed no current place, and a request saved in the few milliseconds of the app's last look at the queue left
+  a second late (`doFlush` in `apps/web/src/lib/outbox.ts`). In three others the test acted before the screen was ready.
+  The web tests then passed 20 times out of 20 with four runs at once; before, 4 of 12 failed.
 
-**Checked:** 258 API tests, 210 web tests, 48 end-to-end tests (76 runs), lint, types, Prettier, build. The residents'
+**Checked:** 258 API tests, 211 web tests, 48 end-to-end tests (76 runs), lint, types, Prettier, build. The residents'
 JavaScript is still about 210 KB gzipped, and a first visit about 245 KB with the typeface.
 
 ## Versions at setup (2026-12-05)

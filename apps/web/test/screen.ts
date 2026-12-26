@@ -46,6 +46,17 @@ export function openScreens(screens: Record<string, ReactElement>, at: string | 
 /** Waits for the screen to get there; storage and the server answer a moment later. */
 export const until = (check: () => void) => vi.waitFor(check, { timeout: 3000, interval: 10 });
 
+/**
+ * Lets everything that has started finish: the server's answers, storage, the screen. It counts
+ * turns of the event loop, not milliseconds, so a busy computer gets as long as it needs.
+ */
+export async function settled(turns = 15) {
+  for (let turn = 0; turn < turns; turn++) {
+    await db.transaction('r', db.tables, () => db.staffSession.count()); // after any running write
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
 export const pageText = () => (document.body.textContent ?? '').replace(/\s+/g, ' ');
 
 /** The words a screen reader would say for a control. */

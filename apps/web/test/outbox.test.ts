@@ -79,6 +79,27 @@ describe('the outbox', () => {
     expect(calls.map((call) => opsOf(call).length)).toEqual([MAX_SYNC_BATCH, 3]);
   });
 
+  it('sends what is saved during its last look at once, not a second later', async () => {
+    const calls = stubServer((_path, body) => ({ body: accept((body as { ops: SentOp[] }).ops) }));
+    let clock = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    await add(1);
+    // It looks once more when the first is sent: who is sending, then what is waiting. A request
+    // saved between the two:
+    const session = db.staffSession.get.bind(db.staffSession);
+    let looks = 0;
+    vi.spyOn(db.staffSession, 'get').mockImplementation((async (key: 'me') => {
+      if (++looks === 2) {
+        clock += 5;
+        await add(2);
+      }
+      return session(key);
+    }) as never);
+    await flushOutbox();
+    expect(calls.flatMap((call) => numbers(opsOf(call)))).toEqual([1, 2]);
+    expect(await waiting()).toEqual([]);
+  });
+
   it('halves a batch the server calls too big, and gives up only on one that never fits', async () => {
     const calls = stubServer((_path, body) => {
       const { ops } = body as { ops: SentOp[] };

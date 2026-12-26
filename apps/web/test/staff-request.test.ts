@@ -150,8 +150,10 @@ describe('a request’s page', () => {
       { '/staff/new': createElement(StaffNewRequest), '/staff': createElement('p') },
       '/staff/new',
     );
-    await until(() => field(/^Rescue/).click());
+    await until(() => expect(field('Barangay').querySelectorAll('option').length).toBe(3));
+    field(/^Rescue/).click();
     fill(field('Barangay'), '1');
+    await until(() => expect(field('Barangay').value).toBe('1'));
     fill(field(/Landmark/), 'Blue gate');
     const full = vi
       .spyOn(db.outbox, 'put')

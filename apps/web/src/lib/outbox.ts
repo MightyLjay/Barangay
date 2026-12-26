@@ -121,11 +121,12 @@ async function doFlush(): Promise<void> {
   // itself the check that it is back (a success flips the connectivity banner too).
   if (!deviceOnline()) return;
   for (;;) {
-    const now = Date.now();
     const { headers, staff } = await senderHeaders();
     const pending = (await db.outbox.where('state').equals('pending').sortBy('createdAt')).filter(
       (op) => staff || !isStaffOp(op.type),
     );
+    // Only now, after reading: against an earlier time, a request saved a moment ago is not due yet.
+    const now = Date.now();
     if (pending.length === 0) return;
     // Keep order: stop at the first op that isn't due yet.
     const firstNotDue = pending.findIndex((op) => !isDue(op.nextAttemptAt, now));

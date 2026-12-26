@@ -21,7 +21,7 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 25 December       | Notifications for responders, also with the app closed                                                  |
 | 26 December       | The "Covered court" look on every screen; help is asked one question at a time                          |
 
-**Tests:** 258 API tests, 210 web tests, 48 end-to-end tests (76 runs).
+**Tests:** 258 API tests, 211 web tests, 48 end-to-end tests (76 runs).
 
 ## Phase 1 checklist
 

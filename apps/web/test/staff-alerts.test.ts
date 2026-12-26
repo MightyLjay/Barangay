@@ -46,10 +46,9 @@ describe('sending an alert', () => {
     });
     openScreens({ '/': createElement(StaffAlerts) }, '/');
     await until(() => expect(pageText()).toContain('No alerts sent yet.'));
+    await until(() => field('Message in English'));
     fill(field('Message in English'), 'Go now');
-    button('Check before sending').click();
-    await until(() => button('Send alert'));
-    button('Send alert').click();
+    await checkAndSend();
     await until(() => expect(pageText()).toContain('may already be out'));
     await until(() => expect(all('li', /Go now/)).toHaveLength(1));
 

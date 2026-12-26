@@ -7,7 +7,17 @@ import { reportReachable } from '../src/lib/connectivity';
 import { logRequest, sendStaffEvent } from '../src/lib/staff';
 import { setSound, soundState } from '../src/lib/sound';
 import StaffApp from '../src/staff/StaffApp';
-import { ADMIN_USER, all, button, openScreens, pageText, request, signedIn, until } from './screen';
+import {
+  ADMIN_USER,
+  all,
+  button,
+  openScreens,
+  pageText,
+  request,
+  settled,
+  signedIn,
+  until,
+} from './screen';
 import { accept, noSignal, stubServer, type SentOp } from './server';
 
 /**
@@ -114,7 +124,7 @@ async function open(at = '/staff') {
   await until(async () =>
     expect((await db.staffSession.get('me'))?.listFetchedAt).toBeGreaterThan(0),
   );
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
   return opened;
 }
 
@@ -165,14 +175,14 @@ describe('a request that arrives while the app is open', () => {
     button('Itago').click();
     await until(() => expect(banner()).toBe(''));
     halfMinute();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settled();
     expect(banner()).toBe(''); // said once
   });
 
   it('is in the dashboard’s numbers at once, not at its next refresh', async () => {
     await open('/staff/dashboard');
     await until(() => expect(pageText()).toContain('Waiting for a responder0'));
-    await new Promise((resolve) => setTimeout(resolve, 100)); // its own first look at the list
+    await settled(); // its own first look at the list: coming back would join that one
     vi.advanceTimersByTime(1000);
     server = [request(), request()];
     see('visible'); // the list is asked again; the dashboard's own timer has not come round
@@ -220,7 +230,7 @@ describe('behind another tab', () => {
     see('hidden');
     signal = false;
     halfMinute();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settled();
     signal = true;
     server = [request()];
     halfMinute();
@@ -253,7 +263,7 @@ describe('behind another tab', () => {
     await open();
     signal = false;
     halfMinute();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settled();
     signal = true;
     server = [request()];
     vi.advanceTimersByTime(10_000); // before the next half minute
@@ -276,17 +286,17 @@ describe('behind another tab', () => {
       const before = listCalls();
       vi.advanceTimersByTime(60_000);
       await until(() => expect(listCalls()).toBeGreaterThan(before));
-      await new Promise((resolve) => setTimeout(resolve, 20)); // let that answer be saved
+      await settled(5); // let that answer be saved
     }
     vi.advanceTimersByTime(2 * 60_000);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settled();
     const last = listCalls();
     vi.advanceTimersByTime(5 * 60_000);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settled();
     expect(listCalls()).toBe(last);
     see('visible');
     await until(() => expect(listCalls()).toBeGreaterThan(last));
-  });
+  }, 15_000); // 22 minutes, one at a time: longer than the usual limit on a busy computer
 });
 
 describe('the sound', () => {
