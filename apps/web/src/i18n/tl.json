@@ -29,10 +29,10 @@
     "noSignal": "Walang signal (demo). Maghihintay sa telepono ang request.",
     "signalBack": "Ibalik ang signal",
     "unreachableWhy": "Baka nagsisimula pa lang ito, at maaaring umabot nang isang minuto.",
-    "waiting_one": "Walang signal · {{count}} update ang naghihintay na maipadala",
-    "waiting_other": "Walang signal · {{count}} update ang naghihintay na maipadala",
-    "unreachableWaiting_one": "Hindi pa maabot ang server · {{count}} update ang naghihintay na maipadala",
-    "unreachableWaiting_other": "Hindi pa maabot ang server · {{count}} update ang naghihintay na maipadala"
+    "waiting_one": "Walang signal · {{count}} ang hindi pa naipapadala",
+    "waiting_other": "Walang signal · {{count}} ang hindi pa naipapadala",
+    "unreachableWaiting_one": "Hindi pa maabot ang server · {{count}} ang hindi pa naipapadala",
+    "unreachableWaiting_other": "Hindi pa maabot ang server · {{count}} ang hindi pa naipapadala"
   },
   "pwa": {
     "offlineReady": "Naka-save na sa teleponong ito. Gumagana na ang app kahit walang internet.",

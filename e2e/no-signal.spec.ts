@@ -34,7 +34,7 @@ test('the demo switch holds a help request with no signal and sends it when sign
 
   await expect(page).toHaveURL(/\/help\/[0-9a-f-]{36}$/);
   await expect(page.getByText('No reference number yet')).toBeVisible();
-  await expect(page.getByText(/update waiting to be sent/)).toBeVisible();
+  await expect(page.getByText(/No signal · 1 not sent yet/)).toBeVisible();
 
   // Signal back: the phone sends it without the person doing anything else.
   await page.getByRole('button', { name: 'Bring the signal back' }).click();

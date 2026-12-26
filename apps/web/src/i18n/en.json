@@ -29,10 +29,10 @@
     "noSignal": "Signal off (demo). Requests wait on this phone.",
     "signalBack": "Bring the signal back",
     "unreachableWhy": "It may be starting up, which can take up to a minute.",
-    "waiting_one": "No signal · {{count}} update waiting to be sent",
-    "waiting_other": "No signal · {{count}} updates waiting to be sent",
-    "unreachableWaiting_one": "Can't reach the server yet · {{count}} update waiting to be sent",
-    "unreachableWaiting_other": "Can't reach the server yet · {{count}} updates waiting to be sent"
+    "waiting_one": "No signal · {{count}} not sent yet",
+    "waiting_other": "No signal · {{count}} not sent yet",
+    "unreachableWaiting_one": "Can't reach the server yet · {{count}} not sent yet",
+    "unreachableWaiting_other": "Can't reach the server yet · {{count}} not sent yet"
   },
   "pwa": {
     "offlineReady": "Saved on this phone. The app now works without internet.",

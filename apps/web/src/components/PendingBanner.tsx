@@ -6,7 +6,7 @@ import { useNow } from '../hooks/useReference';
 import { Alert } from './Alert';
 
 /**
- * "N updates saved on this phone, waiting to be sent" — on every screen, so people know their
+ * "N updates on this phone are still waiting to be sent" — on every screen, so people know their
  * request or check-in hasn't reached anyone yet. Hidden for the first seconds, so a normal send
  * doesn't flash a warning.
  */
