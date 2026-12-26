@@ -15,23 +15,23 @@ import { ArrowLeft, TriangleAlert } from 'lucide-react';
 import { ApiError, NetworkError } from '../lib/api';
 import { Alert } from '../components/Alert';
 import { FieldError } from '../components/Field';
-import { LABEL } from '../components/bulletin';
+import { LABEL } from '../components/formStyles';
 import { useConnectivity } from '../hooks/useConnectivity';
 
 /**
  * Shared pieces for the staff screens, in the bulletin look (apps/web/DESIGN.md): ink buttons,
- * outlined ink, sea links, flat white panels with a hairline, condensed uppercase titles.
+ * outlined ink, sea links, flat white panels with a hairline, condensed titles.
  */
 
 export const primaryButton =
-  'flex min-h-12 items-center justify-center gap-2 rounded-md bg-chart px-4 text-base font-semibold text-white transition-colors duration-150 ease-out hover:bg-chart-2 disabled:opacity-60';
+  'flex min-h-12 items-center justify-center gap-2 rounded-md bg-ink px-4 text-base font-semibold text-white transition-colors duration-150 ease-out hover:bg-ink-2 disabled:opacity-60';
 export const secondaryButton =
-  'flex min-h-12 items-center justify-center gap-2 rounded-md border-2 border-chart bg-white px-4 text-base font-semibold text-chart transition-colors duration-150 ease-out hover:bg-paper disabled:opacity-60';
+  'flex min-h-12 items-center justify-center gap-2 rounded-md border-2 border-ink bg-white px-4 text-base font-semibold text-ink transition-colors duration-150 ease-out hover:bg-wash disabled:opacity-60';
 export const linkButton =
-  'flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-sea underline-offset-4 hover:underline disabled:opacity-60';
+  'flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-safe underline-offset-4 hover:underline disabled:opacity-60';
 export const card = 'rounded-md border border-rule bg-white p-4';
 /** Column heads, data labels and stamps. */
-export const label = `${LABEL} text-chart-2`;
+export const label = `${LABEL} text-ink-2`;
 
 export function PageTitle({
   back,
@@ -52,13 +52,13 @@ export function PageTitle({
           {back.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-chart pb-3">
-        <h2 className="font-display text-[1.75rem] leading-none uppercase sm:text-3xl lg:text-[2.5rem]">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
+        <h2 className="font-bold text-[1.75rem] leading-none sm:text-3xl lg:text-[2.5rem]">
           {title}
         </h2>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      {hint && <p className="max-w-3xl text-base text-chart-2">{hint}</p>}
+      {hint && <p className="max-w-3xl text-base text-ink-2">{hint}</p>}
     </div>
   );
 }
@@ -88,7 +88,7 @@ export function Field({
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="text-sm text-chart-2">
+        <p id={hintId} className="text-sm text-ink-2">
           {hint}
         </p>
       )}

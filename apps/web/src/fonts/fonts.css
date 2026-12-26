@@ -1,13 +1,15 @@
-/* Barlow Condensed 700 for resident screens' headings, labels and figures. Self-hosted (the CSP
-   allows fonts from this site only), latin subset only: other characters fall back to the next font.
-   SIL Open Font License 1.1: the license and copyright notice are in OFL.txt beside this file. */
+/* Lexend, for everything the app says: a face drawn to be easy to read. One variable file holds
+   the weights 400 to 700 (~16 KB, precached). Self-hosted (the CSP allows fonts from this site
+   only) and cut down to the Latin letters English and Tagalog use; any other character falls back
+   to the phone's own font. SIL Open Font License 1.1: the license and copyright notice are in
+   OFL.txt beside this file. */
 @font-face {
-  font-family: 'Bulletin Condensed';
+  font-family: 'Lexend';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('./barlow-condensed-700-latin.woff2') format('woff2');
+  src: url('./lexend-400-700-latin.woff2') format('woff2');
   unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    U+0020-007E, U+00A0, U+00A3, U+00A9, U+00B0-00B1, U+00B7, U+00C0-00FF, U+2010-2015, U+2018-201A,
+    U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+20AC, U+2122, U+2212;
 }

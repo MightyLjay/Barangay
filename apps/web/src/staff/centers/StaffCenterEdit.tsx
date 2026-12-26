@@ -285,7 +285,7 @@ export default function StaffCenterEdit() {
         </Alert>
       )}
       {loading ? (
-        <p className="text-base text-chart-2">{t('dashboard.loading')}</p>
+        <p className="text-base text-ink-2">{t('dashboard.loading')}</p>
       ) : (
         (facility || !id) && (
           <form onSubmit={submit} noValidate className="flex flex-col gap-5">
@@ -430,8 +430,8 @@ export default function StaffCenterEdit() {
               />
             </Field>
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-base font-semibold text-chart">{t('supplies.label')}</legend>
-              <p className="-mt-1 text-sm text-chart-2">{t('centersAdmin.suppliesHint')}</p>
+              <legend className="text-base font-semibold text-ink">{t('supplies.label')}</legend>
+              <p className="-mt-1 text-sm text-ink-2">{t('centersAdmin.suppliesHint')}</p>
               <ul className="divide-y divide-rule rounded-md border border-rule bg-white">
                 {SUPPLY_ITEMS.map((item, i) => {
                   const Icon = SUPPLY_ICONS[item];
@@ -440,9 +440,9 @@ export default function StaffCenterEdit() {
                     <li key={item} className="flex items-center justify-between gap-3 px-3 py-2">
                       <label
                         htmlFor={`supply-${item}`}
-                        className="flex items-center gap-2 text-base font-semibold text-chart"
+                        className="flex items-center gap-2 text-base font-semibold text-ink"
                       >
-                        <Icon aria-hidden="true" className="size-5 text-chart-2" />
+                        <Icon aria-hidden="true" className="size-5 text-ink-2" />
                         {t(`supplies.item.${item}`)}
                       </label>
                       <select
@@ -490,16 +490,16 @@ export default function StaffCenterEdit() {
                   />
                 </Field>
                 {facility && (
-                  <label className="flex min-h-11 items-start gap-3 text-base text-chart">
+                  <label className="flex min-h-11 items-start gap-3 text-base text-ink">
                     <input
                       type="checkbox"
                       checked={form.archived}
                       onChange={(e) => set('archived', e.target.checked)}
-                      className="mt-1 size-5 accent-chart"
+                      className="mt-1 size-5 accent-ink"
                     />
                     <span>
                       <span className="font-semibold">{t('manage.archiveLabel')}</span>
-                      <span className="block text-sm text-chart-2">
+                      <span className="block text-sm text-ink-2">
                         {t('centersAdmin.archiveHint')}
                       </span>
                     </span>

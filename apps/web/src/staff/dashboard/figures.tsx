@@ -16,8 +16,8 @@ export function SectionHead({
   aside?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b-2 border-chart pb-2">
-      <h3 id={id} className="font-display text-2xl leading-none uppercase lg:text-3xl">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b-2 border-ink pb-2">
+      <h3 id={id} className="font-bold text-2xl leading-none lg:text-3xl">
         {title}
       </h3>
       {aside}
@@ -40,12 +40,10 @@ function Tile({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 border-t border-white/25 pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5 sm:first:border-l-0 sm:first:pl-0">
-      <p className="font-display text-sm leading-tight tracking-[0.08em] text-sea-ink uppercase">
-        {label}
-      </p>
-      <p className="font-display text-4xl leading-none tabular-nums lg:text-5xl">{value}</p>
+      <p className="font-bold text-sm leading-tight text-white">{label}</p>
+      <p className="font-bold text-4xl leading-none tabular-nums lg:text-5xl">{value}</p>
       {children}
-      {sub && <p className="text-sm text-sea-ink lg:text-base">{sub}</p>}
+      {sub && <p className="text-sm text-white lg:text-base">{sub}</p>}
     </div>
   );
 }
@@ -121,7 +119,7 @@ export function Meter({ share, label, onSea }: { share: number; label: string; o
         width={pct}
         height="6"
         rx="3"
-        className={onSea ? 'fill-white' : nearlyFull ? 'fill-chart' : 'fill-sea'}
+        className={onSea ? 'fill-white' : nearlyFull ? 'fill-ink' : 'fill-safe'}
       />
     </svg>
   );
@@ -148,14 +146,14 @@ export function Attention({ data }: { data: DashboardSummary }) {
   return (
     <ul className="flex flex-wrap gap-x-6 gap-y-2">
       {items.map(({ icon: Icon, text }) => (
-        <li key={text} className="flex items-center gap-2 text-base text-chart">
-          <Icon aria-hidden="true" className="size-5 text-chart-2" />
+        <li key={text} className="flex items-center gap-2 text-base text-ink">
+          <Icon aria-hidden="true" className="size-5 text-ink-2" />
           {text}
         </li>
       ))}
       {(h.possibleDuplicates > 0 || h.unverified > 0) && (
         <li>
-          <Link to="/staff" className="text-base font-semibold text-sea underline">
+          <Link to="/staff" className="text-base font-semibold text-safe underline">
             {t('dashboard.reviewRequests')}
           </Link>
         </li>

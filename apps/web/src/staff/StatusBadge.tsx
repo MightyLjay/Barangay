@@ -8,16 +8,16 @@ import type { HelpRequestStatus } from '@barangay/shared';
 const STYLES: Record<HelpRequestStatus, string> = {
   new: 'bg-signal-3 text-white',
   acknowledged: 'bg-signal-2 text-white',
-  en_route: 'bg-signal-1 text-chart',
-  resolved: 'border border-chart-2/60 bg-white text-chart',
-  cancelled: 'border border-rule bg-paper text-chart-2',
+  en_route: 'bg-signal-1 text-ink',
+  resolved: 'border border-ink-2/60 bg-white text-ink',
+  cancelled: 'border border-rule bg-wash text-ink-2',
 };
 
 export function StatusBadge({ status }: { status: HelpRequestStatus }) {
   const { t } = useTranslation();
   return (
     <span
-      className={`inline-flex min-h-7 items-center rounded-[4px] px-2 pt-px font-display text-base leading-none tracking-[0.04em] whitespace-nowrap uppercase ${STYLES[status]}`}
+      className={`inline-flex min-h-7 items-center rounded-[4px] px-2 pt-px font-bold text-base leading-none whitespace-nowrap ${STYLES[status]}`}
     >
       {t(`staff.status.${status}`)}
     </span>

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { TABLE_HEAD } from '../../components/bulletin';
+import { TABLE_HEAD } from '../../components/formStyles';
 import { FacilityStatusFlag } from '../../components/Facilities';
 import {
   FACILITY_STATUSES,
@@ -55,11 +55,11 @@ export function StatusSplit({ data }: { data: DashboardSummary }) {
                 className="size-3 shrink-0 rounded-sm"
                 style={{ backgroundColor: STATUS_COLORS[status] }}
               />
-              <span className="flex-1 text-base text-chart">{t(`staff.status.${status}`)}</span>
-              <span className="font-display text-xl leading-none tabular-nums">
+              <span className="flex-1 text-base text-ink">{t(`staff.status.${status}`)}</span>
+              <span className="font-bold text-xl leading-none tabular-nums">
                 {formatCount(value, lang)}
               </span>
-              <span className="w-12 text-right text-sm text-chart-2 tabular-nums">
+              <span className="w-12 text-right text-sm text-ink-2 tabular-nums">
                 {total > 0 ? `${Math.round((value / total) * 100)}%` : '—'}
               </span>
             </li>
@@ -93,14 +93,14 @@ export function ByNeed({ data }: { data: DashboardSummary }) {
                     width={`${(row.open / max) * 100}%`}
                     height="16"
                     rx="2"
-                    className="fill-sea"
+                    className="fill-safe"
                   />
                 </svg>
               )}
-              <span className="font-display text-xl leading-none tabular-nums">
+              <span className="font-bold text-xl leading-none tabular-nums">
                 {formatCount(row.open, lang)}
               </span>
-              <span className="text-sm text-chart-2">
+              <span className="text-sm text-ink-2">
                 {t('dashboard.ofTotal', { total: formatCount(row.total, lang) })}
               </span>
             </span>
@@ -114,7 +114,7 @@ export function ByNeed({ data }: { data: DashboardSummary }) {
 export function MapLegend() {
   const { t } = useTranslation();
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-chart">
+    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink">
       {OPEN_HELP_STATUSES.map((status) => (
         <li key={status} className="flex items-center gap-2">
           <span
@@ -166,7 +166,7 @@ export function BarangayTable({
   ] as const;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="brgy-heading">
-      <h3 id="brgy-heading" className="font-display text-2xl leading-none uppercase lg:text-3xl">
+      <h3 id="brgy-heading" className="font-bold text-2xl leading-none lg:text-3xl">
         {t('dashboard.byBarangay')}
       </h3>
       <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
@@ -186,16 +186,14 @@ export function BarangayTable({
           <tbody>
             {rows.map((row) => (
               <tr key={row.barangayId ?? 'none'} className="border-b border-rule last:border-0">
-                <th scope="row" className="py-2 pr-3 text-left font-semibold text-chart">
+                <th scope="row" className="py-2 pr-3 text-left font-semibold text-ink">
                   {barangayName(row.barangayId)}
                 </th>
                 {columns.map(([key]) => (
                   <td
                     key={key}
                     className={`px-2 py-2 text-right tabular-nums ${
-                      key === 'waiting' && row.waiting > 0
-                        ? 'font-display text-xl leading-none'
-                        : ''
+                      key === 'waiting' && row.waiting > 0 ? 'font-bold text-xl leading-none' : ''
                     }`}
                   >
                     {formatCount(row[key], lang)}
@@ -230,7 +228,7 @@ export function CenterList({ centers }: { centers: Facility[] }) {
         aside={
           <Link
             to="/staff/centers"
-            className="text-base font-semibold text-sea underline-offset-4 hover:underline"
+            className="text-base font-semibold text-safe underline-offset-4 hover:underline"
           >
             {t('dashboard.updateCenters')}
           </Link>
@@ -251,7 +249,7 @@ export function CenterList({ centers }: { centers: Facility[] }) {
             {share != null ? (
               <Meter share={Math.min(1, share)} label={facility.name} />
             ) : (
-              <span className="text-sm text-chart-2">{t('dashboard.noCapacitySet')}</span>
+              <span className="text-sm text-ink-2">{t('dashboard.noCapacitySet')}</span>
             )}
           </li>
         ))}

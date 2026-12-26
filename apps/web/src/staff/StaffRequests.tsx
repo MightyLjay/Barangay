@@ -148,21 +148,19 @@ export function StaffRequests() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <p className="text-sm font-semibold tracking-wide text-chart-2 uppercase">
-          {t('staff.area')}
-        </p>
+        <p className="text-sm font-semibold text-ink-2">{t('staff.area')}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-2xl font-bold text-chart">{t('staff.listTitle')}</h2>
+          <h2 className="text-2xl font-bold text-ink">{t('staff.listTitle')}</h2>
           <button
             type="button"
             onClick={() => (unsent > 0 ? setConfirmSignOut(true) : void signOut())}
-            className="flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-sea hover:underline"
+            className="flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-safe hover:underline"
           >
             <LogOut aria-hidden="true" className="size-5" />
             {t('staff.signOut')}
           </button>
         </div>
-        <p className="text-base text-chart">
+        <p className="text-base text-ink">
           {session.user.name} ·{' '}
           {isAdmin ? t('staff.scopeAll') : myBarangays.map((b) => b.name).join(', ') || '—'}
         </p>
@@ -177,14 +175,14 @@ export function StaffRequests() {
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="min-h-11 rounded-md bg-chart px-3 text-base font-semibold text-white"
+                className="min-h-11 rounded-md bg-ink px-3 text-base font-semibold text-white"
               >
                 {t('staff.signOutYes')}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmSignOut(false)}
-                className="min-h-11 rounded-md border-2 border-rule bg-white px-3 text-base font-semibold text-chart"
+                className="min-h-11 rounded-md border-2 border-rule bg-white px-3 text-base font-semibold text-ink"
               >
                 {t('staff.cancel')}
               </button>
@@ -202,7 +200,7 @@ export function StaffRequests() {
           actions={
             <Link
               to="/staff/login"
-              className="flex min-h-11 items-center rounded-md bg-chart px-3 text-base font-semibold text-white"
+              className="flex min-h-11 items-center rounded-md bg-ink px-3 text-base font-semibold text-white"
             >
               {t('staff.signInAgain')}
             </Link>
@@ -226,7 +224,7 @@ export function StaffRequests() {
           actions={
             <Link
               to="/staff/texts"
-              className="flex min-h-11 items-center rounded-md bg-chart px-3 text-base font-semibold text-white"
+              className="flex min-h-11 items-center rounded-md bg-ink px-3 text-base font-semibold text-white"
             >
               {t('texts.openInbox')}
             </Link>
@@ -252,7 +250,7 @@ export function StaffRequests() {
       ))}
 
       <div className="-mb-3 flex flex-col">
-        <p className="flex items-center gap-2 text-sm text-chart-2">
+        <p className="flex items-center gap-2 text-sm text-ink-2">
           {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
           {!online
             ? t('staff.offlineList')
@@ -268,7 +266,7 @@ export function StaffRequests() {
         <Link
           to="/staff/new"
           title={t('staff.logHint')}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-chart px-3 text-base font-semibold text-white hover:bg-chart-2"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-ink px-3 text-base font-semibold text-white hover:bg-ink-2"
         >
           <Plus aria-hidden="true" className="size-5 shrink-0" />
           {t('staff.logRequest')}
@@ -277,7 +275,7 @@ export function StaffRequests() {
           type="button"
           onClick={refresh}
           disabled={!canRefresh || refreshing}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-md border-2 border-chart bg-white px-3 text-base font-semibold text-chart hover:bg-paper disabled:opacity-50"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-md border-2 border-ink bg-white px-3 text-base font-semibold text-ink hover:bg-wash disabled:opacity-50"
         >
           <RefreshCw aria-hidden="true" className={`size-5 ${refreshing ? 'animate-spin' : ''}`} />
           {t('staff.refresh')}
@@ -296,7 +294,7 @@ export function StaffRequests() {
               setLimit(PAGE);
             }}
             className={`min-h-11 rounded-md text-base font-semibold ${
-              tab === value ? 'bg-chart text-white' : 'text-chart hover:bg-paper'
+              tab === value ? 'bg-ink text-white' : 'text-ink hover:bg-wash'
             }`}
           >
             {value === 'open'
@@ -307,7 +305,7 @@ export function StaffRequests() {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1 text-sm font-semibold text-chart">
+        <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
           {t('staff.filterType')}
           <select
             value={type}
@@ -326,7 +324,7 @@ export function StaffRequests() {
           </select>
         </label>
         {myBarangays.length > 1 && (
-          <label className="flex flex-col gap-1 text-sm font-semibold text-chart">
+          <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
             {t('staff.filterBarangay')}
             <select
               value={barangayId}
@@ -353,23 +351,23 @@ export function StaffRequests() {
           .map((op) => (
             <div
               key={op.opId}
-              className="flex items-center gap-3 rounded-md border-2 border-dashed border-chart bg-white px-4 py-3"
+              className="flex items-center gap-3 rounded-md border-2 border-dashed border-ink bg-white px-4 py-3"
             >
-              <Clock aria-hidden="true" className="size-6 shrink-0 text-chart" />
+              <Clock aria-hidden="true" className="size-6 shrink-0 text-ink" />
               <span className="flex flex-col">
-                <span className="text-base font-bold text-chart">
+                <span className="text-base font-bold text-ink">
                   {t(`help.type.${op.data.type}`)} · {barangayName(op.data.barangayId)}
                 </span>
-                <span className="text-sm text-chart">{t('staff.pendingLog')}</span>
+                <span className="text-sm text-ink">{t('staff.pendingLog')}</span>
               </span>
             </div>
           ))}
 
       {tab === 'open' && shown.length > 0 && (
-        <p className="-mb-2 text-sm text-chart-2">{t('staff.orderHint')}</p>
+        <p className="-mb-2 text-sm text-ink-2">{t('staff.orderHint')}</p>
       )}
       {shown.length === 0 ? (
-        <p className="rounded-md border border-rule bg-white px-4 py-6 text-center text-base text-chart-2">
+        <p className="rounded-md border border-rule bg-white px-4 py-6 text-center text-base text-ink-2">
           {tab === 'open' ? t('staff.emptyOpen') : t('staff.emptyClosed')}
         </p>
       ) : (

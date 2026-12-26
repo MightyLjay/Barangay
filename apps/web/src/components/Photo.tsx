@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Camera, LoaderCircle, X } from 'lucide-react';
 import { PHOTO_MIME } from '@barangay/shared';
 import { preparePhoto, type PreparedPhoto } from '../lib/photos';
-import { BUTTON_OUTLINE, FieldError, useFieldStyles } from './Field';
+import { BUTTON_OUTLINE, FieldError } from './Field';
+import { hintClass } from './formStyles';
 
 function toBase64(bytes: ArrayBuffer): string {
   const view = new Uint8Array(bytes);
@@ -38,7 +39,6 @@ export function PhotoPicker({
   onBusyChange: (busy: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const styles = useFieldStyles();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -79,10 +79,10 @@ export function PhotoPicker({
             width={value.width}
             height={value.height}
             alt={t('help.photoAlt')}
-            className="h-40 w-auto max-w-full rounded-md border border-rule bg-paper object-contain"
+            className="h-40 w-auto max-w-full rounded-md bg-wash object-contain"
           />
           <figcaption className="flex flex-col gap-2">
-            <span className={styles.hint}>
+            <span className={hintClass}>
               {t('help.photoAdded', {
                 size: Math.max(1, Math.round(value.bytes.byteLength / 1000)),
               })}
@@ -90,7 +90,7 @@ export function PhotoPicker({
             <button
               type="button"
               onClick={() => onChange(null)}
-              className={`${BUTTON_OUTLINE} min-h-11 self-start border-rule px-3`}
+              className={`${BUTTON_OUTLINE} min-h-11 self-start px-4`}
             >
               <X aria-hidden="true" className="size-5" />
               {t('help.photoRemove')}

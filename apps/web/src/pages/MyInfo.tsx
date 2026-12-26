@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { FileText, Trash2, UserRoundPen } from 'lucide-react';
-import { BUTTON_INK, BUTTON_OUTLINE, FieldError, LINK_SEA } from '../components/Field';
+import { BUTTON_MAIN, BUTTON_OUTLINE, FieldError, LINK } from '../components/Field';
 import { ResidentPage } from '../components/ResidentPage';
 import { StorageProblem } from '../components/StorageProblem';
 import { ProfileForm } from '../components/ProfileForm';
@@ -72,7 +72,7 @@ export function MyInfo() {
     >
       <div className="flex flex-col gap-8">
         {saved && (
-          <div className="rounded-md border border-sea/40 bg-sea-wash px-4 py-3">
+          <div className="rounded-md bg-safe-wash px-4 py-3">
             <DeliveryStatus state={delivery} label={t(SAVED_LABELS[delivery])} />
           </div>
         )}
@@ -90,25 +90,25 @@ export function MyInfo() {
             }}
           />
         ) : (
-          <Link to="/setup?next=/me" className={LINK_SEA}>
+          <Link to="/setup?next=/me" className={LINK}>
             <UserRoundPen aria-hidden="true" className="size-5" />
             {t('setup.title')}
           </Link>
         )}
 
-        <Link to="/privacy" className={LINK_SEA}>
+        <Link to="/privacy" className={LINK}>
           <FileText aria-hidden="true" className="size-5" />
           {t('privacy.read')}
         </Link>
 
         <section
           aria-labelledby="remove-heading"
-          className="flex flex-col gap-3 border-t border-rule pt-6"
+          className="flex flex-col gap-3 border-t-2 border-rule pt-8"
         >
-          <h3 id="remove-heading" className="font-display text-2xl leading-none uppercase">
+          <h3 id="remove-heading" className="text-heading">
             {t('profile.removeHeading')}
           </h3>
-          <p className="text-base text-chart-2">{t('profile.removeHint')}</p>
+          <p className="text-base text-ink-2">{t('profile.removeHint')}</p>
           {!online ? (
             <FieldError>{t('profile.removeOffline')}</FieldError>
           ) : !confirming ? (
@@ -126,7 +126,7 @@ export function MyInfo() {
                 type="button"
                 onClick={remove}
                 disabled={removing}
-                className={`${BUTTON_INK} flex-1`}
+                className={`${BUTTON_MAIN} flex-1`}
               >
                 {t('profile.removeConfirm')}
               </button>

@@ -6,7 +6,7 @@ import { useConnectivity } from '../hooks/useConnectivity';
 
 type Module = { default: ComponentType };
 
-const buttonBase = 'min-h-11 rounded-md px-4 text-base font-semibold';
+const buttonBase = 'min-h-11 rounded-full px-4 text-base font-semibold';
 
 /** "Try again" for the screen below: builds a fresh download attempt. */
 const RetryContext = createContext<() => void>(() => {});

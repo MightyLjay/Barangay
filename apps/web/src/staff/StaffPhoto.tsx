@@ -45,7 +45,7 @@ export function StaffPhoto({ request }: { request: StaffHelpRequest }) {
       <img
         src={url}
         alt={t('staff.photoAlt', { ref: request.refCode })}
-        className="max-h-[28rem] w-auto max-w-full self-start rounded-md border border-rule bg-paper object-contain"
+        className="max-h-[28rem] w-auto max-w-full self-start rounded-md border border-rule bg-wash object-contain"
       />
     );
   } else {
@@ -56,7 +56,7 @@ export function StaffPhoto({ request }: { request: StaffHelpRequest }) {
         ? [CircleAlert, t('staff.photoFailed'), false]
         : [LoaderCircle, t('staff.photoLoading'), true];
     body = (
-      <div className="flex items-center gap-2 rounded-md border border-rule bg-white px-4 py-6 text-base text-chart-2">
+      <div className="flex items-center gap-2 rounded-md border border-rule bg-white px-4 py-6 text-base text-ink-2">
         <Icon aria-hidden="true" className={`size-5 ${spin ? 'motion-safe:animate-spin' : ''}`} />
         {text}
         {online && current && (
@@ -79,7 +79,7 @@ export function StaffPhoto({ request }: { request: StaffHelpRequest }) {
     <section aria-labelledby="request-photo" className="flex flex-col gap-3">
       <h3
         id="request-photo"
-        className="flex items-center gap-2 border-b-2 border-chart pb-2 font-display text-2xl leading-none uppercase"
+        className="flex items-center gap-2 border-b-2 border-ink pb-2 font-bold text-2xl leading-none"
       >
         <Camera aria-hidden="true" className="size-6" />
         {t('staff.photoHeading')}

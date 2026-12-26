@@ -1,22 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { UI_LANGUAGES } from '@barangay/shared';
 import { setLanguage } from '../i18n';
-import { useBulletin } from './bulletin';
 
 /**
- * Segmented control. Short codes on phones (so the app name isn't cut off), full names on wider
- * screens. The accessible name is always the full language name, in that language.
+ * EN | TL. It takes its color from the header, which is ink on white and white on paint. The
+ * accessible name is always the full language name, in that language.
  */
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
-  // Resident screens use the bulletin's ink; staff screens keep the navy.
-  const pressed = useBulletin() ? 'bg-white text-chart' : 'bg-white text-ink';
-
   return (
     <div
       role="group"
       aria-label={t('language.label')}
-      className="flex shrink-0 rounded-md border border-white/40 p-0.5"
+      className="flex shrink-0 rounded-full border-2 border-current"
     >
       {UI_LANGUAGES.map((lang) => {
         const active = i18n.resolvedLanguage === lang;
@@ -28,12 +24,18 @@ export function LanguageSwitcher() {
             aria-label={t(`language.${lang}`)}
             lang={lang}
             onClick={() => setLanguage(lang)}
-            className={`min-h-11 min-w-11 rounded px-2.5 text-sm font-semibold sm:px-3 ${
-              active ? pressed : 'text-white/90 hover:bg-white/10'
-            }`}
+            // The pill is 36 px tall; the touch area around each half is 44.
+            className="relative flex h-8 w-11 items-center justify-center rounded-full text-sm font-semibold after:absolute after:inset-x-0 after:-inset-y-1.5"
           >
-            <span className="sm:hidden">{t(`language.${lang}Short`)}</span>
-            <span className="hidden sm:inline">{t(`language.${lang}`)}</span>
+            <span
+              className={`flex size-full items-center justify-center rounded-full ${
+                active
+                  ? 'bg-ink text-white group-has-data-paint/frame:max-lg:bg-white group-has-data-paint/frame:max-lg:text-ink'
+                  : ''
+              }`}
+            >
+              {t(`language.${lang}Short`)}
+            </span>
           </button>
         );
       })}

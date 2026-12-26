@@ -5,102 +5,132 @@
 @source not './showcase';
 
 /*
- * Design tokens — a formal public-service look: navy for identity, red only for emergencies,
- * neutral greys for structure. Every text/background pair meets WCAG AA (≥ 4.5:1).
- * System font stack: no web-font download, which matters on 2G.
+ * The "Covered court" look (apps/web/DESIGN.md): a barangay's painted basketball court, where
+ * people go in a flood. Flat zones of court paint, white lines, one yellow center circle.
  */
 @theme {
-  --color-ink: #0f2747; /* navy — header, headings, identity */
-  --color-help: #b42318; /* emergency red — "Request Help" and 911 only */
-  --color-help-dark: #912018; /* pressed state */
-  --color-safe: #067647; /* green — "I'm Safe", success messages */
-  --color-info: #1849a9; /* blue — information */
-  --color-surface: #f3f5f8; /* page background */
-  --color-line: #d0d5dd; /* borders and dividers */
-  --color-muted: #475467; /* secondary text (7.3:1 on white) */
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  /* Paint. Each color has one job. */
+  --color-help: #c4221b; /* red: asking for help and 911, nothing else (5.9:1 under white) */
+  --color-help-dark: #a81a14; /* pressed */
+  --color-safe: #0a7552; /* green: safe, open, the way forward: links, main buttons, "you are here" */
+  --color-safe-dark: #086045; /* pressed */
+  --color-safe-wash: #e4f1eb; /* green's light tint: confirmations and information */
+  --color-signal: #ffc731; /* yellow: needs attention: a signal, an alert, a full center, no signal */
+  --color-signal-wash: #fff4d1; /* yellow's light tint */
+  --color-ink: #13211c; /* text, and the demo's strip */
+  --color-ink-2: #43524b; /* secondary text (8:1 on white) */
+  --color-ink-soft: #bccbc4; /* secondary text on ink */
+  --color-wash: #f0f5f2; /* the floor behind working screens; a pressed row */
+  --color-rule: #d3ded8; /* hairlines */
 
-  /*
-   * The "Typhoon Bulletin" look (apps/web/DESIGN.md), on resident screens. Staff screens keep the
-   * navy tokens above until they move too. Headings, column heads, stamps and big figures use one
-   * condensed face (Barlow Condensed 700, latin only, ~15 KB, precached); body text stays the
-   * phone's own font.
-   */
-  --color-chart: #0e1b2c; /* chart ink: text on paper, masthead, footer, track, table head rules */
-  --color-chart-2: #3a4a5e; /* secondary text on paper and white */
-  --color-chart-soft: #b9c6d6; /* secondary text on ink */
-  --color-sea: #1d5fa8; /* the bulletin's sea: the alert band, bars, links */
-  --color-sea-ink: #d6e4f5; /* secondary text on the sea */
-  --color-sea-wash: #eaf1fa; /* a light sea tint for information notices */
-  --color-paper: #f7f8fa; /* page background */
-  --color-rule: #c9d1db; /* 1px hairlines */
-  --color-signal-amber: #e2a23b; /* "this one": the chosen point, a full center, the demo flag */
-  /* One hue, light to dark: the staff side's request statuses, darker the more it needs someone. */
-  --color-signal-1: #a9cbee;
-  --color-signal-2: #2e6ab5;
-  --color-signal-3: #0f3466;
-  --font-display: 'Bulletin Condensed', 'Arial Narrow', sans-serif;
+  --font-sans: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --radius-md: 0.75rem;
+
+  --ease-court: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* 18px base instead of 16px: easier for older eyes. Uses %, so phone font settings still apply. */
 html {
   font-size: 112.5%;
+  /* The browser's own surfaces wear the paint too: checkboxes and radios, the caret, the scrollbar. */
+  accent-color: var(--color-safe);
+  caret-color: var(--color-safe);
+  scrollbar-color: #9db0a7 var(--color-wash);
 }
 
 body {
-  @apply bg-surface text-slate-900 antialiased;
+  @apply bg-white text-ink antialiased;
 }
 
-/* The browser's own surfaces wear the palette too: selected text, the caret, checkboxes and
-   radios, and the page scrollbar. */
-html {
-  accent-color: var(--color-ink);
-  caret-color: var(--color-ink);
-  scrollbar-color: #98a2b3 var(--color-surface);
-}
-
-/* In the base layer, like the focus ring below, so resident screens' amber selection wins. */
+/* In the base layer, so a component's own utilities win. */
 @layer base {
   ::selection {
-    background-color: #c7d7fe;
+    background-color: var(--color-signal);
     color: var(--color-ink);
   }
-}
-
-/* A clearly visible focus ring for keyboard and switch-access users (staff screens; resident
-   screens use the .bulletin ring below). In the base layer so components' focus utilities win. */
-@layer base {
+  /* An ink ring with a white halo reads on white, on the yellow and on the light tints; on red and
+     green zones (data-paint) and on ink (data-dark) the ring itself turns white. */
   :focus-visible {
-    outline: 3px solid #f79009;
-    outline-offset: 2px;
-  }
-}
-
-/* Resident screens (the "Typhoon Bulletin" look): an ink ring with a white halo, so focus reads on
-   the sea, on paper and on ink. In the base layer, so a component's own focus utilities win. */
-@layer base {
-  /* The bulletin's sea with its hairline graticule, as on the demo's portfolio page. */
-  .bulletin-sea {
-    background-color: var(--color-sea);
-    background-image:
-      linear-gradient(to right, rgb(255 255 255 / 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.07) 1px, transparent 1px);
-    background-position: -1px -1px;
-    background-size: 6rem 6rem;
-  }
-  .bulletin {
-    accent-color: var(--color-chart);
-    caret-color: var(--color-chart);
-  }
-  .bulletin ::selection {
-    background-color: var(--color-signal-amber);
-    color: var(--color-chart);
-  }
-  .bulletin :focus-visible {
-    outline: 3px solid var(--color-chart);
+    outline: 3px solid var(--color-ink);
     outline-offset: 2px;
     box-shadow: 0 0 0 2px #fff;
   }
+  [data-paint] :focus-visible,
+  [data-paint]:focus-visible,
+  [data-dark] :focus-visible {
+    outline-color: #fff;
+    box-shadow: 0 0 0 2px var(--color-ink);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/*
+ * The painted words of a zone: as large as the zone allows, on a small phone in Tagalog as on a
+ * laptop. The rem ends of the range follow the phone's own font size.
+ */
+@utility text-paint {
+  font-size: clamp(2.125rem, min(7.3dvh, 15.4vw), 3.5rem);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  @media (width >= 40rem) {
+    font-size: clamp(3rem, min(9dvh, 12vw), 5.5rem);
+  }
+  @media (width >= 64rem) {
+    font-size: clamp(3rem, min(12dvh, 7.2vw), 6rem);
+  }
+}
+
+/* The title of every other screen. */
+@utility text-title {
+  font-size: clamp(1.75rem, 10vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  @media (width >= 64rem) {
+    font-size: clamp(2.5rem, 4.4vw, 4rem);
+  }
+}
+
+/* A heading inside a screen. */
+@utility text-heading {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+/*
+ * The app's one authored movement: press a half of the court and that half grows into the whole
+ * screen (lib/courtTransition.ts). Without support for it, or with reduced motion, the next screen
+ * simply opens.
+ */
+.court-help {
+  view-transition-name: court-help;
+}
+.court-safe {
+  view-transition-name: court-safe;
+}
+::view-transition-group(court-help),
+::view-transition-group(court-safe) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-court);
+}
+::view-transition-old(court-help),
+::view-transition-new(court-help),
+::view-transition-old(court-safe),
+::view-transition-new(court-safe) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
 }
 
 /* Printing (the staff situation report): white paper, A4, the app's frame hidden by print:hidden. */
@@ -111,8 +141,5 @@ html {
   }
   html {
     font-size: 75%;
-  }
-  .bulletin {
-    background: #fff;
   }
 }

@@ -4,19 +4,24 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  BatteryMedium,
   CircleAlert,
   CircleCheck,
   Clock,
+  Flashlight,
+  MapPin,
   MessageSquareText,
   Phone,
   RefreshCw,
+  Waves,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { buildHelpSms, canTransition } from '@barangay/shared';
 import { Alert } from '../components/Alert';
-import { LABEL } from '../components/bulletin';
-import { BUTTON_INK, BUTTON_OUTLINE, FieldError, LINK_SEA } from '../components/Field';
+import type { Paint } from '../components/Court';
+import { LABEL } from '../components/formStyles';
+import { BUTTON_MAIN, BUTTON_OUTLINE, FieldError, LINK } from '../components/Field';
 import { RequestTrack, type TrackState, type TrackStep } from '../components/RequestTrack';
 import { ResidentPage } from '../components/ResidentPage';
 import { StorageProblem } from '../components/StorageProblem';
@@ -28,6 +33,13 @@ import { db, type LocalHelpRequest, type LocalPhoto } from '../lib/db';
 import { cancelHelpRequest, isActive, pullUpdates } from '../lib/help';
 import { formatClock, formatRelativeTime } from '../lib/format';
 
+const WAIT = [
+  { key: 'wait1', icon: MapPin },
+  { key: 'wait2', icon: BatteryMedium },
+  { key: 'wait3', icon: Waves },
+  { key: 'wait4', icon: Flashlight },
+] as const;
+
 const POLL_MS = 30_000;
 /**
  * Offer "send by SMS" if the request is still on the phone after this long, even with signal (or at
@@ -36,8 +48,9 @@ const POLL_MS = 30_000;
 const SMS_FALLBACK_AFTER_MS = 60_000;
 
 /**
- * What happened to a request for help: its progress as a dated track in the sea band (as Home
- * shows the LGU's alerts), then what to do while waiting and what was sent. Honest about
+ * What happened to a request for help: where it is now in large words with its progress under them,
+ * then what to do while waiting and what was sent. The zone's paint follows it: yellow while it is
+ * stuck on the phone, red while nobody has taken it, green once responders have. Honest about
  * delivery: "saved on this phone" is never shown as "sent". While it is open and the screen is
  * visible, it checks for news every 30 seconds (a few hundred bytes each time).
  */
@@ -76,7 +89,6 @@ export function HelpStatus() {
   const time = (ms: number | string) => formatClock(ms, i18n.language);
   const barangayName = barangays.find((b) => b.id === request.barangayId)?.name ?? '';
   const steps = buildSteps(request, t, time);
-  const headline = headlineFor(request);
   const canCancel =
     isActive(request) &&
     !request.cancelRequested &&
@@ -136,37 +148,31 @@ export function HelpStatus() {
     ],
   ];
 
+  const paint = paintFor(request);
   return (
     <ResidentPage
       title={t('help.statusTitle')}
+      paint={paint}
+      heading={
+        <span className="block text-[0.82em] leading-[1.08]" aria-live="polite">
+          {t(headlineFor(request))}
+        </span>
+      }
       stamp={
-        <p className="flex flex-wrap gap-x-2">
-          <span className="font-semibold text-white">
+        <p>
+          <span className="font-semibold">
             {t(`help.type.${request.type}`)} ·{' '}
             {t('help.peopleCount', { count: request.peopleCount })}
-          </span>
-          <span aria-hidden="true">·</span>
+          </span>{' '}
+          ·{' '}
           <span>
             {request.refCode ? t('help.ref', { ref: request.refCode }) : t('help.noRefYet')}
           </span>
         </p>
       }
-      band={
-        <div className="mt-1 flex flex-col gap-5 lg:mt-2 lg:gap-7" aria-live="polite">
-          <p className="flex items-start gap-2.5 text-lg leading-snug font-bold lg:text-2xl">
-            <headline.icon
-              aria-hidden="true"
-              className="mt-0.5 size-6 shrink-0 lg:mt-1 lg:size-7"
-            />
-            {t(headline.key)}
-          </p>
-          <div className="max-w-3xl">
-            <RequestTrack steps={steps} />
-          </div>
-        </div>
-      }
+      band={<RequestTrack steps={steps} onYellow={paint === 'signal'} />}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
+      <div className="flex max-w-3xl flex-col gap-10">
         <div className="flex flex-col gap-6">
           {(request.delivery !== 'sent' || request.lostAt || shouldPoll || showSms) && (
             <section className="flex flex-col gap-3">
@@ -185,7 +191,7 @@ export function HelpStatus() {
                 {showSms && (
                   <a
                     href={`sms:${smsNumber}?body=${encodeURIComponent(smsBody)}`}
-                    className={`${BUTTON_INK} flex-1`}
+                    className={`${BUTTON_MAIN} flex-1`}
                   >
                     <MessageSquareText aria-hidden="true" className="size-5" />
                     {t('help.bySms')}
@@ -196,7 +202,7 @@ export function HelpStatus() {
                     type="button"
                     onClick={checkNow}
                     disabled={checking || !online}
-                    className={`${BUTTON_OUTLINE} flex-1`}
+                    className={`${BUTTON_OUTLINE} flex-1 sm:flex-none`}
                   >
                     <RefreshCw
                       aria-hidden="true"
@@ -206,7 +212,7 @@ export function HelpStatus() {
                   </button>
                 )}
               </div>
-              {showSms && <p className="text-sm text-chart-2">{t('help.bySmsHint')}</p>}
+              {showSms && <p className="text-sm text-ink-2">{t('help.bySmsHint')}</p>}
               {showSmsPreview && <SmsPreview body={smsBody} />}
             </section>
           )}
@@ -226,20 +232,21 @@ export function HelpStatus() {
 
           {isActive(request) && (
             <section aria-labelledby="wait-heading" className="flex flex-col gap-3">
-              <h3 id="wait-heading" className="font-display text-2xl leading-none uppercase">
+              <h3 id="wait-heading" className="text-heading">
                 {t('help.waitHeading')}
               </h3>
-              <ol className="border-t-2 border-chart">
-                {(['wait1', 'wait2', 'wait3', 'wait4'] as const).map((key, i) => (
-                  <li key={key} className="flex gap-3 border-b border-rule py-3 text-base">
-                    <span className="font-display text-lg leading-snug text-chart-2 tabular-nums">
-                      {i + 1}
-                    </span>
+              <ul className="flex flex-col">
+                {WAIT.map(({ key, icon: Icon }) => (
+                  <li
+                    key={key}
+                    className="flex items-center gap-4 border-b border-rule py-3.5 text-base leading-snug lg:text-lg"
+                  >
+                    <Icon aria-hidden="true" className="size-8 shrink-0 text-safe" />
                     {t(`help.${key}`)}
                   </li>
                 ))}
-              </ol>
-              <Link to="/hotlines" className={LINK_SEA}>
+              </ul>
+              <Link to="/hotlines" className={LINK}>
                 <Phone aria-hidden="true" className="size-5" />
                 {t('help.callBarangay')}
               </Link>
@@ -249,16 +256,16 @@ export function HelpStatus() {
 
         <div className="flex flex-col gap-6">
           <section aria-labelledby="sent-heading" className="flex flex-col gap-3">
-            <h3 id="sent-heading" className="font-display text-2xl leading-none uppercase">
+            <h3 id="sent-heading" className="text-heading">
               {t('help.detailsHeading')}
             </h3>
-            <dl className="border-t-2 border-chart">
+            <dl className="border-t border-rule">
               {details.map(([term, value]) => (
                 <div
                   key={term}
                   className="grid grid-cols-[minmax(0,1fr)] gap-1 border-b border-rule py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4"
                 >
-                  <dt className={`${LABEL} pt-0.5 text-chart-2`}>{term}</dt>
+                  <dt className={`${LABEL} pt-0.5 text-ink-2`}>{term}</dt>
                   <dd className="text-base break-words">{value}</dd>
                 </div>
               ))}
@@ -281,14 +288,14 @@ export function HelpStatus() {
                     <button
                       type="button"
                       onClick={() => cancel(request.id)}
-                      className={`${BUTTON_INK} flex-1`}
+                      className={`${BUTTON_MAIN} flex-1`}
                     >
                       {t('help.cancelYes')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirming(false)}
-                      className={`${BUTTON_OUTLINE} flex-1`}
+                      className={`${BUTTON_OUTLINE} flex-1 sm:flex-none`}
                     >
                       {t('help.cancelNo')}
                     </button>
@@ -301,7 +308,7 @@ export function HelpStatus() {
                     setConfirming(true);
                     setNotSaved(false);
                   }}
-                  className={`${BUTTON_OUTLINE} self-start border-rule`}
+                  className={`${BUTTON_OUTLINE} self-start`}
                 >
                   <XCircle aria-hidden="true" className="size-5" />
                   {t('help.cancel')}
@@ -319,15 +326,15 @@ export function HelpStatus() {
 function SmsPreview({ body }: { body: string }) {
   const { t } = useTranslation();
   return (
-    <figure className="flex flex-col gap-3 rounded-md border border-rule bg-white p-4">
+    <figure className="flex flex-col gap-3 rounded-md bg-wash p-5">
       <figcaption className="flex items-start gap-2.5 text-base font-semibold">
         <MessageSquareText aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
         {t('help.smsPreviewTitle')}
       </figcaption>
-      <p className="max-w-full self-end rounded-lg rounded-br-none bg-sea px-3.5 py-2.5 text-base break-words text-white">
+      <p className="max-w-full self-end rounded-2xl rounded-br-sm bg-safe px-3.5 py-2.5 text-base break-words text-white">
         {body}
       </p>
-      <p className="text-sm text-chart-2">{t('help.smsPreviewNote')}</p>
+      <p className="text-sm text-ink-2">{t('help.smsPreviewNote')}</p>
     </figure>
   );
 }
@@ -347,19 +354,19 @@ function RequestPhoto({ helpRequestId }: { helpRequestId: string }) {
   const Icon = PHOTO_STATE_ICONS[photo.state];
   return (
     <section aria-labelledby="photo-heading" className="flex flex-col gap-3">
-      <h3 id="photo-heading" className="font-display text-2xl leading-none uppercase">
+      <h3 id="photo-heading" className="text-heading">
         {t('help.photoHeading')}
       </h3>
-      <figure className="flex flex-col gap-2 border-t-2 border-chart pt-3">
+      <figure className="flex flex-col gap-2">
         <img
           src={url}
           width={photo.width}
           height={photo.height}
           alt={t('help.photoAlt')}
-          className="max-h-72 w-auto max-w-full self-start rounded-md border border-rule bg-paper object-contain"
+          className="max-h-72 w-auto max-w-full self-start rounded-md bg-wash object-contain"
         />
         <figcaption className="flex items-start gap-2 text-base" aria-live="polite">
-          <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-chart-2" />
+          <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-2" />
           {t(`help.photoState.${photo.state}`)}
         </figcaption>
       </figure>
@@ -369,20 +376,25 @@ function RequestPhoto({ helpRequestId }: { helpRequestId: string }) {
 
 type Translate = TFunction<'translation'>;
 
-function headlineFor(request: LocalHelpRequest): {
-  key:
-    | 'help.state.queued'
-    | 'help.state.rejected'
-    | 'help.state.lost'
-    | 'help.state.cancelling'
-    | `help.status.${LocalHelpRequest['status']}`;
-  icon: LucideIcon;
-} {
-  if (request.delivery === 'rejected') return { key: 'help.state.rejected', icon: CircleAlert };
-  if (request.lostAt) return { key: 'help.state.lost', icon: CircleAlert };
-  if (request.cancelRequested) return { key: 'help.state.cancelling', icon: Clock };
-  if (request.delivery === 'queued') return { key: 'help.state.queued', icon: Clock };
-  return { key: `help.status.${request.status}`, icon: CircleCheck };
+type Headline =
+  | 'help.state.queued'
+  | 'help.state.rejected'
+  | 'help.state.lost'
+  | 'help.state.cancelling'
+  | `help.status.${LocalHelpRequest['status']}`;
+
+function headlineFor(request: LocalHelpRequest): Headline {
+  if (request.delivery === 'rejected') return 'help.state.rejected';
+  if (request.lostAt) return 'help.state.lost';
+  if (request.cancelRequested) return 'help.state.cancelling';
+  if (request.delivery === 'queued') return 'help.state.queued';
+  return `help.status.${request.status}`;
+}
+
+function paintFor(request: LocalHelpRequest): Paint {
+  if (request.delivery !== 'sent' || request.lostAt || request.cancelRequested) return 'signal';
+  if (request.status === 'cancelled') return 'floor';
+  return request.status === 'new' ? 'help' : 'safe';
 }
 
 /** The track's points: saved, sent, then the responders' steps (or "cancelled"). */

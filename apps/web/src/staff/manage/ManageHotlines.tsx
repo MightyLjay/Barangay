@@ -72,13 +72,11 @@ export default function ManageHotlines() {
             className="flex min-h-16 items-center gap-3 border-b border-rule px-4 py-2 last:border-0"
           >
             <div className="min-w-0 flex-1">
-              <p
-                className={`text-base font-semibold ${h.archived ? 'text-chart-2' : 'text-chart'}`}
-              >
+              <p className={`text-base font-semibold ${h.archived ? 'text-ink-2' : 'text-ink'}`}>
                 {h.label} · <span className="tabular-nums">{h.number}</span>
                 {h.archived && ` · ${t('manage.archived')}`}
               </p>
-              <p className="text-sm text-chart-2">{barangayName(h.barangayId)}</p>
+              <p className="text-sm text-ink-2">{barangayName(h.barangayId)}</p>
             </div>
             <button
               type="button"
@@ -157,7 +155,7 @@ function HotlineForm({
 
   return (
     <form ref={form} onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
-      <h3 className="text-lg font-bold text-chart">
+      <h3 className="text-lg font-bold text-ink">
         {hotline ? hotline.label : t('manage.addHotline')}
       </h3>
       <Field
@@ -211,17 +209,17 @@ function HotlineForm({
         </Field>
       </div>
       {hotline && (
-        <label className="flex min-h-11 items-center gap-3 text-base text-chart">
+        <label className="flex min-h-11 items-center gap-3 text-base text-ink">
           <input
             type="checkbox"
             checked={archived}
             onChange={(e) => setArchived(e.target.checked)}
-            className="size-5 accent-chart"
+            className="size-5 accent-ink"
           />
           <span className="font-semibold">{t('manage.archiveLabel')}</span>
         </label>
       )}
-      {failure && <p className="text-base font-medium text-chart">{failure}</p>}
+      {failure && <p className="text-base font-medium text-ink">{failure}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy} className={primaryButton}>
           <Save aria-hidden="true" className="size-5" />

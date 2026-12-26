@@ -1,0 +1,56 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { Phone } from 'lucide-react';
+import { LanguageSwitcher } from './LanguageSwitcher';
+
+/**
+ * The header of every screen. On phones it lies on the screen's own paint, so the zone below runs
+ * to the top (a zone starts with 4rem of space for it) and its words turn white on red and green.
+ * On laptops it is a white bar that stays in view, with the menu and 911.
+ */
+export function Masthead({
+  home,
+  subtitle,
+  className = '',
+  children,
+}: {
+  home: string;
+  subtitle?: string;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <header
+      className={`relative z-20 -mb-16 flex h-16 items-center justify-between gap-3 px-4 group-has-data-paint/frame:text-white sm:px-6 lg:sticky lg:top-0 lg:mb-0 lg:h-18 lg:gap-6 lg:border-b lg:border-rule lg:bg-white lg:px-8 lg:group-has-data-paint/frame:text-ink print:hidden ${className}`}
+    >
+      <Link
+        to={home}
+        className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-md text-base font-semibold lg:shrink-0"
+      >
+        <img src="/logo.svg" alt="" className="size-9 shrink-0 lg:size-10" />
+        <span
+          className={`flex min-w-0 flex-col leading-tight ${children ? 'lg:max-xl:sr-only' : ''}`}
+        >
+          <h1 className="tracking-[-0.01em]">{t('app.name')}</h1>
+          {subtitle && <span className="truncate text-xs font-normal opacity-80">{subtitle}</span>}
+        </span>
+      </Link>
+      {children}
+      <div className="ml-auto flex shrink-0 items-center gap-3">
+        <LanguageSwitcher />
+        <a
+          href="tel:911"
+          aria-label={t('emergency.callAria')}
+          className="hidden min-h-11 items-center gap-2 rounded-full bg-help px-5 text-base font-semibold whitespace-nowrap text-white transition-colors duration-150 hover:bg-help-dark lg:flex"
+        >
+          <Phone aria-hidden="true" className="size-5" strokeWidth={2.25} />
+          <span>
+            <span className="max-xl:sr-only">{t('emergency.call')} </span>911
+          </span>
+        </a>
+      </div>
+    </header>
+  );
+}

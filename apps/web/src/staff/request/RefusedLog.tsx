@@ -31,24 +31,24 @@ export function RefusedLog({ op, barangay }: { op: LoggedOp; barangay: string })
   return (
     <section
       aria-labelledby={`${op.opId}-title`}
-      className="flex flex-col gap-3 rounded-md border-2 border-chart bg-white px-4 py-3"
+      className="flex flex-col gap-3 rounded-md border-2 border-ink bg-white px-4 py-3"
     >
       <div role="status" className="flex items-start gap-3">
-        <TriangleAlert aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-chart" />
-        <p className="min-w-0 text-base text-chart">
+        <TriangleAlert aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-ink" />
+        <p className="min-w-0 text-base text-ink">
           <strong>{t('staff.refusedLog.title')}</strong> {refusal(op.reason)}
         </p>
       </div>
       <div>
-        <h3 id={`${op.opId}-title`} className="text-lg font-bold text-chart">
+        <h3 id={`${op.opId}-title`} className="text-lg font-bold text-ink">
           {t(`help.type.${data.type}`)}
         </h3>
-        <dl className="text-base text-chart">
+        <dl className="text-base text-ink">
           {details.map(
             ([term, value]) =>
               value && (
                 <div key={term} className="flex flex-wrap gap-x-2">
-                  <dt className="text-chart-2">{term}:</dt>
+                  <dt className="text-ink-2">{term}:</dt>
                   <dd className="min-w-0 break-words">{value}</dd>
                 </div>
               ),
@@ -57,9 +57,7 @@ export function RefusedLog({ op, barangay }: { op: LoggedOp; barangay: string })
       </div>
       {confirming ? (
         <div className="flex flex-col gap-2">
-          <p className="text-base font-semibold text-chart">
-            {t('staff.refusedLog.discardConfirm')}
-          </p>
+          <p className="text-base font-semibold text-ink">{t('staff.refusedLog.discardConfirm')}</p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

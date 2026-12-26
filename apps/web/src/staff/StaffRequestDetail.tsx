@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { OPEN_HELP_STATUSES, canTransition, type HelpRequestStatus } from '@barangay/shared';
 import { Alert } from '../components/Alert';
-import { LABEL } from '../components/bulletin';
+import { LABEL } from '../components/formStyles';
 import { HELP_TYPE_ICONS } from '../components/HelpFields';
 import { RequestTrack } from '../components/RequestTrack';
 import { useConnectivity } from '../hooks/useConnectivity';
@@ -49,7 +49,7 @@ const POLL_MS = 30_000;
 
 /** The white main button on the sea, and its quiet companions (apps/web/DESIGN.md, buttons). */
 const SEA_PRIMARY =
-  'flex min-h-14 items-center justify-center gap-3 rounded-md border-2 border-white bg-white px-5 text-lg font-bold text-chart transition-colors duration-150 ease-out hover:border-signal-amber hover:bg-signal-amber focus-visible:shadow-none focus-visible:outline-white';
+  'flex min-h-14 items-center justify-center gap-3 rounded-md border-2 border-white bg-white px-5 text-lg font-bold text-ink transition-colors duration-150 ease-out hover:border-signal hover:bg-signal focus-visible:shadow-none focus-visible:outline-white';
 const SEA_QUIET =
   'flex min-h-14 items-center justify-center gap-3 rounded-md border-2 border-white/70 px-5 text-lg font-semibold text-white transition-colors duration-150 ease-out hover:border-white hover:bg-white/12 focus-visible:shadow-none focus-visible:outline-white';
 
@@ -178,7 +178,7 @@ export function StaffRequestDetail() {
             {t('staff.call', { phone: request.reporterPhone })}
           </a>
         ) : (
-          <span className="text-chart-2">{t('staff.noPhone')}</span>
+          <span className="text-ink-2">{t('staff.noPhone')}</span>
         )}
       </span>,
     ],
@@ -200,16 +200,16 @@ export function StaffRequestDetail() {
             <div className="min-w-0">
               <h2
                 id="request-title"
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 font-display text-[1.75rem] leading-none uppercase sm:text-3xl lg:text-[2.5rem]"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 font-bold text-[1.75rem] leading-none sm:text-3xl lg:text-[2.5rem]"
               >
                 <span className="flex size-11 items-center justify-center rounded-md bg-white/15">
                   <Icon aria-hidden="true" className="size-7" />
                 </span>
                 {t(`help.type.${request.type}`)}
-                <span className="tabular-nums text-sea-ink">#{request.refCode}</span>
+                <span className="tabular-nums text-white">#{request.refCode}</span>
                 <StatusBadge status={status} />
               </h2>
-              <p className="mt-2 text-base text-sea-ink">
+              <p className="mt-2 text-base text-white">
                 {t('staff.received', {
                   time: formatRelativeTime(Date.parse(request.receivedAt), i18n.language),
                 })}{' '}
@@ -297,7 +297,7 @@ export function StaffRequestDetail() {
           <section aria-labelledby="who-where" className="flex flex-col gap-3">
             <h3
               id="who-where"
-              className="border-b-2 border-chart pb-2 font-display text-2xl leading-none uppercase"
+              className="border-b-2 border-ink pb-2 font-bold text-2xl leading-none"
             >
               {t('staff.detailsHeading')}
             </h3>
@@ -307,7 +307,7 @@ export function StaffRequestDetail() {
                   key={term}
                   className="grid gap-1 border-b border-rule py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4"
                 >
-                  <dt className={`${LABEL} pt-0.5 text-chart-2`}>{term}</dt>
+                  <dt className={`${LABEL} pt-0.5 text-ink-2`}>{term}</dt>
                   <dd className="text-base break-words">{value}</dd>
                 </div>
               ))}
@@ -328,7 +328,7 @@ export function StaffRequestDetail() {
 
           {timeline && timeline.duplicates.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h3 className="border-b-2 border-chart pb-2 font-display text-2xl leading-none uppercase">
+              <h3 className="border-b-2 border-ink pb-2 font-bold text-2xl leading-none">
                 {t('staff.duplicatesHeading')}
               </h3>
               <ul className="flex flex-wrap gap-2">
@@ -336,7 +336,7 @@ export function StaffRequestDetail() {
                   <li key={d.id}>
                     <Link
                       to={`/staff/requests/${d.id}`}
-                      className="flex min-h-11 items-center rounded-md border border-rule bg-white px-3 text-base font-semibold text-sea"
+                      className="flex min-h-11 items-center rounded-md border border-rule bg-white px-3 text-base font-semibold text-safe"
                     >
                       #{d.refCode}
                       {d.hasPhoto && (
@@ -365,7 +365,7 @@ function BackLink({ onSea }: { onSea?: boolean }) {
     <Link
       to="/staff"
       className={`-ml-1 flex min-h-11 items-center gap-2 self-start rounded-md px-1 text-base font-semibold underline-offset-4 hover:underline ${
-        onSea ? 'text-white focus-visible:shadow-none focus-visible:outline-white' : 'text-sea'
+        onSea ? 'text-white focus-visible:shadow-none focus-visible:outline-white' : 'text-safe'
       }`}
     >
       <ArrowLeft aria-hidden="true" className="size-5" />

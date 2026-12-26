@@ -11,15 +11,10 @@ import {
   UserRoundPen,
   type LucideIcon,
 } from 'lucide-react';
-import { LABEL } from '../components/bulletin';
 import { combinedDelivery, DeliveryStatus } from '../components/DeliveryStatus';
-import {
-  BUTTON_INK,
-  BUTTON_OUTLINE,
-  FieldError,
-  LINK_SEA,
-  useFieldStyles,
-} from '../components/Field';
+import { paintProps } from '../components/Court';
+import { BUTTON_MAIN, BUTTON_OUTLINE, FieldError, LINK } from '../components/Field';
+import { inputClass, labelClass, legendClass } from '../components/formStyles';
 import { ResidentPage } from '../components/ResidentPage';
 import { StorageProblem } from '../components/StorageProblem';
 import { useProfile } from '../hooks/useProfile';
@@ -53,7 +48,6 @@ function useLatestGroup(): LocalCheckIn[] | undefined {
  */
 export function Safe() {
   const { t, i18n } = useTranslation();
-  const styles = useFieldStyles();
   const { loaded, profile, noStorage } = useProfile();
   const { meta, facilities, barangays } = useReference();
   const online = useConnectivity();
@@ -79,10 +73,11 @@ export function Safe() {
     [facilities, profile?.barangayId],
   );
 
-  if (!loaded) return null;
+  // Before the phone's storage is read: the zone only, so Home's green half has a screen to grow into.
+  if (!loaded) return <div {...paintProps('safe', 'court-safe flex-1')} />;
   if (noStorage) {
     return (
-      <ResidentPage title={t('home.imSafe')}>
+      <ResidentPage title={t('home.imSafe')} paint="safe">
         <StorageProblem />
       </ResidentPage>
     );
@@ -164,29 +159,27 @@ export function Safe() {
     : '';
 
   return (
-    <ResidentPage title={t('home.imSafe')} intro={t('home.imSafeHint')} form>
+    <ResidentPage title={t('home.imSafe')} intro={t('home.imSafeHint')} paint="safe" form>
       <div className="flex flex-col gap-8">
         {latestFirst && latestDelivery && (
           <section
             aria-labelledby="safe-last"
-            className={`flex flex-col gap-3 rounded-md border-2 bg-white p-4 lg:p-5 ${
-              justSent ? 'border-chart' : 'border-rule'
-            }`}
+            className={`flex flex-col gap-4 rounded-md p-5 lg:p-6 ${justSent ? 'bg-safe-wash' : 'bg-wash'}`}
           >
-            <h3 id="safe-last" className={`${LABEL} text-chart-2`}>
+            <h3 id="safe-last" className="text-heading">
               {justSent ? t('safe.doneTitle') : t('safe.lastHeading')}
             </h3>
             <div>
               <p className="text-lg font-bold break-words">
                 {latest!.map((c) => c.personName).join(', ')}
               </p>
-              <p className="text-base text-chart-2">
+              <p className="text-base text-ink-2">
                 {latestPlace} · {formatRelativeTime(latestFirst.createdAt, i18n.language)}
               </p>
             </div>
             <DeliveryStatus state={latestDelivery} label={t(`safe.${latestDelivery}`)} />
             <div className="flex flex-col gap-2 sm:flex-row">
-              <button type="button" onClick={share} className={`${BUTTON_INK} flex-1`}>
+              <button type="button" onClick={share} className={`${BUTTON_MAIN} flex-1`}>
                 <Share2 aria-hidden="true" className="size-5" />
                 {t('safe.tellFamily')}
               </button>
@@ -203,9 +196,9 @@ export function Safe() {
           </section>
         )}
 
-        <form onSubmit={submit} className="flex flex-col gap-6">
+        <form onSubmit={submit} className="flex flex-col gap-8">
           <fieldset className="flex flex-col gap-2">
-            <legend className={styles.legend}>{t('safe.whereHeading')}</legend>
+            <legend className={legendClass}>{t('safe.whereHeading')}</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {(['home', 'center'] as const).map((option) => {
                 const Icon = WHERE_ICONS[option];
@@ -213,8 +206,10 @@ export function Safe() {
                 return (
                   <label
                     key={option}
-                    className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-md border-2 bg-white px-3 py-2 text-base font-semibold transition-colors duration-150 ease-out has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-chart ${
-                      chosen ? 'border-chart' : 'border-rule hover:border-chart-2'
+                    className={`flex min-h-20 cursor-pointer items-center gap-3.5 rounded-md border-2 px-4 py-3 text-base leading-snug font-semibold transition-colors duration-150 has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ink ${
+                      chosen
+                        ? 'border-safe bg-safe text-white'
+                        : 'border-ink/35 bg-white hover:border-ink/60'
                     }`}
                   >
                     <input
@@ -224,25 +219,19 @@ export function Safe() {
                       onChange={() => setWhere(option)}
                       className="sr-only"
                     />
-                    <span
-                      className={`flex size-11 shrink-0 items-center justify-center rounded-md transition-colors duration-150 ease-out ${
-                        chosen ? 'bg-chart text-white' : 'bg-paper text-chart'
-                      }`}
-                    >
-                      <Icon aria-hidden="true" className="size-6" />
-                    </span>
+                    <Icon aria-hidden="true" className="size-9 shrink-0" strokeWidth={1.9} />
                     {t(option === 'home' ? 'safe.atHome' : 'safe.atCenter')}
                   </label>
                 );
               })}
             </div>
             {where === 'center' && (
-              <label className={`mt-2 flex flex-col gap-1 ${styles.label}`}>
+              <label className={`mt-2 flex flex-col gap-1 ${labelClass}`}>
                 {t('safe.chooseCenter')}
                 <select
                   value={facilityId}
                   onChange={(e) => setFacilityId(e.target.value ? Number(e.target.value) : '')}
-                  className={`${styles.input} font-normal`}
+                  className={`${inputClass} font-normal`}
                 >
                   <option value="">—</option>
                   {centers.map((c) => (
@@ -255,12 +244,12 @@ export function Safe() {
             )}
           </fieldset>
 
-          <fieldset className="flex min-w-0 flex-col gap-2 border-t border-rule pt-6">
-            <legend className={`${styles.legend} float-left w-full`}>{t('safe.whoHeading')}</legend>
-            <ul className="border-t-2 border-chart">
+          <fieldset className="flex min-w-0 flex-col gap-2">
+            <legend className={`${legendClass} float-left w-full`}>{t('safe.whoHeading')}</legend>
+            <ul className="border-t border-rule">
               {people.map((person) => (
                 <li key={person.key} className="border-b border-rule">
-                  <label className="flex min-h-14 items-center gap-3 text-base font-semibold">
+                  <label className="flex min-h-16 items-center gap-4 text-lg font-semibold">
                     <input
                       type="checkbox"
                       checked={!unticked.has(person.key)}
@@ -272,30 +261,26 @@ export function Safe() {
                           return next;
                         })
                       }
-                      className="size-6 shrink-0"
+                      className="size-7 shrink-0"
                     />
                     <span className="min-w-0 break-words">{person.label}</span>
                   </label>
                 </li>
               ))}
             </ul>
-            <Link to="/me" className={LINK_SEA}>
+            <Link to="/me" className={LINK}>
               <UserRoundPen aria-hidden="true" className="size-5" />
               {t('safe.editHousehold')}
             </Link>
           </fieldset>
 
-          <div className="flex flex-col gap-3 border-t-2 border-chart pt-6">
+          <div className="flex flex-col gap-3">
             {error && (
               <div role="alert">
                 <FieldError>{error}</FieldError>
               </div>
             )}
-            <button
-              type="submit"
-              disabled={busy}
-              className={`${BUTTON_INK} min-h-16 gap-3 font-display text-2xl leading-none uppercase lg:min-h-18 lg:text-[1.75rem]`}
-            >
+            <button type="submit" disabled={busy} className={`${BUTTON_MAIN} min-h-17 text-xl`}>
               <ShieldCheck aria-hidden="true" className="size-7" />
               {justSent ? t('safe.another') : t('safe.send')}
             </button>

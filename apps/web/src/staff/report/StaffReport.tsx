@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Printer, WifiOff } from 'lucide-react';
 import { Alert } from '../../components/Alert';
-import { LABEL } from '../../components/bulletin';
+import { LABEL } from '../../components/formStyles';
 import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
@@ -83,26 +83,21 @@ export default function StaffReport() {
         </Alert>
       )}
       {online && summary.error != null && <LoadProblem error={summary.error} onRetry={loadAll} />}
-      {!data && summary.loading && (
-        <p className="text-base text-chart-2">{t('dashboard.loading')}</p>
-      )}
+      {!data && summary.loading && <p className="text-base text-ink-2">{t('dashboard.loading')}</p>}
 
       {data && (
         <article className="flex flex-col gap-8 print:gap-5" aria-labelledby="report-heading">
           {/* The report's own head: who, what, when — what a printed copy needs to stand alone. */}
-          <header className="flex flex-col gap-1 border-b-2 border-chart pb-3">
-            <p className={`${LABEL} text-chart-2`}>
+          <header className="flex flex-col gap-1 border-b-2 border-ink pb-3">
+            <p className={`${LABEL} text-ink-2`}>
               {meta?.org.name} · {t('report.kind')}
             </p>
-            <h3
-              id="report-heading"
-              className="font-display text-3xl leading-none uppercase lg:text-[2.5rem]"
-            >
+            <h3 id="report-heading" className="font-bold text-3xl leading-none lg:text-[2.5rem]">
               {data.incident
                 ? `${t(`incident.type.${data.incident.type}`)}: ${data.incident.name}`
                 : t('report.lastDays')}
             </h3>
-            <p className="text-base text-chart-2 tabular-nums">
+            <p className="text-base text-ink-2 tabular-nums">
               {t('report.period', {
                 from: formatDateTime(data.from, lang),
                 to: data.incident?.closedAt
@@ -133,7 +128,7 @@ export default function StaffReport() {
 
           <Centers centers={centers} />
 
-          <p className="border-t border-rule pt-3 text-sm text-chart-2">{t('report.footer')}</p>
+          <p className="border-t border-rule pt-3 text-sm text-ink-2">{t('report.footer')}</p>
         </article>
       )}
     </div>

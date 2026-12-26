@@ -46,7 +46,7 @@ export function PossibleDuplicate({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border-2 border-chart bg-white p-4">
+    <section className="flex flex-col gap-3 rounded-md border-2 border-ink bg-white p-4">
       <h3 className="flex items-center gap-2 text-lg font-bold">
         <CopyPlus aria-hidden="true" className="size-5" />
         {t('staff.duplicateHeading')}
@@ -74,7 +74,7 @@ export function PossibleDuplicate({
         </button>
       </div>
       {blocked !== null ? (
-        <p className="text-sm text-chart-2">{blocked}</p>
+        <p className="text-sm text-ink-2">{blocked}</p>
       ) : (
         actionError && <FieldError>{actionError}</FieldError>
       )}

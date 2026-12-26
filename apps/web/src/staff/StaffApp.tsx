@@ -134,8 +134,8 @@ function StaffNav({ isAdmin, requestScreen }: { isAdmin: boolean; requestScreen:
               aria-current={active ? 'page' : undefined}
               className={`flex min-h-14 flex-col items-center justify-center gap-0.5 border-b-[3px] px-1.5 pt-[3px] text-center text-xs leading-tight font-semibold transition-colors duration-150 ease-out min-[360px]:text-sm sm:flex-row sm:gap-2 sm:px-3 sm:text-base ${
                 active
-                  ? 'border-chart text-chart'
-                  : 'border-transparent text-chart-2 hover:border-rule hover:text-chart'
+                  ? 'border-ink text-ink'
+                  : 'border-transparent text-ink-2 hover:border-rule hover:text-ink'
               }`}
             >
               <Icon aria-hidden="true" className="size-5" />

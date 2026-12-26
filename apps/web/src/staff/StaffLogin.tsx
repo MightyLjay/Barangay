@@ -57,13 +57,13 @@ function DemoSignIn() {
   return (
     <section
       aria-labelledby="demo-heading"
-      className="flex flex-col gap-4 rounded-md border-2 border-chart/15 bg-white p-4 lg:p-5"
+      className="flex flex-col gap-4 rounded-md border-2 border-ink/15 bg-white p-4 lg:p-5"
     >
       <div className="flex flex-col gap-1">
-        <h3 id="demo-heading" className="text-xl font-bold text-chart">
+        <h3 id="demo-heading" className="text-xl font-bold text-ink">
           {t('staff.demoTitle')}
         </h3>
-        <p className="text-base text-chart-2">{t('staff.demoHint')}</p>
+        <p className="text-base text-ink-2">{t('staff.demoHint')}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {DEMO_ROLES.map(({ role, icon: Icon }) => (
@@ -72,7 +72,7 @@ function DemoSignIn() {
             type="button"
             disabled={busy !== null}
             onClick={() => void start(role)}
-            className="flex min-h-16 items-center gap-3 rounded-md bg-chart px-4 py-3 text-left text-white hover:bg-chart-2 disabled:opacity-60"
+            className="flex min-h-16 items-center gap-3 rounded-md bg-ink px-4 py-3 text-left text-white hover:bg-ink-2 disabled:opacity-60"
           >
             {busy === role ? (
               <LoaderCircle aria-hidden="true" className="size-6 shrink-0 animate-spin" />
@@ -91,7 +91,7 @@ function DemoSignIn() {
         ))}
       </div>
       {slow && (
-        <p role="status" className="text-base text-chart">
+        <p role="status" className="text-base text-ink">
           {t('staff.demoWaking')}
         </p>
       )}
@@ -119,7 +119,7 @@ function ServerStarting() {
   return (
     <p
       role="status"
-      className="flex items-start gap-3 rounded-md border-2 border-chart/15 bg-white p-4 text-base text-chart"
+      className="flex items-start gap-3 rounded-md border-2 border-ink/15 bg-white p-4 text-base text-ink"
     >
       <LoaderCircle
         aria-hidden="true"
@@ -168,11 +168,11 @@ export function StaffLogin() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={t('staff.loginTitle')}>
-        <p className="text-base text-chart-2">{t('staff.loginHint')}</p>
+        <p className="text-base text-ink-2">{t('staff.loginHint')}</p>
       </PageHeader>
 
       {session?.expired && (
-        <p className="border-l-4 border-chart bg-white px-4 py-3 text-base font-medium text-chart">
+        <p className="border-l-4 border-ink bg-white px-4 py-3 text-base font-medium text-ink">
           {waiting > 0 ? t('staff.expiredPending', { count: waiting }) : t('staff.expired')}
         </p>
       )}
@@ -182,12 +182,12 @@ export function StaffLogin() {
       {meta?.demo && (
         <>
           <DemoSignIn />
-          <h3 className="text-lg font-bold text-chart">{t('staff.demoOr')}</h3>
+          <h3 className="text-lg font-bold text-ink">{t('staff.demoOr')}</h3>
         </>
       )}
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-base font-semibold text-chart">
+        <label className="flex flex-col gap-1 text-base font-semibold text-ink">
           {t('staff.email')}
           <input
             type="email"
@@ -198,7 +198,7 @@ export function StaffLogin() {
             className={inputClass}
           />
         </label>
-        <label className="flex flex-col gap-1 text-base font-semibold text-chart">
+        <label className="flex flex-col gap-1 text-base font-semibold text-ink">
           {t('staff.password')}
           <input
             type="password"
@@ -209,7 +209,7 @@ export function StaffLogin() {
           />
         </label>
         {session && (
-          <p className="text-sm text-chart-2">
+          <p className="text-sm text-ink-2">
             {t('staff.otherUserWarning', { name: session.user.name })}
           </p>
         )}
@@ -221,7 +221,7 @@ export function StaffLogin() {
         <button
           type="submit"
           disabled={busy}
-          className="flex min-h-14 items-center justify-center gap-2 rounded-md bg-chart px-4 text-lg font-bold text-white hover:bg-chart-2 disabled:opacity-60"
+          className="flex min-h-14 items-center justify-center gap-2 rounded-md bg-ink px-4 text-lg font-bold text-white hover:bg-ink-2 disabled:opacity-60"
         >
           <LogIn aria-hidden="true" className="size-6" />
           {busy ? t('staff.signingIn') : t('staff.signIn')}

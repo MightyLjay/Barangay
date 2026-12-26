@@ -5,18 +5,19 @@
   },
   "home": {
     "needHeading": "Ano ang kailangan mo?",
-    "requestHelp": "Humingi ng Tulong",
-    "requestHelpHint": "Rescue, medikal, pagkain, tubig, o matutuluyan",
-    "imSafe": "Ligtas Ako",
-    "imSafeHint": "Ipaalam sa barangay at pamilya na ligtas ka",
-    "infoHeading": "Impormasyon",
-    "evacuationCenters": "Mga Evacuation Center",
-    "evacuationCentersHint": "Mga lokasyon at bakanteng espasyo",
-    "hotlines": "Mga Hotline",
-    "hotlinesHint": "Mga numerong pang-emergency",
-    "seeAllCenters_one": "Tingnan ang {{count}} evacuation center",
-    "seeAllCenters_other": "Tingnan ang lahat ng {{count}} evacuation center",
-    "allHotlines": "Lahat ng hotline"
+    "requestHelp": "Humingi ng tulong",
+    "requestHelpHint": "Rescue, medikal, pagkain, tubig o matutuluyan",
+    "imSafe": "Ligtas ako",
+    "imSafeHint": "Ipaalam sa barangay at pamilya",
+    "evacuationCenters": "Mga evacuation center",
+    "hotlines": "Mga hotline",
+    "worksOffline": "Gumagana kahit walang signal.",
+    "noAlerts": "Wala pang abiso",
+    "spacesLeft_one": "bakanteng puwesto",
+    "spacesLeft_other": "bakanteng puwesto",
+    "noSpaces": "walang bakante",
+    "notOpen": "hindi bukas ngayon",
+    "spaceUnknown": "hindi pa nabibilang ang puwesto"
   },
   "emergency": {
     "hotlineLabel": "Emergency hotline",
@@ -108,7 +109,8 @@
     "figFree": "Natitirang puwesto",
     "colPoint": "Relief point",
     "listLabel": "Aling listahan",
-    "tabCentersShort": "Mga center"
+    "tabCentersShort": "Mga center",
+    "sortNearestShort": "Malapit"
   },
   "hotlines": {
     "national": "Pambansang emergency hotline",
@@ -116,16 +118,21 @@
     "barangay": "Barangay {{name}}",
     "callAria": "Tawagan ang {{label}}, {{number}}",
     "intro": "Pindutin ang numero para tumawag. Gumagana ito kahit walang mobile data: dumadaan ang tawag sa network ng telepono.",
-    "noLocal": "Hindi pa nagdaragdag ang {{org}} ng sarili nitong mga numero. Lalabas ang mga ito rito, at gagana kahit walang signal kapag na-save na."
+    "noLocal": "Hindi pa nagdaragdag ang {{org}} ng sarili nitong mga numero. Lalabas ang mga ito rito, at gagana kahit walang signal kapag na-save na.",
+    "sayHeading": "Ano ang sasabihin kapag tumawag",
+    "sayWhere": "Nasaan ka: barangay, kalye, palatandaan",
+    "sayWhat": "Ano ang nangyayari",
+    "sayHowMany": "Ilang tao ang nangangailangan ng tulong",
+    "sayNumber": "Ang number mo, sakaling maputol ang tawag"
   },
   "nav": {
     "myInfo": "Aking impormasyon",
-    "myInfoHint": "Pangalan, barangay at kasama sa bahay",
     "home": "Simula",
     "main": "Pangunahing menu",
     "about": "Tungkol sa app na ito",
-    "openMenu": "Menu",
-    "closeMenu": "Isara ang menu"
+    "centers": "Center",
+    "hotlines": "Hotline",
+    "me": "Ako"
   },
   "privacy": {
     "title": "Abiso sa privacy",
@@ -229,7 +236,6 @@
     "waiting_other": "{{count}} update ang naka-save sa telepono, naghihintay ng signal"
   },
   "help": {
-    "intro": "Sabihin sa mga responder ang kailangan mo. Gumagana kahit walang signal: naka-save ang request sa teleponong ito at kusang ipapadala.",
     "typeHeading": "Ano ang kailangan mo?",
     "typeRequired": "Piliin kung anong tulong ang kailangan mo.",
     "type": {
@@ -263,8 +269,6 @@
     "barangayRequired": "Piliin ang inyong barangay.",
     "landmark": "Palatandaan o address",
     "landmarkHint": "Kalye, kulay ng bahay, o kalapit na lugar, hal. tabi ng kapilya",
-    "contactHeading": "Contact at detalye (hindi kailangan)",
-    "contactHint": "Para matawagan ka ng responder. Puwedeng iwanang blangko.",
     "name": "Pangalan mo",
     "phone": "Mobile number",
     "notes": "Dapat malaman ng mga responder",
@@ -350,15 +354,14 @@
       "current": "ito ang hinihintay ngayon",
       "todo": "hindi pa"
     },
-    "nextHeading": "Ano ang susunod",
-    "next": {
-      "saved": "Agad sa teleponong ito, kahit walang signal.",
-      "sent": "Kusang ipinapadala kapag may signal. May matatanggap kang reference number.",
-      "acknowledged": "Makikita ito ng responders ng iyong barangay sa kanilang board.",
-      "en_route": "Mamarkahan nila kapag papunta na sila sa iyo.",
-      "resolved": "Isasara nila kapag ligtas ka na."
-    },
-    "nextSms": "Walang mobile data? I-text ang TULONG at ang kailangan mo sa {{number}} mula sa kahit anong telepono."
+    "next": "Susunod",
+    "dangerCall": "Nasa panganib ngayon? Tumawag sa 911",
+    "stepOf": "{{n}} sa {{total}}",
+    "lastHeading": "Paano ka nila matatawagan?",
+    "lastHint": "Hindi kailangang punan ang mga ito. Puwede nang ipadala.",
+    "typeElse": "Iba pa",
+    "typeElseHint": "Mailalarawan mo ito sa huling hakbang",
+    "worksOffline": "Gumagana kahit walang signal: naka-save ang request sa teleponong ito at kusang ipapadala."
   },
   "staff": {
     "loginOffline": "Kailangan ng internet para mag-sign in. Subukan ulit kapag may signal."
@@ -433,8 +436,8 @@
     "label": "Demo",
     "banner": "Kathang-isip na datos para subukan ang app. Nire-reset ito araw-araw. Sa totoong emergency, tumawag sa 911.",
     "noSignal": "Subukan nang walang signal",
-    "noSignalShort": "Walang signal",
-    "bannerShort": "Kathang-isip na datos, nire-reset araw-araw."
+    "noSignalShort": "Subukan: walang signal",
+    "bannerShort": "halimbawa"
   },
   "supplies": {
     "label": "Mga relief supply",
@@ -458,6 +461,7 @@
   },
   "windSignal": {
     "tag": "Signal No. {{n}}",
-    "source": "Tropical Cyclone Wind Signal ng PAGASA para sa lugar na ito, ayon sa LGU"
+    "source": "Tropical Cyclone Wind Signal ng PAGASA para sa lugar na ito, ayon sa LGU",
+    "label": "Signal No."
   }
 }

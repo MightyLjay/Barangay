@@ -1,78 +1,74 @@
 import { useTranslation } from 'react-i18next';
-import { Phone } from 'lucide-react';
+import { MapPin, MessageCircleWarning, Phone, PhoneCall, Smartphone, Users } from 'lucide-react';
 import type { Hotline } from '@barangay/shared';
-import { TABLE_HEAD } from '../components/bulletin';
 import { ResidentPage } from '../components/ResidentPage';
 import { NotDownloaded, useFreshness } from '../components/DataFreshness';
 import { useReference } from '../hooks/useReference';
 import { telHref } from '../lib/format';
 
-type Row = { id: number | string; label: string; number: string };
-
-/** One group of numbers as a ruled table: who, then the number to tap, set large. */
-function HotlineTable({
-  id,
-  title,
-  rows,
-  emergency,
-}: {
-  id: string;
-  title: string;
-  rows: Row[];
-  emergency?: boolean;
-}) {
+/** One group of numbers. The whole row calls: name, then the number in large figures. */
+function HotlineGroup({ id, title, rows }: { id: string; title: string; rows: Hotline[] }) {
   const { t } = useTranslation();
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h3 id={id} className="font-display text-2xl leading-none uppercase lg:text-3xl">
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h3 id={id} className="text-heading">
         {title}
       </h3>
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className={TABLE_HEAD}>
-            <th scope="col" className="pr-4 pb-2 font-normal">
-              {t('bulletin.colHotline')}
-            </th>
-            <th scope="col" className="pb-2 font-normal">
-              {t('bulletin.colNumber')}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((h) => (
-            <tr key={h.id} className="border-b border-rule">
-              <th scope="row" className="py-2 pr-4 text-left font-semibold">
-                {h.label}
-              </th>
-              <td className="py-2 text-right sm:text-left">
-                <a
-                  href={telHref(h.number)}
-                  aria-label={t('hotlines.callAria', { label: h.label, number: h.number })}
-                  className={`inline-flex min-h-12 items-center gap-2.5 font-display text-2xl leading-none whitespace-nowrap tabular-nums underline-offset-4 hover:underline sm:text-[1.75rem] ${
-                    emergency ? 'text-help' : 'text-chart'
-                  }`}
-                >
-                  <span
-                    className={`flex size-9 shrink-0 items-center justify-center rounded-full text-white ${
-                      emergency ? 'bg-help' : 'bg-chart'
-                    }`}
-                  >
-                    <Phone aria-hidden="true" className="size-[1.125rem]" strokeWidth={2.25} />
-                  </span>
+      <ul className="flex flex-col divide-y divide-rule">
+        {rows.map((h) => (
+          <li key={h.id}>
+            <a
+              href={telHref(h.number)}
+              aria-label={t('hotlines.callAria', { label: h.label, number: h.number })}
+              className="group flex min-h-20 items-center gap-4 rounded-md py-3 transition-colors duration-150 hover:bg-wash active:bg-wash lg:-mx-4 lg:px-4"
+            >
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+                <span className="text-base leading-snug">{h.label}</span>
+                <span className="text-2xl leading-tight font-bold tracking-[-0.02em] whitespace-nowrap">
                   {h.number}
-                </a>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                </span>
+              </span>
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-safe text-white transition-colors duration-150 group-hover:bg-safe-dark">
+                <Phone aria-hidden="true" className="size-6" strokeWidth={2.25} />
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const SAY = [
+  { key: 'sayWhere', icon: MapPin },
+  { key: 'sayWhat', icon: MessageCircleWarning },
+  { key: 'sayHowMany', icon: Users },
+  { key: 'sayNumber', icon: Smartphone },
+] as const;
+
+/** What the person who answers will ask, to have ready before calling. */
+function WhatToSay() {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="hotlines-say" className="flex flex-col gap-2">
+      <h3 id="hotlines-say" className="text-heading">
+        {t('hotlines.sayHeading')}
+      </h3>
+      <ol className="flex flex-col divide-y divide-rule">
+        {SAY.map(({ key, icon: Icon }) => (
+          <li key={key} className="flex min-h-18 items-center gap-4 py-3 text-lg leading-snug">
+            <Icon aria-hidden="true" className="size-8 shrink-0 text-safe" />
+            {t(`hotlines.${key}`)}
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
 /**
- * Emergency numbers. 911 is built in, so it shows even before the first download.
- * Then the LGU's own hotlines, then barangay-specific ones.
+ * Emergency numbers. 911 is built in and fills the red zone, so it shows even before the first
+ * download. Then the LGU's own hotlines, then barangay-specific ones.
  */
 export function Hotlines() {
   const { t } = useTranslation();
@@ -92,30 +88,43 @@ export function Hotlines() {
   return (
     <ResidentPage
       title={t('home.hotlines')}
+      paint="help"
       stamp={stamp}
       aside={button}
       intro={t('hotlines.intro')}
+      band={
+        <a
+          href="tel:911"
+          aria-label={t('hotlines.callAria', {
+            label: t('emergency.hotlineLabel'),
+            number: '911',
+          })}
+          className="group flex items-center justify-between gap-4 rounded-md bg-white px-5 py-3 text-help lg:px-7 lg:py-6"
+        >
+          <span className="flex flex-col">
+            <span className="text-[5.5rem] leading-[0.9] font-bold tracking-[-0.05em] lg:text-[8.5rem]">
+              911
+            </span>
+            <span className="text-base leading-tight font-semibold">
+              {t('emergency.hotlineLabel')}
+            </span>
+          </span>
+          <span className="flex size-18 shrink-0 items-center justify-center rounded-full bg-help text-white transition-transform duration-300 ease-court group-hover:scale-105 lg:size-24">
+            <PhoneCall aria-hidden="true" className="size-9 lg:size-12" strokeWidth={2.25} />
+          </span>
+        </a>
+      }
     >
-      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:gap-y-10">
-        <HotlineTable
-          id="hotlines-national"
-          title={t('hotlines.national')}
-          rows={[{ id: 911, label: t('emergency.hotlineLabel'), number: '911' }]}
-          emergency
-        />
-
+      <div className="flex flex-col gap-10 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-x-16">
         {local.length > 0 ? (
-          <HotlineTable id="hotlines-local" title={t('hotlines.local')} rows={local} />
+          <HotlineGroup id="hotlines-local" title={t('hotlines.local')} rows={local} />
         ) : (
           meta !== undefined && (
-            <section aria-labelledby="hotlines-local" className="flex flex-col gap-3">
-              <h3
-                id="hotlines-local"
-                className="font-display text-2xl leading-none uppercase lg:text-3xl"
-              >
+            <section aria-labelledby="hotlines-local" className="flex flex-col gap-2">
+              <h3 id="hotlines-local" className="text-heading">
                 {t('hotlines.local')}
               </h3>
-              <p className="border-t-2 border-chart pt-3 text-base text-chart-2">
+              <p className="max-w-prose text-base text-ink-2">
                 {t('hotlines.noLocal', { org: meta.org.name })}
               </p>
             </section>
@@ -125,7 +134,7 @@ export function Hotlines() {
         {barangays
           .filter((b) => byBarangay.has(b.id))
           .map((b) => (
-            <HotlineTable
+            <HotlineGroup
               key={b.id}
               id={`hotlines-${b.id}`}
               title={t('hotlines.barangay', { name: b.name })}
@@ -134,6 +143,7 @@ export function Hotlines() {
           ))}
 
         {loaded && meta === undefined && <NotDownloaded />}
+        <WhatToSay />
       </div>
     </ResidentPage>
   );

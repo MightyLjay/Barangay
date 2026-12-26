@@ -1,12 +1,12 @@
 import { CircleAlert, CircleCheck, Clock } from 'lucide-react';
 import type { DeliveryState } from '../lib/db';
 
-// Honest labels (DESIGN §7): "saved on phone" is never shown as "sent". In the bulletin look the
-// icon carries the state: a clock while it waits on the phone, a sea check once it has arrived.
+// Honest labels (DESIGN §7): "saved on phone" is never shown as "sent". The icon
+// says it too: a clock while it waits on the phone, a green check once it has arrived.
 const STYLES: Record<DeliveryState, { icon: typeof Clock; className: string }> = {
-  queued: { icon: Clock, className: 'text-chart' },
-  sent: { icon: CircleCheck, className: 'text-sea' },
-  rejected: { icon: CircleAlert, className: 'text-chart' },
+  queued: { icon: Clock, className: 'text-ink' },
+  sent: { icon: CircleCheck, className: 'text-safe' },
+  rejected: { icon: CircleAlert, className: 'text-ink' },
 };
 
 export function DeliveryStatus({ state, label }: { state: DeliveryState; label: string }) {

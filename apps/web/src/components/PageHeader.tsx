@@ -22,12 +22,12 @@ export function PageHeader({
     <div className="flex flex-col gap-2">
       <Link
         to={backTo}
-        className="flex min-h-11 items-center gap-2 self-start text-base font-semibold text-sea underline-offset-4 hover:underline"
+        className="flex min-h-11 items-center gap-2 self-start text-base font-semibold text-safe underline-offset-4 hover:underline"
       >
         <ArrowLeft aria-hidden="true" className="size-5" />
         {t('common.back')}
       </Link>
-      <h2 className="border-b-2 border-chart pb-3 font-display text-[1.75rem] leading-none uppercase sm:text-3xl lg:text-[2.5rem]">
+      <h2 className="border-b-2 border-ink pb-3 font-bold text-[1.75rem] leading-none sm:text-3xl lg:text-[2.5rem]">
         {title}
       </h2>
       {children}

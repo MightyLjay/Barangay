@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { beforeEach, expect, it } from 'vitest';
 import type { Alert } from '@barangay/shared';
-import { AlertTrack } from '../src/components/AlertTrack';
+import { AlertList } from '../src/components/HomeAlerts';
 import { db } from '../src/lib/db';
 import { all, openScreens, pageText, until } from './screen';
 
@@ -34,23 +34,20 @@ const saveAlerts = (alerts: Alert[]) =>
 
 beforeEach(() => db.meta.clear());
 
-it('draws the newest five alerts, however many the barangays got', async () => {
+it('lists the newest five alerts, newest first, however many the barangays got', async () => {
   // Five for everyone and two for each of three barangays: a phone without a profile gets them all.
   await saveAlerts([
     ...[1, 2, 3, 4, 5].map((id) => alert(id, id * 10)),
     ...[6, 7, 8].flatMap((id) => [alert(id, id * 10, id), alert(id + 10, id * 10 + 5, id)]),
   ]);
-  const { page } = openScreens({ '/': createElement(AlertTrack) }, '/');
+  const { page } = openScreens({ '/': createElement(AlertList) }, '/');
   await until(() => expect(pageText()).toContain('Alert 1'));
-  // The start of the emergency, five alerts and "now": all in one row with a line through them.
-  const points = page.querySelectorAll('[id^="bulletin-point-"]');
-  expect(points).toHaveLength(7);
   expect(page.innerHTML).not.toContain('undefined');
-  expect(all('[id^="bulletin-point-alert-"]', /./).map((p) => p.id.split('-').at(-1))).toEqual([
-    '5',
-    '4',
-    '3',
-    '2',
+  expect(all('[data-alert]', /./).map((item) => item.dataset.alert)).toEqual([
     '1',
+    '2',
+    '3',
+    '4',
+    '5',
   ]);
 });

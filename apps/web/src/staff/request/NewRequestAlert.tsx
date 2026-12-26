@@ -69,7 +69,7 @@ export function NewRequestAlert() {
         <div className="order-2 flex w-full flex-wrap gap-2 sm:w-auto">
           <Link
             to={`/staff/requests/${first.id}`}
-            className={`${onBand} flex-1 bg-white whitespace-nowrap text-chart hover:bg-sea-wash sm:flex-none`}
+            className={`${onBand} flex-1 bg-white whitespace-nowrap text-ink hover:bg-safe-wash sm:flex-none`}
           >
             {t('staff.openOther', { ref: first.refCode })}
           </Link>

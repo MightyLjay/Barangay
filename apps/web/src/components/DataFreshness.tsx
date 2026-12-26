@@ -3,20 +3,26 @@ import { CloudDownload, RefreshCw } from 'lucide-react';
 import { useConnectivity, useDeviceOnline } from '../hooks/useConnectivity';
 import { useNow, useRefresh } from '../hooks/useReference';
 import type { MetaRecord } from '../lib/db';
-import { formatClock, formatRelativeTime } from '../lib/format';
-import { SEA_BUTTON } from './ResidentPage';
+import { formatClock, formatDay, formatRelativeTime, sameDay } from '../lib/format';
+import { ZONE_BUTTON } from './ResidentPage';
 
 /**
- * How old the information is — trust matters when a center may have filled up an hour ago —
- * as the bulletin's "as of" stamp in a screen's sea band, with a refresh button for when there is
- * signal. `stamp` goes under the title, `button` opposite it.
+ * How old the information is — trust matters when a center may have filled up an hour ago — with a
+ * refresh button for when there is signal. `stamp` goes under the title, `button` opposite it.
  */
 export function useFreshness(meta: MetaRecord | undefined) {
   const fetchedAt = meta?.fetchedAt;
   const { t, i18n } = useTranslation();
+  const lang = i18n.language;
   const online = useConnectivity();
   const { refresh, busy, failed } = useRefresh(meta);
-  useNow();
+  const now = useNow();
+
+  /** "1:31 PM", with the day when it isn't today. */
+  const when = (time: number) =>
+    sameDay(time, now)
+      ? formatClock(time, lang)
+      : `${formatClock(time, lang)} · ${formatDay(time, lang)}`;
 
   const stamp =
     fetchedAt === undefined ? null : (
@@ -27,10 +33,9 @@ export function useFreshness(meta: MetaRecord | undefined) {
             ? t('data.refreshFailed')
             : meta?.copy
               ? t('data.demoCopy')
-              : `${t('bulletin.asOf', { time: formatClock(fetchedAt, i18n.language) })} · ${t(
-                  'data.savedShort',
-                  { time: formatRelativeTime(fetchedAt, i18n.language) },
-                )}`}
+              : `${t('bulletin.asOf', { time: when(fetchedAt) })} · ${t('data.savedShort', {
+                  time: formatRelativeTime(fetchedAt, lang),
+                })}`}
       </p>
     );
 
@@ -41,13 +46,13 @@ export function useFreshness(meta: MetaRecord | undefined) {
         onClick={refresh}
         disabled={busy}
         aria-label={t('common.refresh')}
-        className={SEA_BUTTON}
+        title={t('common.refresh')}
+        className={ZONE_BUTTON}
       >
         <RefreshCw
           aria-hidden="true"
-          className={`size-5 ${busy ? 'motion-safe:animate-spin' : ''}`}
+          className={`size-6 ${busy ? 'motion-safe:animate-spin' : ''}`}
         />
-        <span className="hidden sm:inline">{t('common.refresh')}</span>
       </button>
     ) : null;
 
@@ -62,13 +67,13 @@ export function NotDownloaded() {
   const { t } = useTranslation();
   const deviceOnline = useDeviceOnline();
   return (
-    <div className="flex items-start gap-3 rounded-md border border-sea/40 bg-sea-wash p-4">
-      <CloudDownload aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-sea" />
+    <div className="flex items-start gap-3 rounded-md bg-safe-wash p-5">
+      <CloudDownload aria-hidden="true" className="mt-0.5 size-7 shrink-0 text-safe" />
       <div>
-        <p className="text-lg font-bold">
+        <p className="text-lg font-semibold">
           {t(deviceOnline ? 'data.connecting' : 'data.notDownloaded')}
         </p>
-        <p className="text-base text-chart-2">
+        <p className="text-base text-ink-2">
           {t(deviceOnline ? 'data.connectingHint' : 'data.notDownloadedHint')}
         </p>
       </div>

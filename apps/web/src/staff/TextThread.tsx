@@ -77,18 +77,18 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
     <section aria-labelledby={`${ids}-title`} className="flex flex-col gap-3">
       <h3
         id={`${ids}-title`}
-        className="flex items-center gap-2 border-b-2 border-chart pb-2 font-display text-2xl leading-none uppercase"
+        className="flex items-center gap-2 border-b-2 border-ink pb-2 font-bold text-2xl leading-none"
       >
         <MessageSquareText aria-hidden="true" className="size-6" />
         {t('thread.title')}
       </h3>
 
       {!data ? (
-        <p className="text-base text-chart-2">
+        <p className="text-base text-ink-2">
           {online ? t('dashboard.loading') : t('thread.offline')}
         </p>
       ) : data.items.length === 0 ? (
-        <p className="text-base text-chart-2">{t('thread.none')}</p>
+        <p className="text-base text-ink-2">{t('thread.none')}</p>
       ) : (
         <ol className="flex flex-col gap-3">
           {data.items.map((message) => (
@@ -103,7 +103,7 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
             <label htmlFor={`${ids}-reply`} className="text-base font-semibold">
               {t('thread.replyLabel')}
             </label>
-            <p id={`${ids}-hint`} className="text-sm text-chart-2">
+            <p id={`${ids}-hint`} className="text-sm text-ink-2">
               {t('thread.replyHint', { phone: data.phone })}
             </p>
             <textarea
@@ -116,24 +116,24 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
               className={`${inputClass} py-2`}
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span id={`${ids}-count`} className="text-sm text-chart-2 tabular-nums">
+              <span id={`${ids}-count`} className="text-sm text-ink-2 tabular-nums">
                 {t('thread.count', { count: body.trim().length, texts })}
               </span>
               <button
                 type="button"
                 onClick={() => void send()}
                 disabled={!online || busy || !body.trim()}
-                className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-chart px-4 text-base font-semibold text-white transition-colors duration-150 ease-out hover:bg-chart-2 disabled:opacity-50"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-ink px-4 text-base font-semibold text-white transition-colors duration-150 ease-out hover:bg-ink-2 disabled:opacity-50"
               >
                 <Send aria-hidden="true" className="size-5" />
                 {busy ? t('thread.sending') : t('thread.send')}
               </button>
             </div>
-            {!online && <p className="text-sm text-chart-2">{t('thread.offline')}</p>}
+            {!online && <p className="text-sm text-ink-2">{t('thread.offline')}</p>}
             {error && <FieldError>{error}</FieldError>}
           </div>
         ) : (
-          <p className="text-sm text-chart-2">{t('thread.noPhone')}</p>
+          <p className="text-sm text-ink-2">{t('thread.noPhone')}</p>
         ))}
     </section>
   );
@@ -152,13 +152,13 @@ function Bubble({ message, time }: { message: SmsMessage; time: string }) {
       <p
         className={`max-w-[85%] rounded-md px-3 py-2 text-base break-words whitespace-pre-line ${
           incoming
-            ? 'rounded-bl-[3px] border border-rule bg-white text-chart'
-            : 'rounded-br-[3px] bg-sea text-white'
+            ? 'rounded-bl-[3px] border border-rule bg-white text-ink'
+            : 'rounded-br-[3px] bg-safe text-white'
         }`}
       >
         {message.body}
       </p>
-      <span className="text-sm text-chart-2 tabular-nums">
+      <span className="text-sm text-ink-2 tabular-nums">
         {time}
         {!incoming && ` · ${t(`thread.status.${message.status}`)}`}
       </span>

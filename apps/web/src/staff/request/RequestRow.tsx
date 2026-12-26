@@ -33,22 +33,22 @@ export const RequestRow = memo(function RequestRow({
     <li>
       <Link
         to={`/staff/requests/${request.id}`}
-        className={`flex items-start gap-3 rounded-md border bg-white px-4 py-3 hover:bg-paper ${
-          status === 'new' ? 'border-2 border-chart' : 'border-rule'
+        className={`flex items-start gap-3 rounded-md border bg-white px-4 py-3 hover:bg-wash ${
+          status === 'new' ? 'border-2 border-ink' : 'border-rule'
         }`}
       >
-        <Icon aria-hidden="true" className="mt-1 size-7 shrink-0 text-chart" />
+        <Icon aria-hidden="true" className="mt-1 size-7 shrink-0 text-ink" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-lg font-bold text-chart">{t(`help.type.${request.type}`)}</span>
-            <span className="text-base text-chart-2">#{request.refCode}</span>
+            <span className="text-lg font-bold text-ink">{t(`help.type.${request.type}`)}</span>
+            <span className="text-base text-ink-2">#{request.refCode}</span>
             <StatusBadge status={status} />
           </span>
-          <span className="text-base text-chart">
+          <span className="text-base text-ink">
             {t('staff.people', { count: request.peopleCount })} · {barangay}
             {request.landmark ? ` — ${request.landmark}` : ''}
           </span>
-          <span className="text-sm text-chart-2">
+          <span className="text-sm text-ink-2">
             {since}
             {request.assignedToName
               ? ` · ${t('staff.assigned', { name: request.assignedToName })}`
@@ -76,7 +76,7 @@ export const RequestRow = memo(function RequestRow({
             </span>
           )}
         </span>
-        <ChevronRight aria-hidden="true" className="mt-1 size-5 shrink-0 text-chart-2" />
+        <ChevronRight aria-hidden="true" className="mt-1 size-5 shrink-0 text-ink-2" />
       </Link>
     </li>
   );
@@ -106,7 +106,7 @@ function Flag({
   return (
     <span
       className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-sm font-medium ${
-        tone === 'amber' ? 'bg-white text-chart' : 'bg-paper text-chart-2'
+        tone === 'amber' ? 'bg-white text-ink' : 'bg-wash text-ink-2'
       }`}
     >
       {Icon && <Icon aria-hidden="true" className="size-4" />}

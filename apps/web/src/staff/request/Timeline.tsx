@@ -16,13 +16,13 @@ export function Timeline({
   const { t, i18n } = useTranslation();
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="border-b-2 border-chart pb-2 font-display text-2xl leading-none uppercase">
+      <h3 className="border-b-2 border-ink pb-2 font-bold text-2xl leading-none">
         {t('staff.timelineHeading')}
       </h3>
       {timeline ? (
         <>
           {!online && (
-            <p className="text-sm text-chart-2">
+            <p className="text-sm text-ink-2">
               {t('staff.timelineOffline', {
                 time: formatRelativeTime(timeline.fetchedAt, i18n.language),
               })}
@@ -37,7 +37,7 @@ export function Timeline({
                 {event.note && event.kind !== 'merged' && event.kind !== 'merged_in' && (
                   <span className="text-base">“{event.note}”</span>
                 )}
-                <span className="text-sm text-chart-2 tabular-nums">
+                <span className="text-sm text-ink-2 tabular-nums">
                   {time(event.at)} ·{' '}
                   {event.actor === 'staff'
                     ? (event.actorName ?? '—')
@@ -50,7 +50,7 @@ export function Timeline({
           </ol>
         </>
       ) : (
-        <p className="text-base text-chart-2">{t('staff.timelineNone')}</p>
+        <p className="text-base text-ink-2">{t('staff.timelineNone')}</p>
       )}
     </section>
   );

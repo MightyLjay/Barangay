@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleCheck, FileText } from 'lucide-react';
 import { Alert } from '../components/Alert';
-import { BUTTON_INK } from '../components/Field';
+import { BUTTON_MAIN } from '../components/Field';
 import { PrivacyNotice } from '../components/PrivacyNotice';
 import { ResidentPage } from '../components/ResidentPage';
 import { useProfile } from '../hooks/useProfile';
@@ -35,8 +35,8 @@ export function Privacy() {
         )}
         <PrivacyNotice />
         {askAgain && (
-          <div className="flex flex-col gap-4 border-t-2 border-chart pt-6">
-            <label className="flex min-h-12 items-center gap-3 rounded-md border border-rule bg-white px-3 text-base font-semibold">
+          <div className="flex flex-col gap-4">
+            <label className="flex min-h-14 items-center gap-3 rounded-md bg-wash px-4 py-2 text-base font-semibold">
               <input
                 type="checkbox"
                 checked={agreed}
@@ -53,11 +53,11 @@ export function Privacy() {
                 setAccepted(true);
                 window.scrollTo({ top: 0 });
               }}
-              className={`${BUTTON_INK} min-h-14 text-lg`}
+              className={`${BUTTON_MAIN} min-h-16 text-xl`}
             >
               {t('privacy.continue')}
             </button>
-            <p className="text-base text-chart-2">{t('privacy.changedDecline')}</p>
+            <p className="text-base text-ink-2">{t('privacy.changedDecline')}</p>
           </div>
         )}
       </div>

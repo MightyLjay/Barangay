@@ -1,16 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { OPEN_HELP_STATUSES, type DashboardReport, type DashboardSummary } from '@barangay/shared';
-import { LABEL } from '../../components/bulletin';
+import { LABEL } from '../../components/formStyles';
 import { formatCount } from '../../lib/format';
 import { reportHour } from './time';
 
 export function Head({ id, title, note }: { id: string; title: string; note?: string }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b-2 border-chart pb-2">
-      <h4 id={id} className="font-display text-2xl leading-none uppercase">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b-2 border-ink pb-2">
+      <h4 id={id} className="font-bold text-2xl leading-none">
         {title}
       </h4>
-      {note && <p className="text-sm text-chart-2">{note}</p>}
+      {note && <p className="text-sm text-ink-2">{note}</p>}
     </div>
   );
 }
@@ -58,12 +58,12 @@ export function Figures({ data }: { data: DashboardSummary }) {
     ],
   ];
   return (
-    <dl className="grid grid-cols-2 border-t-2 border-chart sm:grid-cols-3 lg:grid-cols-6 print:grid-cols-6">
+    <dl className="grid grid-cols-2 border-t-2 border-ink sm:grid-cols-3 lg:grid-cols-6 print:grid-cols-6">
       {figures.map(([label, value, sub]) => (
         <div key={label} className="flex flex-col gap-1 border-b border-rule py-3 pr-3">
-          <dt className={`${LABEL} text-chart-2`}>{label}</dt>
-          <dd className="font-display text-4xl leading-none tabular-nums">{value}</dd>
-          {sub && <dd className="text-sm text-chart-2">{sub}</dd>}
+          <dt className={`${LABEL} text-ink-2`}>{label}</dt>
+          <dd className="font-bold text-4xl leading-none tabular-nums">{value}</dd>
+          {sub && <dd className="text-sm text-ink-2">{sub}</dd>}
         </div>
       ))}
     </dl>
@@ -124,7 +124,7 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
               x={left - 6}
               y={y(v) + 4}
               textAnchor="end"
-              className="fill-chart-2 text-[11px] tabular-nums"
+              className="fill-ink-2 text-[11px] tabular-nums"
             >
               {v}
             </text>
@@ -139,14 +139,14 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
               y={y(b.received)}
               height={10 + plotH - y(b.received)}
               rx="2"
-              className="fill-sea"
+              className="fill-safe"
             />
           ) : null,
         )}
         <path
           d={line}
           fill="none"
-          className="stroke-chart"
+          className="stroke-ink"
           strokeWidth="2.5"
           strokeLinejoin="round"
         />
@@ -155,7 +155,7 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
           x2={W - 8}
           y1={10 + plotH}
           y2={10 + plotH}
-          className="stroke-chart"
+          className="stroke-ink"
           strokeWidth="2"
         />
         {items.map((b, i) =>
@@ -165,7 +165,7 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
               x={left + i * colW + colW / 2}
               y={H - 8}
               textAnchor="middle"
-              className="fill-chart-2 text-[11px] tabular-nums"
+              className="fill-ink-2 text-[11px] tabular-nums"
             >
               {reportHour(b.from, lang, hours >= 12)}
             </text>
@@ -174,11 +174,11 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
       </svg>
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 rounded-[2px] bg-sea" />
+          <span aria-hidden="true" className="size-3 rounded-[2px] bg-safe" />
           {t('report.legendReceived')}
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-[3px] w-4 bg-chart" />
+          <span aria-hidden="true" className="h-[3px] w-4 bg-ink" />
           {t('report.legendOpen')}
         </li>
       </ul>
@@ -224,11 +224,11 @@ export function AckTimes({
                   width={`${(row.value / max) * 100}%`}
                   height="16"
                   rx="2"
-                  className={row.wait ? 'fill-signal-amber' : 'fill-sea'}
+                  className={row.wait ? 'fill-signal' : 'fill-safe'}
                 />
               )}
             </svg>
-            <span className="text-right font-display text-xl leading-none tabular-nums">
+            <span className="text-right font-bold text-xl leading-none tabular-nums">
               {formatCount(row.value, lang)}
             </span>
           </li>

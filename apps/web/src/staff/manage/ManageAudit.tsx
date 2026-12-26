@@ -53,13 +53,13 @@ export default function ManageAudit() {
         <table className="w-full min-w-[44rem] border-collapse text-base">
           <thead>
             <tr className="border-b-2 border-rule text-left">
-              <th scope="col" className="px-4 py-2 font-semibold text-chart-2">
+              <th scope="col" className="px-4 py-2 font-semibold text-ink-2">
                 {t('manage.auditWhen')}
               </th>
-              <th scope="col" className="px-4 py-2 font-semibold text-chart-2">
+              <th scope="col" className="px-4 py-2 font-semibold text-ink-2">
                 {t('manage.auditWho')}
               </th>
-              <th scope="col" className="px-4 py-2 font-semibold text-chart-2">
+              <th scope="col" className="px-4 py-2 font-semibold text-ink-2">
                 {t('manage.auditWhat')}
               </th>
             </tr>
@@ -67,21 +67,19 @@ export default function ManageAudit() {
           <tbody>
             {entries.map((entry) => (
               <tr key={entry.id} className="border-b border-rule align-top last:border-0">
-                <td className="px-4 py-2 whitespace-nowrap text-chart tabular-nums">
+                <td className="px-4 py-2 whitespace-nowrap text-ink tabular-nums">
                   {formatDateTime(entry.createdAt, i18n.language)}
                 </td>
-                <td className="px-4 py-2 text-chart">
-                  {entry.actorName ?? t('staff.actorSystem')}
-                </td>
+                <td className="px-4 py-2 text-ink">{entry.actorName ?? t('staff.actorSystem')}</td>
                 <td className="px-4 py-2">
                   <details>
                     {/* The summary's text is the action name below (the rule can't see it). */}
                     {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
-                    <summary className="cursor-pointer font-mono text-sm text-chart">
+                    <summary className="cursor-pointer font-mono text-sm text-ink">
                       {entry.action}
                       {entry.entityId ? ` · ${entry.entityType} ${entry.entityId}` : ''}
                     </summary>
-                    <pre className="mt-2 max-h-80 overflow-auto rounded bg-paper p-3 text-xs text-chart">
+                    <pre className="mt-2 max-h-80 overflow-auto rounded bg-wash p-3 text-xs text-ink">
                       {JSON.stringify({ before: entry.before, after: entry.after }, null, 2)}
                     </pre>
                   </details>

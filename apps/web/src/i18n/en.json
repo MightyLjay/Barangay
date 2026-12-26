@@ -5,18 +5,19 @@
   },
   "home": {
     "needHeading": "What do you need?",
-    "requestHelp": "Request Help",
-    "requestHelpHint": "Rescue, medical, food, water, or shelter",
-    "imSafe": "I'm Safe",
-    "imSafeHint": "Let your barangay and family know you are safe",
-    "infoHeading": "Information",
-    "evacuationCenters": "Evacuation Centers",
-    "evacuationCentersHint": "Locations and available space",
+    "requestHelp": "Request help",
+    "requestHelpHint": "Rescue, medical, food, water or shelter",
+    "imSafe": "I'm safe",
+    "imSafeHint": "Tell your barangay and your family",
+    "evacuationCenters": "Evacuation centers",
     "hotlines": "Hotlines",
-    "hotlinesHint": "Emergency contact numbers",
-    "seeAllCenters_one": "See the evacuation center",
-    "seeAllCenters_other": "See all {{count}} evacuation centers",
-    "allHotlines": "All hotlines"
+    "worksOffline": "Works with no signal.",
+    "noAlerts": "No alerts yet",
+    "spacesLeft_one": "space left",
+    "spacesLeft_other": "spaces left",
+    "noSpaces": "no spaces left",
+    "notOpen": "not open now",
+    "spaceUnknown": "spaces not counted yet"
   },
   "emergency": {
     "hotlineLabel": "Emergency hotline",
@@ -108,7 +109,8 @@
     "figFree": "Spaces left",
     "colPoint": "Relief point",
     "listLabel": "Which list",
-    "tabCentersShort": "Centers"
+    "tabCentersShort": "Centers",
+    "sortNearestShort": "Nearest"
   },
   "hotlines": {
     "national": "National emergency hotline",
@@ -116,16 +118,21 @@
     "barangay": "Barangay {{name}}",
     "callAria": "Call {{label}}, {{number}}",
     "intro": "Tap a number to call. These work without mobile data: calls go over the phone network.",
-    "noLocal": "{{org}} has not added its own numbers yet. They will appear here, and work without signal once saved."
+    "noLocal": "{{org}} has not added its own numbers yet. They will appear here, and work without signal once saved.",
+    "sayHeading": "What to say when you call",
+    "sayWhere": "Where you are: barangay, street, a landmark",
+    "sayWhat": "What is happening",
+    "sayHowMany": "How many people need help",
+    "sayNumber": "Your number, in case the call is cut"
   },
   "nav": {
     "myInfo": "My information",
-    "myInfoHint": "Your name, barangay and household",
     "home": "Home",
     "main": "Main menu",
     "about": "About this app",
-    "openMenu": "Menu",
-    "closeMenu": "Close menu"
+    "centers": "Centers",
+    "hotlines": "Hotlines",
+    "me": "Me"
   },
   "privacy": {
     "title": "Privacy notice",
@@ -229,7 +236,6 @@
     "waiting_other": "{{count}} updates saved on this phone, waiting for signal"
   },
   "help": {
-    "intro": "Tell responders what you need. It works without signal: your request is saved on this phone and sent automatically.",
     "typeHeading": "What do you need?",
     "typeRequired": "Choose what kind of help you need.",
     "type": {
@@ -263,8 +269,6 @@
     "barangayRequired": "Choose your barangay.",
     "landmark": "Landmark or address",
     "landmarkHint": "Street, house color, or a nearby place, e.g. beside the chapel",
-    "contactHeading": "Contact and details (optional)",
-    "contactHint": "So responders can call you back. Leave blank if you prefer.",
     "name": "Your name",
     "phone": "Mobile number",
     "notes": "Anything responders should know",
@@ -350,15 +354,14 @@
       "current": "waiting on this now",
       "todo": "not yet"
     },
-    "nextHeading": "What happens next",
-    "next": {
-      "saved": "On this phone at once, even with no signal.",
-      "sent": "By itself when there is signal. You get a reference number.",
-      "acknowledged": "Your barangay's responders see it on their board.",
-      "en_route": "They mark it when they set out to you.",
-      "resolved": "They close it when you are safe."
-    },
-    "nextSms": "No mobile data at all? Text TULONG and what you need to {{number}} from any phone."
+    "next": "Next",
+    "dangerCall": "In danger now? Call 911",
+    "stepOf": "{{n}} of {{total}}",
+    "lastHeading": "How can they reach you?",
+    "lastHint": "Nothing here is required. You can send now.",
+    "typeElse": "Something else",
+    "typeElseHint": "You can describe it in the last step",
+    "worksOffline": "Works with no signal: your request is saved on this phone and sent by itself."
   },
   "staff": {
     "loginOffline": "Signing in needs internet. Try again when you have signal."
@@ -433,8 +436,8 @@
     "label": "Demo",
     "banner": "Fictional data for trying the app. It resets every day. In a real emergency, call 911.",
     "noSignal": "Try with no signal",
-    "noSignalShort": "No signal",
-    "bannerShort": "Fictional data, reset every day."
+    "noSignalShort": "Try with no signal",
+    "bannerShort": "made-up data"
   },
   "supplies": {
     "label": "Relief supplies",
@@ -458,6 +461,7 @@
   },
   "windSignal": {
     "tag": "Signal No. {{n}}",
-    "source": "PAGASA Tropical Cyclone Wind Signal for this area, as the LGU relays it"
+    "source": "PAGASA Tropical Cyclone Wind Signal for this area, as the LGU relays it",
+    "label": "Signal No."
   }
 }

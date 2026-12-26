@@ -68,13 +68,11 @@ export default function ManageBarangays() {
             className="flex min-h-16 items-center gap-3 border-b border-rule px-4 py-2 last:border-0"
           >
             <div className="min-w-0 flex-1">
-              <p
-                className={`text-base font-semibold ${b.archived ? 'text-chart-2' : 'text-chart'}`}
-              >
+              <p className={`text-base font-semibold ${b.archived ? 'text-ink-2' : 'text-ink'}`}>
                 {b.name}
                 {b.archived && ` · ${t('manage.archived')}`}
               </p>
-              <p className="text-sm text-chart-2">
+              <p className="text-sm text-ink-2">
                 {b.psgcCode ? `PSGC ${b.psgcCode}` : t('manage.noPsgc')}
                 {b.centerLat == null && ` · ${t('manage.noCenter')}`}
               </p>
@@ -161,7 +159,7 @@ function BarangayForm({
 
   return (
     <form ref={form} onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
-      <h3 className="text-lg font-bold text-chart">
+      <h3 className="text-lg font-bold text-ink">
         {barangay ? barangay.name : t('manage.addBarangay')}
       </h3>
       <Field label={t('manage.barangayName')} error={errors.name}>
@@ -201,22 +199,22 @@ function BarangayForm({
           />
         </Field>
       </div>
-      <p className="-mt-2 text-sm text-chart-2">{t('manage.centerHint')}</p>
+      <p className="-mt-2 text-sm text-ink-2">{t('manage.centerHint')}</p>
       {barangay && (
-        <label className="flex min-h-11 items-start gap-3 text-base text-chart">
+        <label className="flex min-h-11 items-start gap-3 text-base text-ink">
           <input
             type="checkbox"
             checked={archived}
             onChange={(e) => setArchived(e.target.checked)}
-            className="mt-1 size-5 accent-chart"
+            className="mt-1 size-5 accent-ink"
           />
           <span>
             <span className="font-semibold">{t('manage.archiveLabel')}</span>
-            <span className="block text-sm text-chart-2">{t('manage.archiveBarangayHint')}</span>
+            <span className="block text-sm text-ink-2">{t('manage.archiveBarangayHint')}</span>
           </span>
         </label>
       )}
-      {failure && <p className="text-base font-medium text-chart">{failure}</p>}
+      {failure && <p className="text-base font-medium text-ink">{failure}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy} className={primaryButton}>
           <Save aria-hidden="true" className="size-5" />

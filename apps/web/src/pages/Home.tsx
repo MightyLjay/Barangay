@@ -1,155 +1,92 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
-import {
-  ChevronRight,
-  CircleCheck,
-  LifeBuoy,
-  Phone,
-  School,
-  ShieldCheck,
-  UserRound,
-} from 'lucide-react';
+import { ChevronRight, CircleCheck, LifeBuoy } from 'lucide-react';
 import { Alert } from '../components/Alert';
-import { ActionCard } from '../components/ActionCard';
-import { AlertTrack } from '../components/AlertTrack';
-import { CentersTable, HotlinesTable } from '../components/HomePanels';
+import { AlertList, AlertStrip } from '../components/HomeAlerts';
+import { HomeCenters } from '../components/HomeCenters';
+import { HomeCourt } from '../components/HomeCourt';
 import { PrivacyChanged } from '../components/PrivacyChanged';
-import { ServiceList, ServiceRow } from '../components/ServiceList';
 import { useHomeHelpRequests } from '../hooks/useHelpRequests';
+import { useReference } from '../hooks/useReference';
 
 /**
- * Home reads like the latest bulletin for the resident's barangay, top to bottom:
- * 1. The bulletin band: the emergency, its alerts plotted as a dated track, the newest open.
- * 2. Requests for help still open on this phone, or just refused or lost, if any.
- * 3. Request Help (solid red, the only one) beside I'm Safe (ink outline).
- * 4. A changed privacy notice to read again, if any (below the actions, never above them).
- * 5. Laptops: the centers and hotlines tables side by side. Phones: links to those screens.
+ * Home is one painted court that fills the screen: Request help and I'm safe are its two halves,
+ * the signal is in the center circle, and the newest alert runs along the bottom. Whoever already
+ * asked for help sees how that is going there too.
  */
 export function Home() {
   const { t } = useTranslation();
+  const { meta } = useReference();
   const removed = (useLocation().state as { removed?: boolean } | null)?.removed;
-  const openRequests = useHomeHelpRequests();
 
   return (
-    <>
-      {/* Phones: the two actions first, as tiles, so Request Help is on the first screen even on a
-          small phone in Tagalog. Wider screens show the bulletin first and the cards below it. */}
-      <section
-        aria-labelledby="home-need-phone"
-        className="mx-auto grid w-full max-w-xl grid-cols-2 gap-2 px-4 pt-4 pb-4 md:hidden"
-      >
-        <h2 id="home-need-phone" className="sr-only">
-          {t('home.needHeading')}
-        </h2>
-        <ActionCard
-          compact
-          to="/help"
-          tone="help"
-          icon={LifeBuoy}
-          title={t('home.requestHelp')}
-          description={t('home.requestHelpHint')}
-        />
-        <ActionCard
-          compact
-          to="/safe"
-          tone="safe"
-          icon={ShieldCheck}
-          title={t('home.imSafe')}
-          description={t('home.imSafeHint')}
-        />
-      </section>
-      <AlertTrack />
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-8 px-4 pt-5 pb-8 lg:max-w-6xl lg:gap-12 lg:px-8 lg:py-10">
-        {removed && (
+    <div className="flex flex-1 flex-col">
+      <HomeCourt incident={meta?.incident ?? null} />
+      {removed && (
+        <div className="bg-safe-wash">
           <Alert tone="success" icon={CircleCheck}>
             {t('profile.removed')}
           </Alert>
-        )}
-
-        {openRequests.length > 0 && (
-          <section className="flex flex-col gap-2" aria-label={t('help.openHeading')}>
-            {openRequests.map((request) => (
-              <Link
-                key={request.id}
-                to={`/help/${request.id}`}
-                className="flex min-h-16 items-center gap-3 rounded-md border-2 border-help bg-white px-4 py-3 transition-colors duration-150 ease-out hover:bg-red-50"
-              >
-                <LifeBuoy aria-hidden="true" className="size-6 shrink-0 text-help" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-base font-bold text-chart">
-                    {t('help.openTitle', { type: t(`help.type.${request.type}`) })}
-                    {request.refCode ? ` · ${t('help.ref', { ref: request.refCode })}` : ''}
-                  </span>
-                  <span className="text-base text-chart-2">
-                    {request.lostAt
-                      ? t('help.state.lost')
-                      : request.delivery === 'rejected'
-                        ? `${t('help.state.rejected')}. ${t('help.rejectedExplain')}`
-                        : request.cancelRequested
-                          ? t('help.state.cancelling')
-                          : request.delivery === 'queued'
-                            ? t('help.state.queued')
-                            : t(`help.status.${request.status}`)}
-                  </span>
-                </span>
-                <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-help" />
-              </Link>
-            ))}
-          </section>
-        )}
-
-        <PrivacyChanged className="md:hidden" />
-        <section aria-labelledby="home-need" className="hidden flex-col gap-4 md:flex">
-          <h2 id="home-need" className="font-display text-3xl leading-none uppercase">
-            {t('home.needHeading')}
-          </h2>
-          <div className="grid grid-cols-2 gap-4">
-            <ActionCard
-              to="/help"
-              tone="help"
-              icon={LifeBuoy}
-              title={t('home.requestHelp')}
-              description={t('home.requestHelpHint')}
-            />
-            <ActionCard
-              to="/safe"
-              tone="safe"
-              icon={ShieldCheck}
-              title={t('home.imSafe')}
-              description={t('home.imSafeHint')}
-            />
-          </div>
-          <PrivacyChanged />
-        </section>
-
-        <div className="lg:hidden">
-          <ServiceList title={t('home.infoHeading')}>
-            <ServiceRow
-              to="/centers"
-              icon={School}
-              title={t('home.evacuationCenters')}
-              description={t('home.evacuationCentersHint')}
-            />
-            <ServiceRow
-              to="/hotlines"
-              icon={Phone}
-              title={t('home.hotlines')}
-              description={t('home.hotlinesHint')}
-            />
-            <ServiceRow
-              to="/me"
-              icon={UserRound}
-              title={t('nav.myInfo')}
-              description={t('nav.myInfoHint')}
-            />
-          </ServiceList>
         </div>
-
-        <div className="hidden gap-12 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <CentersTable />
-          <HotlinesTable />
-        </div>
+      )}
+      <OpenRequests />
+      <div className="grid lg:min-h-48 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <AlertStrip />
+        <HomeCenters />
       </div>
+    </div>
+  );
+}
+
+/**
+ * Under Home's first screen, for whoever scrolls: every alert. The frame puts it there (Layout), so
+ * the court can fill the first screen whatever strips are above it.
+ */
+export function HomeBelow() {
+  return (
+    <>
+      <PrivacyChanged />
+      <AlertList />
     </>
+  );
+}
+
+/** Requests for help still open on this phone, or just refused or lost, if any. */
+function OpenRequests() {
+  const { t } = useTranslation();
+  const requests = useHomeHelpRequests();
+  if (requests.length === 0) return null;
+  return (
+    <section aria-label={t('help.openHeading')} className="flex flex-col divide-y-2 divide-rule">
+      {requests.map((request) => (
+        <Link
+          key={request.id}
+          to={`/help/${request.id}`}
+          className="flex min-h-18 items-center gap-3.5 bg-white px-5 py-3 -outline-offset-4 transition-colors duration-150 hover:bg-wash focus-visible:shadow-none sm:px-6 lg:px-14 lg:py-4"
+        >
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-help text-white">
+            <LifeBuoy aria-hidden="true" className="size-6" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-base leading-snug font-bold">
+              {t('help.openTitle', { type: t(`help.type.${request.type}`) })}
+              {request.refCode ? ` · ${t('help.ref', { ref: request.refCode })}` : ''}
+            </span>{' '}
+            <span className="text-base leading-snug text-ink-2">
+              {request.lostAt
+                ? t('help.state.lost')
+                : request.delivery === 'rejected'
+                  ? `${t('help.state.rejected')}. ${t('help.rejectedExplain')}`
+                  : request.cancelRequested
+                    ? t('help.state.cancelling')
+                    : request.delivery === 'queued'
+                      ? t('help.state.queued')
+                      : t(`help.status.${request.status}`)}
+            </span>
+          </span>
+          <ChevronRight aria-hidden="true" className="size-6 shrink-0" />
+        </Link>
+      ))}
+    </section>
   );
 }

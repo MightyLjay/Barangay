@@ -10,7 +10,8 @@ import {
   type UiLanguage,
 } from '@barangay/shared';
 import type { ProfileForm as ProfileValues } from '../lib/resident';
-import { BUTTON_INK, FieldError, useFieldStyles } from './Field';
+import { BUTTON_MAIN, FieldError } from './Field';
+import { hintClass, inputClass, labelClass, legendClass } from './formStyles';
 
 type Props = {
   barangays: Barangay[];
@@ -25,7 +26,6 @@ type Errors = Partial<Record<'displayName' | 'barangayId' | 'phone', string>>;
 export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props) {
   const { t, i18n } = useTranslation();
   const ids = useId();
-  const styles = useFieldStyles();
   const [displayName, setDisplayName] = useState(initial?.displayName ?? '');
   const [chosen, setChosen] = useState<number | ''>(initial?.barangayId ?? '');
   const [phone, setPhone] = useState(initial?.phone ?? '');
@@ -83,21 +83,19 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
 
   if (barangays.length === 0) {
     return (
-      <p className="rounded-md border-2 border-chart bg-white p-4 text-base">
-        {t('profile.noBarangays')}
-      </p>
+      <p className="rounded-md bg-signal p-4 text-base font-medium">{t('profile.noBarangays')}</p>
     );
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-10">
       <fieldset className="flex flex-col gap-4">
-        <legend className={`${styles.legend} float-left w-full`}>{t('profile.aboutYou')}</legend>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-name`} className={styles.label}>
+        <legend className={`${legendClass} float-left w-full`}>{t('profile.aboutYou')}</legend>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${ids}-name`} className={labelClass}>
             {t('profile.name')}
           </label>
-          <p id={`${ids}-name-hint`} className={styles.hint}>
+          <p id={`${ids}-name-hint`} className={hintClass}>
             {t('profile.nameHint')}
           </p>
           <input
@@ -108,15 +106,15 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
             maxLength={80}
             aria-invalid={Boolean(errors.displayName)}
             aria-describedby={`${ids}-name-hint ${ids}-name-error`}
-            className={styles.input}
+            className={inputClass}
           />
           {errors.displayName && (
             <FieldError id={`${ids}-name-error`}>{errors.displayName}</FieldError>
           )}
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-brgy`} className={styles.label}>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${ids}-brgy`} className={labelClass}>
             {t('profile.barangay')}
           </label>
           <select
@@ -125,7 +123,7 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
             onChange={(e) => setChosen(e.target.value ? Number(e.target.value) : '')}
             aria-invalid={Boolean(errors.barangayId)}
             aria-describedby={`${ids}-brgy-error`}
-            className={styles.input}
+            className={inputClass}
           >
             <option value="">{t('profile.chooseBarangay')}</option>
             {barangays.map((b) => (
@@ -139,11 +137,11 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
           )}
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-phone`} className={styles.label}>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${ids}-phone`} className={labelClass}>
             {t('profile.phone')}
           </label>
-          <p id={`${ids}-phone-hint`} className={styles.hint}>
+          <p id={`${ids}-phone-hint`} className={hintClass}>
             {t('profile.phoneHint')}
           </p>
           <input
@@ -155,7 +153,7 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
             onChange={(e) => setPhone(e.target.value)}
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={`${ids}-phone-hint ${ids}-phone-error`}
-            className={styles.input}
+            className={inputClass}
           />
           {errors.phone && <FieldError id={`${ids}-phone-error`}>{errors.phone}</FieldError>}
           {phone.trim() && (
@@ -172,15 +170,15 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
         </div>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-3 border-t border-rule pt-6">
-        <legend className={`${styles.legend} float-left w-full`}>{t('profile.household')}</legend>
-        <p className={`${styles.hint} -mt-1`}>{t('profile.householdHint')}</p>
+      <fieldset className="flex flex-col gap-3">
+        <legend className={`${legendClass} float-left w-full`}>{t('profile.household')}</legend>
+        <p className={`${hintClass} -mt-1`}>{t('profile.householdHint')}</p>
         {household.length > 0 && (
-          <ul className="border-t-2 border-chart">
+          <ul className="border-t border-rule">
             {household.map((member, index) => (
               <li
                 key={member.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-2 border-b border-rule py-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-2 border-b border-rule py-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto]"
               >
                 <label className="flex flex-col gap-1 text-sm font-semibold">
                   {t('profile.memberName')}
@@ -191,7 +189,7 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
                     // Only right after "Add household member" was pressed: typing goes to the new row.
                     // eslint-disable-next-line jsx-a11y/no-autofocus
                     autoFocus={index === household.length - 1 && !member.name}
-                    className={styles.input}
+                    className={inputClass}
                   />
                 </label>
                 <label className="col-span-1 row-start-2 flex flex-col gap-1 text-sm font-semibold sm:row-start-auto">
@@ -203,7 +201,7 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
                         ageGroup: e.target.value as HouseholdMember['ageGroup'],
                       })
                     }
-                    className={styles.input}
+                    className={inputClass}
                   >
                     {AGE_GROUPS.map((group) => (
                       <option key={group} value={group}>
@@ -216,7 +214,7 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
                   type="button"
                   onClick={() => setHousehold((rows) => rows.filter((m) => m.id !== member.id))}
                   aria-label={t('profile.removeMember', { name: member.name || '—' })}
-                  className="col-start-2 row-start-1 flex size-12 shrink-0 items-center justify-center rounded-md border border-rule bg-white text-chart-2 transition-colors duration-150 ease-out hover:border-chart hover:text-chart sm:col-start-3"
+                  className="col-start-2 row-start-1 flex size-13 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-150 hover:bg-wash hover:text-ink sm:col-start-3"
                 >
                   <Trash2 aria-hidden="true" className="size-5" />
                 </button>
@@ -233,7 +231,7 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
                 { id: crypto.randomUUID(), name: '', ageGroup: 'adult' },
               ])
             }
-            className="flex min-h-12 items-center justify-center gap-2 rounded-md border-2 border-dashed border-chart-2/60 bg-white text-base font-semibold transition-colors duration-150 ease-out hover:border-chart"
+            className="flex min-h-13 items-center justify-center gap-2 rounded-full border-2 border-dashed border-ink/50 bg-white text-base font-semibold transition-colors duration-150 hover:border-ink"
           >
             <Plus aria-hidden="true" className="size-5" />
             {t('profile.addMember')}
@@ -241,13 +239,13 @@ export function ProfileForm({ barangays, initial, submitLabel, onSubmit }: Props
         )}
       </fieldset>
 
-      <div className="flex flex-col gap-3 border-t-2 border-chart pt-6">
+      <div className="flex flex-col gap-3">
         {notSaved && (
           <div role="alert">
             <FieldError>{t('common.notSaved')}</FieldError>
           </div>
         )}
-        <button type="submit" disabled={busy} className={`${BUTTON_INK} min-h-14 w-full text-lg`}>
+        <button type="submit" disabled={busy} className={`${BUTTON_MAIN} min-h-16 w-full text-xl`}>
           {submitLabel}
         </button>
       </div>

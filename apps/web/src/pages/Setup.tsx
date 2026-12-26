@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BUTTON_INK } from '../components/Field';
+import { BUTTON_MAIN } from '../components/Field';
 import { PrivacyNotice } from '../components/PrivacyNotice';
 import { ProfileForm } from '../components/ProfileForm';
-import { BandFigure, ResidentPage } from '../components/ResidentPage';
+import { ResidentPage } from '../components/ResidentPage';
 import { StorageProblem } from '../components/StorageProblem';
 import { useReference } from '../hooks/useReference';
 import { useProfile } from '../hooks/useProfile';
@@ -33,7 +33,7 @@ export function Setup() {
   if (loaded && profile) return <Navigate to={next} replace />;
   if (noStorage) {
     return (
-      <ResidentPage title={t('setup.title')}>
+      <ResidentPage title={t('setup.title')} paint="safe">
         <StorageProblem />
       </ResidentPage>
     );
@@ -44,17 +44,24 @@ export function Setup() {
     <ResidentPage
       title={t('setup.title')}
       intro={t('setup.intro')}
+      paint="safe"
       form
       band={
-        // Two steps, as the bulletin numbers its readings: the current one in white.
-        <ol className="mt-1 grid max-w-md grid-cols-2 gap-3 border-t border-white/25 pt-4">
+        <ol className="flex flex-col gap-3">
           {([1, 2] as const).map((n) => (
             <li
               key={n}
-              className={n === step ? '' : 'opacity-60'}
+              className={`flex items-center gap-3.5 text-lg ${n === step ? 'font-bold' : ''}`}
               aria-current={n === step ? 'step' : undefined}
             >
-              <BandFigure value={n} label={t(n === 1 ? 'setup.stepPrivacy' : 'setup.stepYou')} />
+              <span
+                className={`flex size-10 shrink-0 items-center justify-center rounded-full border-[3px] border-white font-bold ${
+                  n === step ? 'bg-signal text-ink' : n < step ? 'bg-white text-safe' : ''
+                }`}
+              >
+                {n}
+              </span>
+              {t(n === 1 ? 'setup.stepPrivacy' : 'setup.stepYou')}
             </li>
           ))}
         </ol>
@@ -62,10 +69,10 @@ export function Setup() {
     >
       {!consentAt ? (
         <div className="flex flex-col gap-5">
-          <h3 className="font-display text-2xl leading-none uppercase">{t('privacy.title')}</h3>
+          <h3 className="text-heading">{t('privacy.title')}</h3>
           <PrivacyNotice />
-          <div className="flex flex-col gap-4 border-t-2 border-chart pt-6">
-            <label className="flex min-h-12 items-center gap-3 rounded-md border border-rule bg-white px-3 text-base font-semibold">
+          <div className="flex flex-col gap-4">
+            <label className="flex min-h-14 items-center gap-3 rounded-md bg-wash px-4 py-2 text-base font-semibold">
               <input
                 type="checkbox"
                 checked={agreed}
@@ -77,8 +84,12 @@ export function Setup() {
             <button
               type="button"
               disabled={!agreed}
-              onClick={() => setConsentAt(new Date().toISOString())}
-              className={`${BUTTON_INK} min-h-14 text-lg`}
+              onClick={() => {
+                setConsentAt(new Date().toISOString());
+                // The notice is long: the next step starts at the top of the screen.
+                window.scrollTo(0, 0);
+              }}
+              className={`${BUTTON_MAIN} min-h-16 text-xl`}
             >
               {t('privacy.continue')}
             </button>

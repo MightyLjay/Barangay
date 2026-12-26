@@ -5,7 +5,7 @@ import {
   type DashboardSummary,
   type Facility,
 } from '@barangay/shared';
-import { TABLE_HEAD } from '../../components/bulletin';
+import { TABLE_HEAD } from '../../components/formStyles';
 import { FacilityStatusFlag, SpaceBar } from '../../components/Facilities';
 import { SupplyList } from '../../components/Supplies';
 import { formatCount } from '../../lib/format';
@@ -34,7 +34,7 @@ export function ByBarangay({
   ] as const;
   return (
     <section aria-labelledby="by-barangay" className="flex flex-col gap-3">
-      <h4 id="by-barangay" className="font-display text-2xl leading-none uppercase">
+      <h4 id="by-barangay" className="font-bold text-2xl leading-none">
         {t('dashboard.byBarangay')}
       </h4>
       <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0 print:mx-0 print:overflow-visible print:px-0">
@@ -77,7 +77,7 @@ export function ByNeed({ needs }: { needs: DashboardReport['needs'] }) {
   const rows = needs.filter((need) => need.total > 0);
   return (
     <section aria-labelledby="by-need" className="flex flex-col gap-3">
-      <h4 id="by-need" className="font-display text-2xl leading-none uppercase">
+      <h4 id="by-need" className="font-bold text-2xl leading-none">
         {t('report.byNeed')}
       </h4>
       <table className="w-full border-collapse text-base">
@@ -140,7 +140,7 @@ export function Centers({ centers }: { centers: Facility[] }) {
             >
               <span className="flex flex-col">
                 <span className="font-semibold">{f.name}</span>
-                <span className="text-sm text-chart-2">{t(`dashboard.kind.${f.kind}`)}</span>
+                <span className="text-sm text-ink-2">{t(`dashboard.kind.${f.kind}`)}</span>
               </span>
               <span className="flex flex-col gap-1.5">
                 <span className="flex items-baseline gap-2 tabular-nums">
@@ -163,7 +163,7 @@ export function Centers({ centers }: { centers: Facility[] }) {
                 {short.length > 0 ? (
                   <SupplyList supplies={short} />
                 ) : (
-                  <span className="text-sm text-chart-2">
+                  <span className="text-sm text-ink-2">
                     {f.supplies?.length ? t('report.suppliesOk') : t('report.suppliesNone')}
                   </span>
                 )}

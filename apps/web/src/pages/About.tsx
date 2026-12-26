@@ -9,39 +9,24 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
-import { LABEL } from '../components/bulletin';
-import { LINK_SEA } from '../components/Field';
+import { LINK } from '../components/Field';
 import { ResidentPage } from '../components/ResidentPage';
 import { useReference } from '../hooks/useReference';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 border-t border-rule pt-6">
-      <h3 className="font-display text-2xl leading-none uppercase">{title}</h3>
+    <section className="flex flex-col gap-2.5">
+      <h3 className="text-heading">{title}</h3>
       {children}
     </section>
   );
 }
 
-function Feature({
-  icon: Icon,
-  help,
-  children,
-}: {
-  icon: LucideIcon;
-  help?: boolean;
-  children: ReactNode;
-}) {
+function Feature({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <li className="flex items-start gap-3 border-b border-rule py-3">
-      <span
-        className={`flex size-10 shrink-0 items-center justify-center rounded-md text-white ${
-          help ? 'bg-help' : 'bg-chart'
-        }`}
-      >
-        <Icon aria-hidden="true" className="size-5" strokeWidth={2} />
-      </span>
-      <span className="pt-1.5">{children}</span>
+    <li className="flex items-start gap-4 border-b border-rule py-4 first:pt-1">
+      <Icon aria-hidden="true" className="size-8 shrink-0 text-safe" strokeWidth={2} />
+      <span className="pt-0.5">{children}</span>
     </li>
   );
 }
@@ -56,16 +41,12 @@ export function About() {
 
   return (
     <ResidentPage title={t('about.title')} intro={t('about.intro', { org, app: t('app.name') })}>
-      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,22rem)] lg:items-start lg:justify-between lg:gap-12">
-        <div className="flex flex-col gap-8 text-base leading-relaxed">
+      <div className="flex max-w-3xl flex-col gap-10">
+        <div className="flex flex-col gap-10 text-base leading-relaxed">
           <section className="flex flex-col gap-3">
-            <h3 className="font-display text-2xl leading-none uppercase">
-              {t('about.residentsHeading')}
-            </h3>
-            <ul className="border-t-2 border-chart">
-              <Feature icon={LifeBuoy} help>
-                {t('about.residentsHelp')}
-              </Feature>
+            <h3 className="text-heading">{t('about.residentsHeading')}</h3>
+            <ul>
+              <Feature icon={LifeBuoy}>{t('about.residentsHelp')}</Feature>
               <Feature icon={ShieldCheck}>{t('about.residentsSafe')}</Feature>
               <Feature icon={School}>{t('about.residentsCenters')}</Feature>
               <Feature icon={Megaphone}>{t('about.residentsAlerts')}</Feature>
@@ -86,7 +67,7 @@ export function About() {
 
           <Section title={t('about.privacyHeading')}>
             <p>{t('about.privacy')}</p>
-            <Link to="/privacy" className={LINK_SEA}>
+            <Link to="/privacy" className={LINK}>
               {t('about.privacyLink')}
               <ArrowRight aria-hidden="true" className="size-5" />
             </Link>
@@ -97,22 +78,21 @@ export function About() {
           </Section>
         </div>
 
-        {/* At a glance: the bulletin's readings table, beside the text on laptops. */}
-        <aside className="flex flex-col gap-3 lg:sticky lg:top-6">
-          <h3 className="font-display text-2xl leading-none uppercase">
+        <section aria-labelledby="glance" className="flex flex-col gap-4 rounded-md bg-wash p-6">
+          <h3 id="glance" className="text-heading">
             {t('about.glanceHeading')}
           </h3>
-          <dl className="border-t-2 border-chart">
+          <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
             {GLANCE.map((item) => (
-              <div key={item} className="flex flex-col gap-1 border-b border-rule py-3">
-                <dt className={`${LABEL} text-chart-2`}>{t(`about.glance.${item}`)}</dt>
-                <dd className="font-display text-2xl leading-tight tabular-nums">
+              <div key={item} className="flex flex-col-reverse justify-end gap-0.5">
+                <dt className="text-sm text-ink-2">{t(`about.glance.${item}`)}</dt>
+                <dd className="text-xl leading-tight font-bold">
                   {t(`about.glance.${item}Value`)}
                 </dd>
               </div>
             ))}
           </dl>
-        </aside>
+        </section>
       </div>
     </ResidentPage>
   );

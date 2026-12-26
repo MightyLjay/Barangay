@@ -2,8 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { FileBarChart, RefreshCw, WifiOff } from 'lucide-react';
-import { SEA_BUTTON } from '../../components/ResidentPage';
-import { WindSignalTag } from '../../components/WindSignal';
+import { ZONE_BUTTON } from '../../components/ResidentPage';
+import { WindSignalTag } from './WindSignalTag';
 import { OPEN_HELP_STATUSES, effectiveFacilityStatus } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
@@ -100,7 +100,7 @@ export default function StaffDashboard() {
             <div className="min-w-0">
               <h2
                 id="dashboard-title"
-                className="font-display text-[1.75rem] leading-none text-balance uppercase sm:text-3xl lg:text-[2.5rem]"
+                className="font-bold text-[1.75rem] leading-none text-balance sm:text-3xl lg:text-[2.5rem]"
               >
                 {/* The band shows the incident; the screen's name is for screen readers, and for
                     everyone while the answer is still out. */}
@@ -113,7 +113,7 @@ export default function StaffDashboard() {
                     ? `${t(`incident.type.${data.incident.type}`)}: ${data.incident.name}`
                     : t('dashboard.noIncidentTitle'))}
               </h2>
-              <p className="mt-1.5 text-base text-sea-ink tabular-nums lg:mt-2">
+              <p className="mt-1.5 text-base text-white tabular-nums lg:mt-2">
                 {data?.incident
                   ? data.incident.status === 'active'
                     ? t('dashboard.since', { time: formatDateTime(data.incident.startedAt, lang) })
@@ -138,7 +138,7 @@ export default function StaffDashboard() {
               )}
             </div>
             <div className="flex shrink-0 gap-2">
-              <Link to="/staff/report" className={SEA_BUTTON}>
+              <Link to="/staff/report" className={ZONE_BUTTON}>
                 <FileBarChart aria-hidden="true" className="size-5" />
                 <span className="hidden sm:inline">{t('report.open')}</span>
               </Link>
@@ -147,7 +147,7 @@ export default function StaffDashboard() {
                 onClick={refreshAll}
                 disabled={!online || summary.loading}
                 aria-label={t('staff.refresh')}
-                className={SEA_BUTTON}
+                className={ZONE_BUTTON}
               >
                 <RefreshCw
                   aria-hidden="true"
@@ -189,7 +189,7 @@ export default function StaffDashboard() {
           <LoadProblem error={summary.error} onRetry={refreshAll} />
         )}
         {!data && summary.loading && (
-          <p className="text-base text-chart-2">{t('dashboard.loading')}</p>
+          <p className="text-base text-ink-2">{t('dashboard.loading')}</p>
         )}
 
         {data && (
@@ -207,7 +207,7 @@ export default function StaffDashboard() {
                 title={t('dashboard.mapTitle')}
                 aside={
                   noGps > 0 && (
-                    <p className="text-sm text-chart-2">{t('dashboard.noGps', { count: noGps })}</p>
+                    <p className="text-sm text-ink-2">{t('dashboard.noGps', { count: noGps })}</p>
                   )
                 }
               />
@@ -246,7 +246,7 @@ export default function StaffDashboard() {
                   />
                 </Suspense>
               ) : (
-                <p className="text-base text-chart-2">{t('dashboard.mapOffline')}</p>
+                <p className="text-base text-ink-2">{t('dashboard.mapOffline')}</p>
               )}
               <MapLegend />
             </section>

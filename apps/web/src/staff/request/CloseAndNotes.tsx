@@ -97,13 +97,13 @@ export function CloseAndNotes({ requestId, open }: { requestId: string; open: bo
           <button
             type="button"
             onClick={() => setClosing(true)}
-            className={`${secondaryButton} self-start border-rule text-chart-2`}
+            className={`${secondaryButton} self-start border-rule text-ink-2`}
           >
             {t('staff.closeWithout')}
           </button>
         )
       ) : (
-        <p className="text-base text-chart-2">{t('staff.finalHint')}</p>
+        <p className="text-base text-ink-2">{t('staff.finalHint')}</p>
       )}
 
       <label className="flex flex-col gap-1 text-base font-semibold">
@@ -130,7 +130,7 @@ export function CloseAndNotes({ requestId, open }: { requestId: string; open: bo
         >
           {t('staff.saveNote')}
         </button>
-        {noteSaved && <span className="text-base text-sea">{t('staff.noteSaved')}</span>}
+        {noteSaved && <span className="text-base text-safe">{t('staff.noteSaved')}</span>}
       </div>
     </section>
   );

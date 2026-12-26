@@ -40,7 +40,7 @@ export function HearAboutNew() {
           />
         )}
       </div>
-      <div role="status" className="flex flex-col gap-1 text-sm text-chart-2">
+      <div role="status" className="flex flex-col gap-1 text-sm text-ink-2">
         {hints.map((hint) => (
           <p key={String(hint)}>{hint}</p>
         ))}
@@ -69,18 +69,18 @@ function Switch({
       aria-checked={isOn}
       disabled={busy}
       onClick={onPress}
-      className="flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-chart hover:bg-white disabled:opacity-60"
+      className="flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-ink hover:bg-white disabled:opacity-60"
     >
       {/* Left out on a phone, so both switches fit on one line. */}
       <Icon aria-hidden="true" className="size-5 shrink-0 max-sm:hidden" />
       {label}
       <span
         aria-hidden="true"
-        className={`flex h-6 w-10 shrink-0 items-center rounded-full border-2 border-chart px-0.5 transition-colors duration-150 ease-out ${
-          isOn ? 'justify-end bg-chart' : 'bg-white'
+        className={`flex h-6 w-10 shrink-0 items-center rounded-full border-2 border-ink px-0.5 transition-colors duration-150 ease-out ${
+          isOn ? 'justify-end bg-ink' : 'bg-white'
         }`}
       >
-        <span className={`size-4 rounded-full ${isOn ? 'bg-white' : 'bg-chart'}`} />
+        <span className={`size-4 rounded-full ${isOn ? 'bg-white' : 'bg-ink'}`} />
       </span>
     </button>
   );
