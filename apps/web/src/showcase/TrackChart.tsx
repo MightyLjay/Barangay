@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { effectiveFacilityStatus, type Facility } from '@barangay/shared';
 
 /**
- * The portfolio page's chart: the fictional Demo Municipality drawn like a typhoon track map, with
- * one help request's life plotted along the storm's track. The land is a fixed drawing (viewBox
- * 1000 × 700, open sea above and to the right); place names, evacuation centers and the five track
+ * The portfolio page's chart: the fictional Demo Municipality on the green court, with one help
+ * request's life drawn along the storm's track like a play. The land is a fixed drawing (viewBox
+ * 1000 × 700, open court above and to the right); place names, evacuation centers and the five track
  * points are HTML laid over it, placed by the percentages in showcase.css, so their text stays
  * readable at every width. Each point is labelled with its time and the request's stage.
  */

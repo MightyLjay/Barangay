@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseNeed, signInStaff, uniqueTag } from './helpers';
+import { answerHelp, signInStaff, uniqueTag } from './helpers';
 
 /**
  * The project's main promise, end to end: a resident asks for help, a responder in another
@@ -14,9 +14,7 @@ test('a help request goes from a resident to a responder and the progress comes 
 
   // ── Resident: no registration needed, only the need and the barangay ──
   await resident.goto('/help');
-  await chooseNeed(resident, 'Medical');
-  await resident.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
-  await resident.getByLabel('Landmark or address').fill(landmark);
+  await answerHelp(resident, 'Medical', { barangay: 'Poblacion', landmark });
   await resident.getByRole('button', { name: 'Send request for help' }).click();
 
   await expect(resident).toHaveURL(/\/help\/[0-9a-f-]{36}$/);
@@ -75,9 +73,7 @@ test('a responder on another screen is told about a new request without touching
   const resident = await residentContext.newPage();
   const landmark = uniqueTag('Beside the water tank');
   await resident.goto('/help');
-  await chooseNeed(resident, 'Medical');
-  await resident.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
-  await resident.getByLabel('Landmark or address').fill(landmark);
+  await answerHelp(resident, 'Medical', { barangay: 'Poblacion', landmark });
   await resident.getByRole('button', { name: 'Send request for help' }).click();
 
   const news = responder.getByRole('alert');
@@ -97,9 +93,7 @@ test('a responder only sees requests from the barangays they cover', async ({ br
 
   async function askForHelp(barangay: string, landmark: string) {
     await resident.goto('/help');
-    await chooseNeed(resident, 'Food or water');
-    await resident.getByLabel('Barangay').selectOption({ label: barangay });
-    await resident.getByLabel('Landmark or address').fill(landmark);
+    await answerHelp(resident, 'Food or water', { barangay, landmark });
     await resident.getByRole('button', { name: 'Send request for help' }).click();
     const refLine = resident.getByText(/Ref\. #\d+/).first();
     await expect(refLine).toBeVisible({ timeout: 20_000 });

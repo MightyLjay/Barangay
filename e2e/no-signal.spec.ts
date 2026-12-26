@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseNeed, uniqueTag } from './helpers';
+import { answerHelp, uniqueTag } from './helpers';
 
 /**
  * The public demo's "No signal" switch: a visitor turns the signal off, asks for help, watches the
@@ -29,9 +29,7 @@ test('the demo switch holds a help request with no signal and sends it when sign
   const landmark = uniqueTag('Blue gate by the chapel');
   await page.goto('/help');
   await expect(page.getByText(/Signal switched off for the demo/)).toBeVisible();
-  await chooseNeed(page, 'Medical');
-  await page.getByLabel('Barangay').selectOption({ label: 'Mabini' });
-  await page.getByLabel('Landmark or address').fill(landmark);
+  await answerHelp(page, 'Medical', { barangay: 'Mabini', landmark });
   await page.getByRole('button', { name: 'Send request for help' }).click();
 
   await expect(page).toHaveURL(/\/help\/[0-9a-f-]{36}$/);

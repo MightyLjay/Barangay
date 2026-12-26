@@ -102,7 +102,7 @@ export function Hotlines() {
           className="group flex items-center justify-between gap-4 rounded-md bg-white px-5 py-3 text-help lg:px-7 lg:py-6"
         >
           <span className="flex flex-col">
-            <span className="text-[5.5rem] leading-[0.9] font-bold tracking-[-0.05em] lg:text-[8.5rem]">
+            <span className="text-[5.5rem] leading-[0.9] font-bold tracking-[-0.04em] lg:text-[8.5rem]">
               911
             </span>
             <span className="text-base leading-tight font-semibold">

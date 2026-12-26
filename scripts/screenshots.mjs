@@ -15,15 +15,22 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
 // ── Laptop: residents' home, then the staff side ──
 const laptop = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const desk = await laptop.newPage();
-await desk.goto(`${BASE}/home`); // the demo build: "/" is the portfolio page
-// The bulletin band with the LGU's latest alert open.
+// The demo build: "/" is the portfolio page. Its numbers come live from the demo.
+await desk.goto(BASE);
+await desk.getByText(/live from the demo as of/).waitFor();
+await desk.waitForTimeout(3200); // the request is drawn across the map, point by point
+await shot(desk, 'portfolio-laptop');
+
+// The court: the two halves, the wind signal in the middle, and the latest alert.
+await desk.goto(`${BASE}/home`);
 await desk
   .getByText(/Typhoon Signal No\. 2/)
+  .filter({ visible: true })
   .first()
   .waitFor();
 await shot(desk, 'home-laptop');
 
-// Evacuation centers: the band's readings, space bars and relief supply levels.
+// Evacuation centers: how many are open, space bars and relief supply levels.
 await desk.goto(`${BASE}/centers`);
 await desk.getByText('Centers open').waitFor();
 await desk.setViewportSize({ width: 1280, height: 1000 });
@@ -76,6 +83,7 @@ const mobile = await phone.newPage();
 await mobile.goto(`${BASE}/home`);
 await mobile
   .getByText(/Typhoon Signal No\. 2/)
+  .filter({ visible: true })
   .first()
   .waitFor();
 // The first visit saves the app on the phone; close that one-time notice before the picture.
@@ -83,21 +91,22 @@ await mobile.getByText('Saved on this phone: it now works offline.').waitFor();
 await mobile.getByRole('button', { name: 'Close', exact: true }).click();
 await shot(mobile, 'home-phone');
 
-async function askForHelp(need, barangay, landmark) {
+const next = () => mobile.getByRole('button', { name: 'Next' }).click();
+async function askForHelp(need, barangay, landmark, picture) {
   await mobile.goto(`${BASE}/help`);
-  const radio = mobile.getByRole('radio', { name: new RegExp(`^${need}`) });
-  await mobile.locator('label', { has: radio }).click();
+  const row = mobile.getByRole('button', { name: new RegExp(`^${need}`) });
+  await row.waitFor();
+  if (picture) await shot(mobile, 'help-need-phone');
+  await row.click();
+  await next();
   await mobile.getByLabel('Barangay').selectOption({ label: barangay });
   await mobile.getByLabel('Landmark or address').fill(landmark);
+  if (picture) await shot(mobile, 'help-where-phone');
+  await next();
+  await mobile.getByRole('button', { name: 'Send request for help' }).click();
 }
 
-await askForHelp('Rescue', 'San Isidro', 'Green gate beside the bakery');
-await mobile.getByText('What do you need?').evaluate((question) => {
-  window.scrollTo(0, question.getBoundingClientRect().top + window.scrollY - 24);
-});
-await mobile.waitForTimeout(400); // the chosen tile's colour fades in
-await shot(mobile, 'help-form-phone');
-await mobile.getByRole('button', { name: 'Send request for help' }).click();
+await askForHelp('Rescue', 'San Isidro', 'Green gate beside the bakery', true);
 await mobile
   .getByText(/Ref\. #\d+/)
   .first()
@@ -107,7 +116,6 @@ await shot(mobile, 'help-status-phone');
 // No signal at all: the app opens from the phone's own copy and keeps the request safe…
 await phone.setOffline(true);
 await askForHelp('Medical', 'Poblacion', 'Blue house behind the chapel');
-await mobile.getByRole('button', { name: 'Send request for help' }).click();
 await mobile.getByText('No reference number yet').waitFor();
 await shot(mobile, 'offline-phone');
 // …and sends it by itself when the signal returns.

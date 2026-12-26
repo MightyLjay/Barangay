@@ -1,32 +1,29 @@
 /*
- * The public demo's portfolio page (Showcase.tsx), drawn as a typhoon bulletin: bulletin paper,
- * a sea-blue track chart, ink, and signal amber. Plain CSS scoped under .sc, loaded with the page
- * only; Tailwind never sees these files (index.css: @source not './showcase').
+ * The public demo's portfolio page (Showcase.tsx), in the app's "Covered court" look: the fictional
+ * municipality on a green court, with one help request drawn across it like a play. Plain CSS
+ * scoped under .sc, loaded with the page only; Tailwind never sees these files (index.css:
+ * @source not './showcase'). Colors, typeface and easing are the app's own tokens.
  */
-@import './fonts.css';
 
 .sc {
-  --sc-sea: #1d5fa8;
-  --sc-sea-ink: #d6e4f5; /* secondary text on the sea */
-  --sc-land: #dde3d3;
-  --sc-land-edge: #a9b49b;
-  --sc-land-ink: #46533b; /* place names on the land */
-  --sc-boundary: #7d8a70;
-  --sc-ink: #0e1b2c;
-  --sc-ink-2: #3a4a5e;
-  --sc-ink-soft: #b9c6d6; /* secondary text on ink */
-  --sc-paper: #f7f8fa;
+  --sc-court: var(--color-safe);
+  --sc-court-soft: #d5eae1; /* secondary text on the court (5:1) */
+  --sc-land: var(--color-wash);
+  --sc-land-ink: var(--color-ink-2); /* place names on the land */
+  --sc-boundary: #7f978b;
+  --sc-ink: var(--color-ink);
+  --sc-ink-2: var(--color-ink-2);
+  --sc-ink-soft: var(--color-ink-soft);
+  --sc-floor: var(--color-wash);
   --sc-white: #fff;
-  --sc-amber: #e2a23b;
-  --sc-rule: #c9d1db;
-  --sc-display: 'Showcase Barlow Condensed', 'Arial Narrow', sans-serif;
-  --sc-body: 'Showcase Barlow', system-ui, sans-serif;
-  --sc-pad: clamp(1rem, 4vw, 3rem);
+  --sc-ball: var(--color-signal);
+  --sc-rule: var(--color-rule);
+  --sc-line: 6px; /* the white lines between painted zones */
+  --sc-pad: clamp(1rem, 4vw, 3.5rem);
 
   min-height: 100dvh;
-  background: var(--sc-paper);
+  background: var(--sc-white);
   color: var(--sc-ink);
-  font-family: var(--sc-body);
   font-size: 1.0625rem;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -36,15 +33,14 @@
    the app's own size comes back when leaving it. */
 html:has(.sc) {
   font-size: 100%;
-  scrollbar-color: #8fa0b5 #f7f8fa;
 }
 
 .sc ::selection {
-  background: var(--sc-amber);
+  background: var(--sc-ball);
   color: var(--sc-ink);
 }
 
-/* A white-and-ink ring reads on the sea, the land, paper and ink alike. */
+/* A white-and-ink ring reads on the court, the land, the floor and ink alike. */
 .sc :focus-visible {
   outline: 3px solid var(--sc-ink);
   outline-offset: 2px;
@@ -53,8 +49,6 @@ html:has(.sc) {
 
 .sc-frame {
   width: 100%;
-  max-width: 90rem;
-  margin-inline: auto;
   padding-inline: var(--sc-pad);
 }
 
@@ -84,8 +78,8 @@ html:has(.sc) {
 /* ── Masthead ─────────────────────────────────────────────────────────────────────────────── */
 
 .sc-masthead {
-  background: var(--sc-ink);
-  color: var(--sc-white);
+  background: var(--sc-white);
+  color: var(--sc-ink);
 }
 
 .sc-masthead-row {
@@ -93,7 +87,7 @@ html:has(.sc) {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 3.75rem;
+  min-height: 4.5rem;
 }
 
 .sc-brand {
@@ -106,24 +100,22 @@ html:has(.sc) {
 
 .sc-logo {
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: 2.5rem;
+  height: 2.5rem;
 }
 
 .sc-brand-name {
-  font-family: var(--sc-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
 .sc-brand-demo {
   overflow: hidden;
   padding-left: 0.75rem;
-  border-left: 1px solid rgb(255 255 255 / 0.25);
-  color: var(--sc-ink-soft);
+  border-left: 2px solid var(--sc-rule);
+  color: var(--sc-ink-2);
   font-size: 0.875rem;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -138,29 +130,27 @@ html:has(.sc) {
 
 .sc-lang {
   display: flex;
-  padding: 2px;
-  border: 1px solid rgb(255 255 255 / 0.35);
-  border-radius: 6px;
+  border: 2px solid var(--sc-ink);
+  border-radius: 999px;
 }
 
 .sc-lang button {
   min-width: 2.75rem;
   min-height: 2.75rem;
-  padding-inline: 0.5rem;
-  border-radius: 4px;
-  color: rgb(255 255 255 / 0.85);
+  padding-inline: 0.75rem;
+  border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .sc-lang button:hover {
-  background: rgb(255 255 255 / 0.1);
+  background: var(--sc-floor);
 }
 
 .sc-lang button[aria-pressed='true'] {
-  background: var(--sc-white);
-  color: var(--sc-ink);
+  background: var(--sc-ink);
+  color: var(--sc-white);
 }
 
 .sc-masthead-link {
@@ -168,8 +158,8 @@ html:has(.sc) {
   align-items: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  padding-inline: 0.5rem;
-  color: var(--sc-white);
+  padding-inline: 0.75rem;
+  color: var(--sc-ink);
   font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
@@ -180,40 +170,48 @@ html:has(.sc) {
   text-underline-offset: 0.25em;
 }
 
-/* ── Hero: the track chart ────────────────────────────────────────────────────────────────── */
+/* ── Hero: the play on the court ────────────────────────────────────────────────────────────────── */
 
 .sc-hero {
-  overflow: hidden; /* the track runs in from beyond the chart's edge */
-  padding-top: clamp(2rem, 4vw, 3rem);
-  background-color: var(--sc-sea);
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.07) 1px, transparent 1px);
-  background-position: -1px -1px;
-  background-size: 6rem 6rem;
+  position: relative;
+  display: grid;
+  overflow: hidden; /* the storm's track runs in from beyond the chart's edge */
+  padding-block: clamp(1.75rem, 4vw, 3rem) 1rem;
+  background: var(--sc-court);
   color: var(--sc-white);
 }
 
+/* The court's own lines, faint behind everything. */
+.sc-court {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--sc-white);
+  stroke-width: 4;
+  opacity: 0.16;
+}
+
 .sc-hero-grid {
+  position: relative;
   display: grid;
   gap: 2rem;
 }
 
 .sc-headline {
   margin: 0;
-  font-family: var(--sc-display);
-  font-size: clamp(2.5rem, 1.25rem + 4.5vw, 4.25rem);
+  font-size: clamp(2.375rem, 1rem + 6vw, 4.5rem);
   font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
 .sc-lead {
   max-width: 40rem;
   margin: 1.25rem 0 0;
-  color: var(--sc-sea-ink);
+  color: var(--sc-court-soft);
   font-size: 1.125rem;
   line-height: 1.55;
 }
@@ -221,7 +219,7 @@ html:has(.sc) {
 .sc-fine {
   max-width: 34rem;
   margin: 1rem 0 0;
-  color: var(--sc-sea-ink);
+  color: var(--sc-court-soft);
   font-size: 0.875rem;
 }
 
@@ -236,47 +234,38 @@ html:has(.sc) {
 .sc-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 3rem;
-  padding-inline: 1.25rem;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 3.5rem;
+  padding-inline: 1.75rem;
   border: 2px solid transparent;
-  border-radius: 6px;
-  font-size: 1rem;
+  border-radius: 999px;
+  font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.1;
   text-decoration: none;
   transition:
-    background-color 0.15s ease-out,
-    border-color 0.15s ease-out,
-    color 0.15s ease-out;
+    background-color 0.15s var(--ease-court),
+    color 0.15s var(--ease-court);
 }
 
 .sc-button-primary {
   background: var(--sc-white);
-  color: var(--sc-ink);
+  color: var(--sc-court);
 }
 
 .sc-button-primary:hover {
-  background: var(--sc-amber);
+  background: var(--sc-ball);
+  color: var(--sc-ink);
 }
 
 .sc-button-quiet {
-  border-color: rgb(255 255 255 / 0.7);
+  border-color: var(--sc-white);
   color: var(--sc-white);
 }
 
 .sc-button-quiet:hover {
-  border-color: var(--sc-white);
-  background: rgb(255 255 255 / 0.12);
-}
-
-.sc-button-ink {
-  background: var(--sc-ink);
-  color: var(--sc-white);
-}
-
-.sc-button-ink:hover {
-  background: #1f3550;
+  background: rgb(255 255 255 / 0.15);
 }
 
 .sc-figure {
@@ -303,30 +292,28 @@ html:has(.sc) {
 
 .sc-shoal path {
   fill: none;
-  stroke: rgb(255 255 255 / 0.16);
-  stroke-width: 18;
+  stroke: var(--sc-white);
+  stroke-width: 9;
   stroke-linejoin: round;
 }
 
 .sc-land path {
   fill: var(--sc-land);
-  stroke: var(--sc-land-edge);
-  stroke-width: 1.5;
 }
 
 .sc-river {
   fill: none;
-  stroke: var(--sc-sea);
-  stroke-width: 3.5;
+  stroke: #7dbda4;
+  stroke-width: 5;
   stroke-linecap: round;
-  opacity: 0.75;
 }
 
 .sc-boundary {
   fill: none;
   stroke: var(--sc-boundary);
-  stroke-width: 1.25;
-  stroke-dasharray: 7 4 1.5 4;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
 }
 
 .sc-bridge {
@@ -342,20 +329,20 @@ html:has(.sc) {
 }
 
 .sc-track-casing {
-  stroke: var(--sc-white);
-  stroke-width: 8;
+  stroke: var(--sc-ink);
+  stroke-width: 11;
 }
 
 .sc-track {
-  stroke: var(--sc-ink);
-  stroke-width: 3;
+  stroke: var(--sc-ball);
+  stroke-width: 5;
 }
 
 /* The tropical-cyclone symbol, drawn as the Northern Hemisphere's. */
 .sc-cyclone,
 .sc-legend-track use {
-  fill: var(--sc-white);
-  stroke: var(--sc-white);
+  fill: var(--sc-ball);
+  stroke: var(--sc-ball);
   stroke-width: 3.2;
   stroke-linecap: round;
 }
@@ -374,12 +361,9 @@ html:has(.sc) {
 .sc-place {
   transform: translate(-50%, -50%);
   color: var(--sc-land-ink);
-  font-family: var(--sc-display);
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -411,10 +395,7 @@ html:has(.sc) {
 }
 
 .sc-center-full-word {
-  font-family: var(--sc-display);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .sc-stops {
@@ -444,7 +425,6 @@ html:has(.sc) {
   background: var(--sc-ink);
   box-shadow: 0 0 0 3px var(--sc-white);
   color: var(--sc-white);
-  font-family: var(--sc-display);
   font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1;
@@ -455,7 +435,7 @@ html:has(.sc) {
 }
 
 .sc-stop[aria-selected='true'] .sc-stop-dot {
-  background: var(--sc-amber);
+  background: var(--sc-ball);
   color: var(--sc-ink);
   transform: scale(1.25);
 }
@@ -480,8 +460,8 @@ html:has(.sc) {
   right: 50%;
   margin-top: -0.5rem;
   margin-right: 0.375rem;
-  padding: 0.3125rem 0.4375rem 0.375rem;
-  border-radius: 3px;
+  padding: 0.375rem 0.625rem 0.4375rem;
+  border-radius: 0.5rem;
   background: var(--sc-white);
   color: var(--sc-ink);
   line-height: 1.15;
@@ -491,10 +471,8 @@ html:has(.sc) {
 
 .sc-stop-time {
   display: block;
-  font-family: var(--sc-display);
   font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -515,7 +493,7 @@ html:has(.sc) {
   color: var(--sc-white);
 }
 
-/* Point 1's would run off the chart's foot: it goes above and to the right, into open water. */
+/* Point 1's would run off the chart's foot: it goes above and to the right, onto open court. */
 .sc-at-p1 .sc-stop-chip {
   top: auto;
   right: auto;
@@ -524,18 +502,8 @@ html:has(.sc) {
   margin: 0 0 -0.5rem 0.375rem;
 }
 
-/* Point 3's would cover Poblacion's center: it sits to the right, raised clear of the track down
-   to point 2 and kept low, under the moment's screen. */
-.sc-at-p3 .sc-stop-chip {
-  top: auto;
-  right: auto;
-  bottom: 50%;
-  left: 100%;
-  margin: 0 0 -0.625rem -0.125rem;
-}
-
-/* Phones: the chosen point's time and stage, in the open sea at the chart's top right; its number
-   is amber like the chosen point. */
+/* Phones: the chosen point's time and stage, on the open court at the chart's top right; its number
+   is yellow like the chosen point. */
 .sc-readout {
   display: flex;
   position: absolute;
@@ -558,9 +526,8 @@ html:has(.sc) {
   width: 1.25rem;
   height: 1.25rem;
   border-radius: 50%;
-  background: var(--sc-amber);
+  background: var(--sc-ball);
   color: var(--sc-ink);
-  font-family: var(--sc-display);
   font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1;
@@ -596,10 +563,10 @@ html:has(.sc) {
 }
 .sc-at-lbl-mabini {
   top: 53.57%;
-  left: 56%;
+  left: 52%;
 }
 .sc-at-lbl-poblacion {
-  top: 80.71%;
+  top: 85.5%;
   left: 34.5%;
 }
 .sc-at-lbl-santa-cruz {
@@ -615,7 +582,7 @@ html:has(.sc) {
   left: 44%;
 }
 .sc-at-ctr-poblacion {
-  top: 71.43%;
+  top: 80%;
   left: 33%;
 }
 .sc-at-ctr-santa-cruz {
@@ -623,7 +590,7 @@ html:has(.sc) {
   left: 13%;
 }
 
-/* The one moment: the track plots point by point, like a bulletin's track being drawn. */
+/* The one moment: the track plots point by point, the way a coach draws a play. */
 @media (prefers-reduced-motion: no-preference) {
   .sc-track,
   .sc-track-casing {
@@ -637,7 +604,7 @@ html:has(.sc) {
 
   .sc-stop-dot {
     transition:
-      background-color 0.2s ease-out,
+      background-color 0.2s var(--ease-court),
       transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
@@ -674,7 +641,7 @@ html:has(.sc) {
   }
 }
 
-/* The chart's title box: over the open sea at the chart's top left on wider screens, above the
+/* The chart's title box: on the open court at the chart's top left on wider screens, above the
    chart on phones. */
 .sc-chart-head {
   margin-bottom: 0.75rem;
@@ -686,31 +653,25 @@ html:has(.sc) {
 }
 
 .sc-chart-title {
-  font-family: var(--sc-display);
   font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .sc-stamp {
   margin-top: 0.125rem;
-  color: var(--sc-sea-ink);
+  color: var(--sc-court-soft);
   font-size: 0.875rem;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
 
-/* The moment's screen: under the chart on phones, laid over the open sea on wider screens. */
+/* The moment's screen: under the chart on phones, laid over the open court on wider screens. */
 .sc-inset {
   margin-top: 1rem;
-  padding: 0.75rem 0.875rem 0.875rem;
-  border-radius: 8px;
+  padding: 1rem;
+  border-radius: 1rem;
   background: var(--sc-white);
-  box-shadow:
-    0 12px 32px -10px rgb(14 27 44 / 0.5),
-    0 2px 6px rgb(14 27 44 / 0.18);
   color: var(--sc-ink);
 }
 
@@ -723,10 +684,7 @@ html:has(.sc) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.5rem;
-  font-family: var(--sc-display);
   line-height: 1.1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .sc-inset-number {
@@ -735,7 +693,7 @@ html:has(.sc) {
   width: 1.375rem;
   height: 1.375rem;
   border-radius: 50%;
-  background: var(--sc-amber);
+  background: var(--sc-ball);
   font-size: 0.875rem;
   font-weight: 700;
 }
@@ -753,9 +711,9 @@ html:has(.sc) {
 
 .sc-device {
   overflow: hidden;
-  margin-top: 0.5rem;
-  border: 1px solid var(--sc-rule);
-  border-radius: 6px;
+  margin-top: 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--sc-floor);
 }
 
 .sc-inset .sc-device-bar {
@@ -763,8 +721,7 @@ html:has(.sc) {
   align-items: center;
   gap: 0.375rem;
   padding: 0.3125rem 0.5rem 0.3125rem 0.625rem;
-  border-bottom: 1px solid var(--sc-rule);
-  background: #eef1f5;
+  border-bottom: 2px solid var(--sc-white);
   color: var(--sc-ink-2);
   font-size: 0.75rem;
   line-height: 1.2;
@@ -777,28 +734,21 @@ html:has(.sc) {
 
 .sc-tag {
   margin-left: auto;
-  padding: 0.1875rem 0.3125rem;
-  border: 1px solid var(--sc-rule);
-  border-radius: 3px;
-  font-family: var(--sc-display);
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--sc-white);
   font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .sc-screen {
   display: grid;
   gap: 0.4375rem;
   padding: 0.625rem 0.75rem 0.75rem;
-  background: var(--sc-paper);
+  background: var(--sc-floor);
   font-size: 0.875rem;
   line-height: 1.4;
-}
-
-.sc-screen-board {
-  background: var(--sc-white);
 }
 
 .sc-screen-title {
@@ -820,15 +770,15 @@ html:has(.sc) {
 }
 
 .sc-screen-status-waiting {
-  color: #8a5a00;
+  color: var(--sc-ink);
 }
 
 .sc-screen-status-moving {
-  color: var(--sc-sea);
+  color: var(--sc-court);
 }
 
 .sc-screen-status-done {
-  color: #2f6b3a;
+  color: var(--sc-court);
 }
 
 .sc-screen-button {
@@ -838,8 +788,9 @@ html:has(.sc) {
   gap: 0.375rem;
   min-height: 2.25rem;
   padding-inline: 0.75rem;
-  border: 1.5px solid var(--sc-ink);
-  border-radius: 5px;
+  border: 2px solid var(--sc-ink);
+  border-radius: 999px;
+  background: var(--sc-white);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -860,13 +811,12 @@ html:has(.sc) {
 .sc-bubble-out {
   justify-self: end;
   border-bottom-right-radius: 3px;
-  background: var(--sc-sea);
+  background: var(--sc-court);
   color: var(--sc-white);
 }
 
 .sc-bubble-in {
   justify-self: start;
-  border: 1px solid var(--sc-rule);
   border-bottom-left-radius: 3px;
   background: var(--sc-white);
 }
@@ -881,8 +831,8 @@ html:has(.sc) {
 .sc-badge {
   padding: 0.3125rem 0.5rem;
   border-radius: 999px;
-  background: #e3edf8;
-  color: #134a86;
+  background: var(--sc-court);
+  color: var(--sc-white);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1;
@@ -915,8 +865,7 @@ html:has(.sc) {
   gap: 0.5rem 1.5rem;
   margin-top: 0.5rem;
   padding-block: 0.75rem 1rem;
-  border-top: 1px solid rgb(255 255 255 / 0.22);
-  color: var(--sc-sea-ink);
+  color: var(--sc-court-soft);
   font-size: 0.875rem;
   line-height: 1.35;
 }
@@ -954,27 +903,16 @@ html:has(.sc) {
 /* ── Sections ─────────────────────────────────────────────────────────────────────────────── */
 
 .sc-section {
-  padding-block: clamp(3.5rem, 7vw, 6rem);
-  border-top: 1px solid var(--sc-rule);
-}
-
-/* The first section starts closer, so its heading shows above the fold on a laptop screen. */
-.sc-hero + .sc-section {
-  padding-top: clamp(2rem, 3vw, 2.25rem);
-}
-
-.sc-section-board {
-  background: var(--sc-white);
+  padding-block: clamp(3rem, 7vw, 6rem);
 }
 
 .sc-title {
-  max-width: 26ch;
+  max-width: 22ch;
   margin: 0;
-  font-family: var(--sc-display);
-  font-size: clamp(1.875rem, 1.1rem + 2.4vw, 3rem);
+  font-size: clamp(2rem, 1rem + 3.6vw, 3.75rem);
   font-weight: 700;
-  line-height: 1;
-  text-transform: uppercase;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
@@ -995,12 +933,9 @@ html:has(.sc) {
 
 .sc-label {
   color: var(--sc-ink-2);
-  font-family: var(--sc-display);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .sc-table {
@@ -1013,13 +948,10 @@ html:has(.sc) {
   padding: 0 1.5rem 0.75rem 0;
   border-bottom: 2px solid var(--sc-ink);
   color: var(--sc-ink-2);
-  font-family: var(--sc-display);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.08em;
   text-align: left;
-  text-transform: uppercase;
   vertical-align: bottom;
 }
 
@@ -1035,37 +967,79 @@ html:has(.sc) {
   font-weight: 600;
 }
 
-.sc-signals thead th:first-child {
-  width: 10rem;
+/* Three kinds of bad signal: three zones side by side, the worse the connection the stronger. */
+.sc-zones {
+  display: grid;
+  gap: var(--sc-line);
+  margin: 0;
+  padding: 0;
+  background: var(--sc-white);
+  list-style: none;
+}
+
+.sc-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: clamp(1.75rem, 3.5vw, 3.5rem) var(--sc-pad);
+}
+
+.sc-zone p,
+.sc-zone h3 {
+  margin: 0;
+}
+
+.sc-zone h3 {
+  font-size: clamp(1.625rem, 1rem + 1.6vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.sc-zone-1 {
+  background: var(--color-signal-wash);
+}
+
+.sc-zone-2 {
+  background: var(--sc-ball);
+}
+
+.sc-zone-3 {
+  background: var(--sc-ink);
+  color: var(--sc-white);
 }
 
 .sc-signal {
-  display: inline-block;
-  padding: 0.4375rem 0.625rem;
-  border-radius: 4px;
-  font-family: var(--sc-display);
+  align-self: flex-start;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--sc-ink);
+  color: var(--sc-white);
   font-size: 0.9375rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
+  line-height: 1.1;
   white-space: nowrap;
 }
 
-/* One hue, light to dark: the worse the connection, the darker the signal. */
-.sc-signal-1 {
-  background: #a9cbee;
+.sc-zone-3 .sc-signal {
+  background: var(--sc-ball);
   color: var(--sc-ink);
 }
 
-.sc-signal-2 {
-  background: #2e6ab5;
-  color: var(--sc-white);
+.sc-zone-resident {
+  font-size: 1.125rem;
 }
 
-.sc-signal-3 {
-  background: #0f3466;
-  color: var(--sc-white);
+.sc-zone-how {
+  margin-top: auto !important;
+  padding-top: 1.25rem;
+  font-size: 0.9375rem;
+}
+
+.sc-zone-how strong {
+  display: block;
+  font-weight: 600;
 }
 
 .sc-readings tbody th {
@@ -1073,10 +1047,10 @@ html:has(.sc) {
 }
 
 .sc-reading {
-  font-family: var(--sc-display);
-  font-size: 1.3125rem;
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1090,13 +1064,27 @@ html:has(.sc) {
   font-size: 0.9375rem;
 }
 
-.sc-board-grid {
+.sc-board {
   display: grid;
-  gap: 3rem;
+  gap: var(--sc-line);
+}
+
+.sc-board-half {
+  padding: clamp(3rem, 6vw, 6rem) var(--sc-pad);
+  background: var(--sc-floor);
+}
+
+.sc-board-half:first-child {
+  background: var(--sc-court);
+  color: var(--sc-white);
+}
+
+.sc-board-half .sc-intro {
+  color: inherit;
 }
 
 .sc-board-list {
-  margin: 2rem 0;
+  margin: 2rem 0 2.25rem;
   padding: 0;
   list-style: none;
 }
@@ -1104,26 +1092,25 @@ html:has(.sc) {
 .sc-board-list li {
   display: flex;
   align-items: flex-start;
-  gap: 0.875rem;
+  gap: 1rem;
   padding-block: 0.875rem;
-  border-bottom: 1px solid var(--sc-rule);
+  border-bottom: 1px solid rgb(255 255 255 / 0.3);
+  font-size: 1.125rem;
 }
 
-.sc-board-list li:first-child {
-  border-top: 1px solid var(--sc-rule);
+.sc-board-list li:last-child {
+  border-bottom: 0;
 }
 
 .sc-board-list .sc-icon {
+  width: 1.5rem;
+  height: 1.5rem;
   margin-top: 0.1875rem;
-  color: var(--sc-sea);
 }
 
-/* The demo's live numbers, ruled like the bulletin's other tables, with their own time stamp. */
+/* The demo's live numbers, with their own time stamp. */
 .sc-live {
-  padding: 1.5rem;
-  border: 1px solid var(--sc-rule);
-  border-radius: 6px;
-  background: var(--sc-paper);
+  max-width: 46rem;
 }
 
 .sc-live p {
@@ -1136,26 +1123,21 @@ html:has(.sc) {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.25rem 1rem;
-  padding-bottom: 0.625rem;
-  border-bottom: 2px solid var(--sc-ink);
+  padding-bottom: 0.25rem;
 }
 
 .sc-live-title {
   margin: 0;
-  font-family: var(--sc-display);
-  font-size: 1.625rem;
+  font-size: clamp(1.625rem, 1rem + 1.6vw, 2.375rem);
   font-weight: 700;
   line-height: 1.1;
-  text-transform: uppercase;
+  letter-spacing: -0.025em;
 }
 
 .sc-live .sc-live-stamp {
   color: var(--sc-ink-2);
-  font-family: var(--sc-display);
   font-size: 0.9375rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1176,13 +1158,10 @@ html:has(.sc) {
   padding: 0 1rem 0.5rem 0;
   border-bottom: 1px solid var(--sc-ink);
   color: var(--sc-ink-2);
-  font-family: var(--sc-display);
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.08em;
   text-align: left;
-  text-transform: uppercase;
 }
 
 .sc-live-centers tbody th,
@@ -1206,15 +1185,15 @@ html:has(.sc) {
 .sc-live-bar svg {
   display: block;
   width: 100%;
-  height: 0.375rem;
+  height: 0.625rem;
 }
 
 .sc-bar-track {
-  fill: var(--sc-sea-ink);
+  fill: var(--sc-rule);
 }
 
 .sc-bar-fill {
-  fill: var(--sc-sea);
+  fill: var(--sc-court);
 }
 
 .sc-live-centers .sc-live-count {
@@ -1224,15 +1203,12 @@ html:has(.sc) {
 
 .sc-live-full {
   margin-left: 0.5rem;
-  padding: 0.1875rem 0.375rem;
-  border-radius: 3px;
-  background: var(--sc-amber);
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: var(--sc-ball);
   color: var(--sc-ink);
-  font-family: var(--sc-display);
   font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .sc-live-centers tfoot td {
@@ -1242,9 +1218,14 @@ html:has(.sc) {
 }
 
 .sc-live-alert {
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 2px solid var(--sc-ink);
+  margin-top: 1.75rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 0.75rem;
+  background: var(--sc-ball);
+}
+
+.sc-live-alert .sc-label {
+  color: var(--sc-ink);
 }
 
 .sc-live-alert p + p {
@@ -1276,7 +1257,7 @@ html:has(.sc) {
   padding-block: 1.25rem;
   border-top: 1px solid rgb(255 255 255 / 0.12);
   background: var(--sc-ink);
-  color: #8fa0b5;
+  color: var(--sc-ink-soft);
   font-size: 0.875rem;
 }
 
@@ -1292,10 +1273,15 @@ html:has(.sc) {
     gap: 0.5rem;
   }
 
+  /* The name takes two lines when the row is too narrow for one. */
   .sc-brand-name {
-    overflow: hidden;
     font-size: 1.0625rem;
-    text-overflow: ellipsis;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
+  .sc-lang button {
+    padding-inline: 0.5rem;
   }
 
   .sc-masthead-link {
@@ -1314,7 +1300,6 @@ html:has(.sc) {
 
   .sc-place {
     font-size: 0.6875rem;
-    letter-spacing: 0.08em;
   }
 
   .sc-center-count {
@@ -1337,10 +1322,6 @@ html:has(.sc) {
   }
 
   /* The live table: each center's name on its own line, its bar and count under it. */
-  .sc-live {
-    padding: 1.25rem 1rem;
-  }
-
   .sc-live-centers,
   .sc-live-centers thead,
   .sc-live-centers tbody,
@@ -1424,12 +1405,9 @@ html:has(.sc) {
     z-index: 1;
     top: 0.75rem;
     left: 0.75rem;
-    max-width: min(50%, 26rem);
+    max-width: min(57%, 26rem);
     margin: 0;
-    padding: 0.5rem 0.75rem 0.5625rem;
-    border: 1px solid rgb(255 255 255 / 0.5);
-    border-radius: 4px;
-    background: var(--sc-sea);
+    padding: 0;
   }
 }
 
@@ -1477,11 +1455,8 @@ html:has(.sc) {
     display: block;
     margin-bottom: 0.125rem;
     color: var(--sc-ink-2);
-    font-family: var(--sc-display);
     font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 }
 
@@ -1498,39 +1473,52 @@ html:has(.sc) {
 }
 
 @media (min-width: 64rem) {
-  .sc-board-grid {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 4rem;
+  .sc-zones {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sc-zone {
+    min-height: 26rem;
+    padding-inline: clamp(1.75rem, 2.6vw, 3rem);
+  }
+
+  .sc-zone:first-child {
+    padding-left: var(--sc-pad);
+  }
+
+  .sc-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+/* Laptops: the court fills the first screen, words on the left, the play on the right. */
 @media (min-width: 80rem) {
-  .sc-hero-grid {
-    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
-    align-items: start;
-    gap: 2.5rem;
-  }
-
   .sc-hero {
-    padding-top: 2rem;
+    align-items: center;
+    min-height: calc(100dvh - 4.5rem);
+    padding-block: 1.5rem;
   }
 
-  .sc-headline {
-    font-size: 3.25rem;
-  }
-
-  .sc-lead {
-    font-size: 1.0625rem;
-  }
-}
-
-@media (min-width: 90rem) {
   .sc-hero-grid {
-    grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    align-items: center;
+    gap: clamp(2.5rem, 4vw, 5rem);
   }
 
   .sc-headline {
-    font-size: 4rem;
+    font-size: clamp(3rem, 4.3vw, 5.25rem);
+  }
+
+  /* Side by side in the words' column. */
+  .sc-hero .sc-button {
+    min-height: 3.25rem;
+    padding-inline: 1.25rem;
+    font-size: 1rem;
+  }
+
+  /* As wide as fits under the header with its legend, so the whole play shows at once. */
+  .sc-figure {
+    width: min(100%, calc((100dvh - 12.5rem) * 1.42857));
+    justify-self: end;
   }
 }

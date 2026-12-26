@@ -23,7 +23,7 @@ import './showcase.css';
 
 /**
  * The public demo's front page, for people judging the project (DESIGN §10): what the app does
- * and how it is built, drawn as a typhoon bulletin. Only the demo build has it (lib/showcase.ts);
+ * and how it is built, in the app's own look. Only the demo build has it (lib/showcase.ts);
  * residents of a real municipality never see or download it.
  */
 
@@ -57,7 +57,18 @@ export default function Showcase() {
     <div className="sc">
       <Masthead />
       <main>
-        <section className="sc-hero" aria-labelledby="sc-headline">
+        <section className="sc-hero" data-paint="safe" aria-labelledby="sc-headline">
+          <svg
+            className="sc-court"
+            viewBox="0 0 720 604"
+            preserveAspectRatio="xMinYMid slice"
+            aria-hidden="true"
+          >
+            <path
+              vectorEffect="non-scaling-stroke"
+              d="M-4 202h170v200h-170M166 202a100 100 0 0 1 0 200M-4 46h84a256 256 0 0 1 0 512h-84"
+            />
+          </svg>
           <div className="sc-frame sc-hero-grid">
             <div className="sc-hero-copy">
               <h1 id="sc-headline" className="sc-headline">
@@ -78,7 +89,7 @@ export default function Showcase() {
 
             <figure className="sc-figure">
               <div className="sc-chart-frame">
-                {/* The chart's title box, like a bulletin map's, with when its numbers are from. */}
+                {/* The chart's title, with when its numbers are from. */}
                 <div className="sc-chart-head">
                   <p className="sc-chart-title">{t('chartTitle')}</p>
                   <LiveStamp live={live} />
@@ -107,63 +118,48 @@ export default function Showcase() {
           </div>
         </section>
 
-        <section className="sc-section" aria-labelledby="sc-signals-title">
-          <div className="sc-frame">
+        <section aria-labelledby="sc-signals-title">
+          <div className="sc-frame sc-section">
             <h2 id="sc-signals-title" className="sc-title">
               {t('signalsTitle')}
             </h2>
             <p className="sc-intro">{t('signalsIntro')}</p>
-            <table className="sc-table sc-signals" aria-labelledby="sc-signals-title">
-              <thead>
-                <tr>
-                  <th scope="col">
-                    <span className="sc-visually-hidden">{t('colSignal')}</span>
-                  </th>
-                  <th scope="col">{t('colCondition')}</th>
-                  <th scope="col">{t('colResident')}</th>
-                  <th scope="col">{t('colHow')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SIGNALS.map((n) => (
-                  <tr key={n}>
-                    <th scope="row">
-                      <span className={`sc-signal sc-signal-${n}`}>{t('signalNo', { n })}</span>
-                    </th>
-                    <td data-label={t('colCondition')} className="sc-strong">
-                      {t(`signal${n}Condition`)}
-                    </td>
-                    <td data-label={t('colResident')}>{t(`signal${n}Resident`)}</td>
-                    <td data-label={t('colHow')} className="sc-quiet">
-                      {t(`signal${n}How`)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
+          <ul className="sc-zones">
+            {SIGNALS.map((n) => (
+              <li key={n} className={`sc-zone sc-zone-${n}`}>
+                <p className="sc-signal">{t('signalNo', { n })}</p>
+                <h3>{t(`signal${n}Condition`)}</h3>
+                <p className="sc-zone-resident">{t(`signal${n}Resident`)}</p>
+                <p className="sc-zone-how">
+                  <strong>{t('colHow')}</strong>
+                  {t(`signal${n}How`)}
+                </p>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <section className="sc-section sc-section-board" aria-labelledby="sc-board-title">
-          <div className="sc-frame sc-board-grid">
-            <div>
-              <h2 id="sc-board-title" className="sc-title">
-                {t('boardTitle')}
-              </h2>
-              <p className="sc-intro">{t('boardBody')}</p>
-              <ul className="sc-board-list">
-                {BOARD.map(([Icon, n]) => (
-                  <li key={n}>
-                    <Icon aria-hidden="true" className="sc-icon" />
-                    {t(`board${n}`)}
-                  </li>
-                ))}
-              </ul>
-              <Link to="/staff/login" className="sc-button sc-button-ink">
-                {t('tryStaff')}
-                <ArrowRight aria-hidden="true" className="sc-icon" />
-              </Link>
-            </div>
+        <section className="sc-board" aria-labelledby="sc-board-title">
+          <div className="sc-board-half" data-paint="safe">
+            <h2 id="sc-board-title" className="sc-title">
+              {t('boardTitle')}
+            </h2>
+            <p className="sc-intro">{t('boardBody')}</p>
+            <ul className="sc-board-list">
+              {BOARD.map(([Icon, n]) => (
+                <li key={n}>
+                  <Icon aria-hidden="true" className="sc-icon" />
+                  {t(`board${n}`)}
+                </li>
+              ))}
+            </ul>
+            <Link to="/staff/login" className="sc-button sc-button-primary">
+              {t('tryStaff')}
+              <ArrowRight aria-hidden="true" className="sc-icon" />
+            </Link>
+          </div>
+          <div className="sc-board-half">
             <LivePanel live={live} />
           </div>
         </section>
@@ -329,7 +325,7 @@ function LiveStamp({ live }: { live: Live }) {
   );
 }
 
-/** The demo's numbers right now, set like the bulletin's other tables, with its own time stamp. */
+/** The demo's numbers right now, with their own time stamp. */
 function LivePanel({ live }: { live: Live }) {
   const { t, i18n } = useTranslation('showcase');
   const clock = useClock();
@@ -410,9 +406,9 @@ function CenterRow({ center, language }: { center: Facility; language: string })
       <td className="sc-live-bar">
         {known && (
           <svg aria-hidden="true">
-            <rect className="sc-bar-track" width="100%" height="6" rx="3" />
+            <rect className="sc-bar-track" width="100%" height="100%" rx="5" />
             {share > 0 && (
-              <rect className="sc-bar-fill" width={`${Math.max(share, 2)}%`} height="6" rx="3" />
+              <rect className="sc-bar-fill" width={`${Math.max(share, 2)}%`} height="100%" rx="5" />
             )}
           </svg>
         )}

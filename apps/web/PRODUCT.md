@@ -46,12 +46,12 @@ its sender can see that it did; residents find an open evacuation center with sp
 - Staff work from a laptop in the municipal operations center and from phones in the field.
 - The public demo (https://barangay.pages.dev) shows a fictional "Demo Municipality" a few hours into
   a typhoon; its data resets daily at 3:00 AM Manila. "Try as admin" / "Try as responder" sign in with one
-  click; "Try a text" runs a text message through the real SMS handling. Every screen carries an amber
-  "Demo · fictional data" strip. The free API sleeps when idle and takes about a minute to wake.
+  click; "Try a text" runs a text message through the real SMS handling. Every screen carries a dark
+  "Demo" strip that says the data is fictional. The free API sleeps when idle and takes about a minute to wake.
 
 ## Capabilities and Constraints
 
-- Resident screens: Home, Request Help (and its status page), I'm Safe, Evacuation Centers, Hotlines, My
+- Resident screens: Home, Request help (four questions, and its status page), I'm safe, Evacuation centers, Hotlines, My
   information, About this app, Privacy notice, first-time setup. Staff screens: Requests (list and detail),
   Dashboard (counts, timeline, map), Centers, Alerts, Settings (incident, barangays, hotlines, staff,
   organization, texts, activity log), Texts to read, new request from radio/phone.
@@ -64,7 +64,7 @@ its sender can see that it did; residents find an open evacuation center with sp
 - Never reload the page automatically (a resident may be filling in a help request).
 - A help request's status only moves forward. Domain strings (roles, statuses, types) come from
   `packages/shared`.
-- Red is reserved for emergencies: Request Help and 911 only. Never use a red cross (a protected emblem,
+- Red is reserved for emergencies: Request help and 911 only. Never use a red cross (a protected emblem,
   RA 10072).
 - Text sent by SMS must stay plain GSM-7 (no emoji or curly quotes).
 - Undecided: whether the product keeps the name "Project Barangay" (a placeholder until
@@ -74,15 +74,15 @@ its sender can see that it did; residents find an open evacuation center with sp
 
 - **The house logo stays:** a house mark with a red base line (`public/` icons and the masthead). Never a
   red cross.
-- Not binding for the redesign (decided on 2026-12-08): navy as the main color and
-  the formal government-portal tone. `apps/web/DESIGN.md` is the system that replaced it.
+- The look is the "Covered court" (chosen on 2026-12-26): modern, simple, filling the whole screen, for ordinary
+  people. `apps/web/DESIGN.md` records it. The navy portal and the "Typhoon Bulletin" before it are gone.
 
 ## Evidence on Hand
 
 - Live demo: https://barangay.pages.dev (API on Render, database on Neon, Singapore).
 - Code: https://github.com/MightyLjay/Barangay (public).
-- Tests: 219 API tests and 179 web tests (Vitest); 44 end-to-end tests (Playwright), the resident and offline
-  ones run again at phone size (71 runs).
+- Tests: 258 API tests and 210 web tests (Vitest); 48 end-to-end tests (Playwright), the resident and offline
+  ones run again at phone size (76 runs).
 - Load test (development laptop, weakest setup): 5,000 phones reconnecting within 60 s, no errors, p95
   12 / 18 / 11 ms (reference data / push / pull); clean limit about 110 phones per second.
 - Screenshots: `../../docs/screenshots/` (home on phone and laptop, help form and status, offline, SMS

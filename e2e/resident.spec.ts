@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 import {
   addPhoto,
-  chooseNeed,
+  answerHelp,
   editBootstrap,
   fillStorage,
+  nextQuestion,
   refuseOps,
   registerResident,
   signInStaff,
+  tapNeed,
   uniqueTag,
 } from './helpers';
 
@@ -17,7 +19,7 @@ test.describe('resident', () => {
     await expect(page.getByText('Typhoon: Demo Typhoon')).toBeVisible();
 
     await page.goto('/centers');
-    await expect(page.getByRole('heading', { name: 'Evacuation Centers' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Evacuation centers' })).toBeVisible();
     for (const name of ['Poblacion Elementary School', 'San Isidro Covered Court']) {
       await expect(page.getByText(name).first()).toBeVisible();
     }
@@ -76,6 +78,8 @@ test.describe('resident', () => {
       };
     });
     await page.goto('/help');
+    await tapNeed(page, 'Medical');
+    await nextQuestion(page, 'Where are you?');
     await page.getByRole('button', { name: 'Add my location (GPS)' }).click();
     await page.getByLabel('Barangay').selectOption({ label: 'Santa Cruz' });
     await page.evaluate(() => dispatchEvent(new Event('position-found')));
@@ -89,9 +93,7 @@ test.describe('resident', () => {
   }) => {
     const landmark = uniqueTag('Green gate');
     await page.goto('/help');
-    await chooseNeed(page, 'Shelter');
-    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
-    await page.getByLabel('Landmark or address').fill(landmark);
+    await answerHelp(page, 'Shelter', { barangay: 'Poblacion', landmark });
     await page.getByRole('button', { name: 'Send request for help' }).click();
     await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
 
@@ -116,8 +118,7 @@ test.describe('resident', () => {
     context,
   }) => {
     await page.goto('/help');
-    await chooseNeed(page, 'Medical');
-    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await answerHelp(page, 'Medical', { barangay: 'Poblacion' });
     await context.setOffline(true);
     await page.getByRole('button', { name: 'Send request for help' }).click();
     await expect(page.getByText('Saved on this phone — not sent yet')).toBeVisible();
@@ -136,8 +137,7 @@ test.describe('resident', () => {
 
   test('says "on the way" about a refused cancellation only when someone is', async ({ page }) => {
     await page.goto('/help');
-    await chooseNeed(page, 'Medical');
-    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await answerHelp(page, 'Medical', { barangay: 'Poblacion' });
     await page.getByRole('button', { name: 'Send request for help' }).click();
     await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
     const cancel = async () => {
@@ -178,8 +178,7 @@ test.describe('resident', () => {
     }));
     await refuseOps(page, 'invalid');
     await page.goto('/help');
-    await chooseNeed(page, 'Rescue');
-    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await answerHelp(page, 'Rescue', { barangay: 'Poblacion' });
     await page.getByRole('button', { name: 'Send request for help' }).click();
     await expect(page.getByText('Not accepted by the system')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Send by SMS instead' })).toBeVisible();
@@ -189,7 +188,7 @@ test.describe('resident', () => {
     await expect(card).toContainText('Please call your barangay or 911 directly.');
     // It is not open: asking again is what they should do, without a warning about a first one.
     await page.goto('/help');
-    await chooseNeed(page, 'Rescue');
+    await tapNeed(page, 'Rescue');
     await expect(page.getByText('You already asked for Rescue')).toBeHidden();
   });
 
@@ -197,8 +196,7 @@ test.describe('resident', () => {
     page,
   }) => {
     await page.goto('/help');
-    await chooseNeed(page, 'Shelter');
-    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await answerHelp(page, 'Shelter', { barangay: 'Poblacion' });
     await page.getByRole('button', { name: 'Send request for help' }).click();
     await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
     // As after the demo's nightly reset.
@@ -231,8 +229,7 @@ test.describe('resident', () => {
       requests += ops.filter((op) => op.type === 'help_request.create').length;
     });
     await page.goto('/help');
-    await chooseNeed(page, 'Rescue');
-    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await answerHelp(page, 'Rescue', { barangay: 'Poblacion' });
     // Both taps before the screen can redraw, as on a slow phone.
     await page.getByRole('button', { name: 'Send request for help' }).evaluate((send) => {
       (send as HTMLButtonElement).click();
@@ -246,8 +243,7 @@ test.describe('resident', () => {
 
   test('says so at once when the phone has no room to save the request', async ({ page }) => {
     await page.goto('/help');
-    await chooseNeed(page, 'Rescue');
-    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await answerHelp(page, 'Rescue', { barangay: 'Poblacion' });
     await fillStorage(page, ['helpRequests']);
     await page.getByRole('button', { name: 'Send request for help' }).click();
     const problem = page.getByRole('alert');
@@ -258,8 +254,7 @@ test.describe('resident', () => {
 
   test('sends the request without its photo when only the photo does not fit', async ({ page }) => {
     await page.goto('/help');
-    await chooseNeed(page, 'Rescue');
-    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await answerHelp(page, 'Rescue', { barangay: 'Poblacion' });
     await addPhoto(page);
     await fillStorage(page, ['photos']);
     await page.getByRole('button', { name: 'Send request for help' }).click();
@@ -320,8 +315,7 @@ test.describe('resident', () => {
     page,
   }) => {
     await page.goto('/help');
-    await chooseNeed(page, 'Food or water');
-    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await answerHelp(page, 'Food or water', { barangay: 'Poblacion' });
     await page.getByLabel('Your name').fill(uniqueTag('Unregistered'));
     await page.getByRole('button', { name: 'Send request for help' }).click();
     await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
@@ -355,11 +349,10 @@ test.describe('resident', () => {
 
     await page.getByRole('link', { name: 'Back' }).click();
     await page
-      .getByRole('link', { name: /^Request Help Rescue/ })
+      .getByRole('link', { name: /^Request help Rescue/ })
       .filter({ visible: true })
       .click();
-    await chooseNeed(page, 'Medical');
-    await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
+    await answerHelp(page, 'Medical', { barangay: 'Poblacion' });
     await page.getByRole('button', { name: 'Send request for help' }).click();
     await expect(page.getByText('What you sent')).toBeVisible();
     answer();
@@ -396,7 +389,7 @@ test.describe('resident', () => {
     await expect(page.getByText('Could not remove your information.')).toBeVisible();
 
     await page.goto('/help');
-    await chooseNeed(page, 'Rescue');
+    await answerHelp(page, 'Rescue');
     await page.getByRole('button', { name: 'Send request for help' }).click();
     await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
     await page.goto('/safe');
@@ -438,10 +431,11 @@ test.describe('resident', () => {
     await expect(page.getByRole('option', { name: 'Poblacion' })).toHaveCount(0);
 
     await page.goto('/help');
-    await chooseNeed(page, 'Rescue');
-    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await tapNeed(page, 'Rescue');
+    await nextQuestion(page, 'Where are you?');
+    await page.getByRole('button', { name: 'Next' }).click();
     await expect(page.getByLabel('Barangay')).toBeFocused();
-    await expect(page).toHaveURL(/\/help$/);
+    await expect(page.getByRole('heading', { name: 'Where are you?' })).toBeVisible();
 
     await page.goto('/me');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -458,10 +452,10 @@ test.describe('resident', () => {
     expect(await width()).toBeLessThanOrEqual(screen);
 
     await page.goto('/help');
-    await chooseNeed(page, 'Other');
-    await page
-      .getByLabel('Landmark or address')
-      .fill('https://www.google.com/maps/place/San+Isidro+Chapel/@14.5995124,120.9842195,17z/data');
+    await answerHelp(page, 'Something else', {
+      landmark:
+        'https://www.google.com/maps/place/San+Isidro+Chapel/@14.5995124,120.9842195,17z/data',
+    });
     await page.getByRole('button', { name: 'Send request for help' }).click();
     await expect(page.getByText('What you sent')).toBeVisible();
     expect(await width()).toBeLessThanOrEqual(screen);
@@ -471,17 +465,60 @@ test.describe('resident', () => {
     await page.goto('/hotlines');
     await expect(page).toHaveTitle('Hotlines · Project Barangay');
     await page.goto('/help');
-    await expect(page).toHaveTitle('Request Help · Project Barangay');
+    await expect(page).toHaveTitle('Request help · Project Barangay');
     await page.getByRole('link', { name: 'Back' }).click();
     await expect(page).toHaveTitle('Project Barangay');
   });
 
-  test('closing the menu with Escape goes back to its button', async ({ page }) => {
+  test("the phone's Back button goes one question back, and the answers are still there", async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page
+      .getByRole('link', { name: /^Request help Rescue/ })
+      .filter({ visible: true })
+      .click();
+    await tapNeed(page, 'Medical');
+    await page.getByRole('button', { name: 'More people' }).click();
+    await nextQuestion(page, 'Where are you?');
+    await page.getByLabel('Barangay').selectOption({ label: 'Mabini' });
+    await page.getByLabel('Landmark or address').fill('Beside the bridge');
+    await nextQuestion(page, 'How can they reach you?');
+
+    await page.goBack();
+    await expect(page.getByLabel('Landmark or address')).toHaveValue('Beside the bridge');
+    await expect(page.getByLabel('Barangay').locator('option:checked')).toHaveText('Mabini');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('heading', { name: 'How many people need help?' })).toBeVisible();
+    await nextQuestion(page, 'Where are you?');
+    await nextQuestion(page, 'How can they reach you?');
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByText('What you sent')).toBeVisible();
+    await expect(page.getByText('2 people')).toBeVisible();
+
+    // Sent: Back leads Home, never into the questions again.
+    await page.goBack();
+    await expect(page.getByRole('link', { name: /^Your request: Medical/ })).toBeVisible();
+  });
+
+  test('on a phone the menu stays at the bottom, with 911 in the middle of it', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Menu' }).click();
-    await expect(page.getByRole('navigation').getByRole('link', { name: 'Home' })).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+    const menu = page.getByRole('navigation', { name: 'Main menu' }).filter({ visible: true });
+    await expect(menu.getByRole('link', { name: /911/ })).toHaveAttribute('href', 'tel:911');
+    for (const [place, path] of [
+      ['Centers', '/centers'],
+      ['Hotlines', '/hotlines'],
+      ['Me', '/me'],
+      ['Home', '/'],
+    ] as const) {
+      const link = menu.getByRole('link', { name: place, exact: true });
+      await link.click();
+      await expect(page).toHaveURL(path);
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
   });
 });

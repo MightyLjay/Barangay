@@ -19,8 +19,9 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 22 to 23 December | A full audit: every main flow, security, SMS, offline; what was found is in [AUDIT.md](../AUDIT.md)     |
 | 25 December       | New requests announced with a band, a tab count and a sound; the most urgent first; a limit on floods   |
 | 25 December       | Notifications for responders, also with the app closed                                                  |
+| 26 December       | The "Covered court" look on every screen; help is asked one question at a time                          |
 
-**Tests:** 258 API tests, 210 web tests, 47 end-to-end tests (74 runs).
+**Tests:** 258 API tests, 210 web tests, 48 end-to-end tests (76 runs).
 
 ## Phase 1 checklist
 

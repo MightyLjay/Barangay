@@ -493,18 +493,22 @@ in code: the map's CSS is a normal stylesheet and its markers are built with the
 
 ## 9. Visual style
 
-One look for every screen, resident and staff: the "Typhoon Bulletin", recorded with its colors, type
-and components in `apps/web/DESIGN.md`. The rules that decide arguments:
+One look for every screen, resident and staff: the "Covered court", recorded with its colors, type and components in
+`apps/web/DESIGN.md`. A barangay's covered court is where people go in a flood, so the app is one: flat painted zones
+with white lines that fill the screen. The rules that decide arguments:
 
-- **Red only for Request Help and 911.** Never in charts, never for ordinary errors.
+- **Red only for Request help and 911.** Never in charts, never for ordinary errors.
+- **Green is safe and the way forward; yellow needs attention** (a wind signal, a new request, a full center).
+- **One question on the screen at a time** when someone asks for help. Only two answers are required: the need and the
+  barangay.
 - **Never a red cross**: it is a protected emblem (Geneva Conventions; RA 10072 in the Philippines).
 - **Lucide line icons, never emoji** (emoji look playful and differ between Android versions).
 - **18 px base, touch targets of 44 px or more, pinch-zoom allowed**, no bouncy animations, and the page
   never reloads by itself.
-- **911 on every screen**: a fixed strip at the bottom of phones and tablets, a button in the header on
+- **911 on every screen**: raised in the middle of the bottom menu on phones and tablets, a button in the header on
   laptops (1,024 px and wider).
-- **Same screens, same order everywhere.** Resident pages are one phone-width column; from 1,024 px only
-  the arrangement changes.
+- **Every screen fills the screen, in the same order everywhere.** Zones are stacked on a phone and stand side by side
+  from 1,024 px.
 - **Color is never the only sign**: a status always has its label, a chart mark its count.
 
 ---
@@ -538,17 +542,17 @@ Turned on with `DEMO_MODE=true`; a real LGU deployment never sets it.
   so one visitor can't lock out the others.
 - **Texts are simulated.** The "Try a text" box runs the real parser and command handlers and shows the
   reply; the console SMS provider keeps every text on the server.
-- **Clearly labelled.** `/bootstrap` carries `demo: true`, and every screen shows an amber strip: "DEMO ·
+- **Clearly labelled.** `/bootstrap` carries `demo: true`, and every screen shows a dark strip: "Demo ·
   Fictional data for trying the app. It resets every day. In a real emergency, call 911."
 - **Portfolio page at `/` (demo build only).** Built with `VITE_SHOWCASE=true` (a Cloudflare Pages
-  variable), `/` is a one-page explanation for people judging the project, drawn as a typhoon bulletin:
-  the fictional municipality as a track map with one help request plotted as the storm's track, five
-  dated points from "saved on the phone" to "resolved", each showing that moment's screen; then the three
+  variable), `/` is a one-page explanation for people judging the project, in the app's own look:
+  the fictional municipality on a green court with one help request drawn across it along the storm's track, five
+  timed points from "saved on the phone" to "resolved", each showing that moment's screen; then the three
   connectivity "signals" (installable app, offline outbox, SMS), the responders' board with live numbers
   from the demo, and the test results. Residents' Home moves to `/home` (also the installed app's start
   page), and every link inside the app follows (`lib/showcase.ts`). The page's code, text (i18n namespace
-  `showcase`, English and Tagalog), self-hosted fonts and styles are a separate `showcase-` download, never
-  precached; any other build leaves them out entirely. No red on the page: the app's red stays in the app.
+  `showcase`, English and Tagalog) and styles are a separate `showcase-` download, never precached; any other
+  build leaves them out entirely. No red on the page: the app's red stays in the app.
 - **Hosting:** free plans (Cloudflare Pages, Render, Neon); see [DEPLOYMENT.md → Public demo](DEPLOYMENT.md#public-demo-portfolio-free-plans).
   The free API sleeps when idle and takes about a minute to wake: the staff sign-in says so, and phones that
   are online but can't reach the server retry after 10 s, doubling up to 2 minutes.

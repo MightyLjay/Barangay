@@ -21,8 +21,35 @@ export async function registerResident(page: Page, name: string, barangay = 'Pob
 }
 
 /**
- * Picks what kind of help is needed. The choices are cards with a visually hidden radio button
- * inside, so tap the card, as a person does.
+ * Answers the open Request help questions up to the last one, where the request is sent: what is
+ * needed, how many people, where. Without a barangay, the one from the profile stays.
+ */
+export async function answerHelp(
+  page: Page,
+  need: string,
+  { barangay, landmark }: { barangay?: string; landmark?: string } = {},
+) {
+  await tapNeed(page, need);
+  await nextQuestion(page, 'Where are you?');
+  if (barangay) await page.getByLabel('Barangay').selectOption({ label: barangay });
+  if (landmark) await page.getByLabel('Landmark or address').fill(landmark);
+  await nextQuestion(page, 'How can they reach you?');
+}
+
+/** Request help, first question: one tap says what is needed and goes on. */
+export async function tapNeed(page: Page, need: string) {
+  await page.getByRole('button', { name: new RegExp(`^${need}`) }).click();
+  await expect(page.getByRole('heading', { name: 'How many people need help?' })).toBeVisible();
+}
+
+export async function nextQuestion(page: Page, question: string) {
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('heading', { name: question })).toBeVisible();
+}
+
+/**
+ * Picks what kind of help is needed on the responders' form for a walk-in or a call. The choices
+ * are cards with a visually hidden radio button inside, so tap the card, as a person does.
  */
 export async function chooseNeed(page: Page, need: string) {
   const radio = page.getByRole('radio', { name: new RegExp(`^${need}`) });

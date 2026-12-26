@@ -1,7 +1,6 @@
 {
   "app": {
-    "name": "Project Barangay",
-    "subtitle": "Disaster response"
+    "name": "Project Barangay"
   },
   "home": {
     "needHeading": "What do you need?",
@@ -27,7 +26,7 @@
   "connectivity": {
     "offline": "No connection. The app still works offline.",
     "unreachable": "Can't reach the server yet. It may be starting up, which can take up to a minute. The app still works and keeps trying.",
-    "noSignal": "Signal switched off for the demo. The app still works: ask for help, and the request waits on this phone until you bring the signal back (top of the page).",
+    "noSignal": "Signal switched off for the demo. Ask for help: the request waits on this phone.",
     "signalBack": "Bring the signal back"
   },
   "pwa": {
@@ -370,25 +369,10 @@
     "for": "For: {{who}}"
   },
   "bulletin": {
-    "trackLabel": "Alerts and updates, oldest to newest",
-    "kind": {
-      "start": "Started",
-      "alert": "Alert",
-      "now": "Now"
-    },
     "asOf": "As of {{time}}",
-    "from": "From {{org}}",
-    "startBody": "{{org}} opened this emergency. Each alert it sends is added to this line, the newest on the right.",
-    "nowBody": "This phone saved the information at {{time}} ({{ago}}). It works without signal.",
-    "nowOffline": "You are offline. This is what this phone saved at {{time}} ({{ago}}).",
     "forEveryone": "For everyone in {{org}}",
     "none": "No emergency declared",
     "noneHint": "Alerts from {{org}} will appear here.",
-    "colCenter": "Evacuation center",
-    "colPeople": "People",
-    "colStatus": "Status",
-    "colHotline": "Hotline",
-    "colNumber": "Number",
     "justNow": "just now"
   },
   "footer": {

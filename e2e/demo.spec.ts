@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseNeed, uniqueTag } from './helpers';
+import { answerHelp, uniqueTag } from './helpers';
 
 /**
  * The public demo exactly as it is online: its own build (portfolio page at "/", the app at
@@ -42,9 +42,7 @@ test('a visitor who finds the server asleep can use the demo at once', async ({
 
   // Asking for help works on the copy: the request waits on the phone.
   await page.goto('/help');
-  await chooseNeed(page, 'Rescue');
-  await page.getByLabel('Barangay').selectOption({ label: 'San Isidro' });
-  await page.getByLabel('Landmark or address').fill(uniqueTag('Blue gate'));
+  await answerHelp(page, 'Rescue', { barangay: 'San Isidro', landmark: uniqueTag('Blue gate') });
   await page.getByRole('button', { name: 'Send request for help' }).click();
   await expect(page.getByText('No reference number yet')).toBeVisible();
 

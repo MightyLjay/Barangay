@@ -56,7 +56,7 @@ cover this demo.
      Variables apply at build time: after adding one, _Deployments → Retry deployment_.
    - After the first deploy, copy the `https://<project>.pages.dev` address into Render's
      `CORS_ORIGINS` (step 3).
-5. **Check** in a private window: the amber "Demo" strip shows; Request Help gets a reference
+5. **Check** in a private window: the dark "Demo" strip shows; Request help gets a reference
    number; _Staff sign-in → Try as admin_ opens the dashboard; Settings → Text messages →
    _Try a text_ answers `EVAC Poblacion`.
 

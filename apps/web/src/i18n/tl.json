@@ -1,7 +1,6 @@
 {
   "app": {
-    "name": "Project Barangay",
-    "subtitle": "Pagtugon sa sakuna"
+    "name": "Project Barangay"
   },
   "home": {
     "needHeading": "Ano ang kailangan mo?",
@@ -27,7 +26,7 @@
   "connectivity": {
     "offline": "Walang koneksyon. Gumagana pa rin ang app kahit offline.",
     "unreachable": "Hindi pa maabot ang server. Baka nagsisimula pa lang ito, at maaaring umabot nang isang minuto. Gumagana pa rin ang app at patuloy itong sumusubok.",
-    "noSignal": "Pinatay ang signal para sa demo. Gumagana pa rin ang app: humingi ng tulong, at maghihintay ang request sa teleponong ito hanggang ibalik mo ang signal (sa itaas ng pahina).",
+    "noSignal": "Pinatay ang signal para sa demo. Humingi ng tulong: maghihintay ang request sa teleponong ito.",
     "signalBack": "Ibalik ang signal"
   },
   "pwa": {
@@ -370,25 +369,10 @@
     "for": "Para sa: {{who}}"
   },
   "bulletin": {
-    "trackLabel": "Mga abiso at update, mula pinakaluma hanggang pinakabago",
-    "kind": {
-      "start": "Nagsimula",
-      "alert": "Abiso",
-      "now": "Ngayon"
-    },
     "asOf": "Hanggang {{time}}",
-    "from": "Mula sa {{org}}",
-    "startBody": "Binuksan ng {{org}} ang emergency na ito. Idinadagdag sa linyang ito ang bawat abisong ipinapadala nito, ang pinakabago ay nasa kanan.",
-    "nowBody": "Na-save ng teleponong ito ang impormasyon noong {{time}} ({{ago}}). Gumagana ito kahit walang signal.",
-    "nowOffline": "Offline ka. Ito ang na-save ng teleponong ito noong {{time}} ({{ago}}).",
     "forEveryone": "Para sa lahat sa {{org}}",
     "none": "Walang idineklarang emergency",
     "noneHint": "Dito lalabas ang mga abiso mula sa {{org}}.",
-    "colCenter": "Evacuation center",
-    "colPeople": "Tao",
-    "colStatus": "Kalagayan",
-    "colHotline": "Hotline",
-    "colNumber": "Numero",
     "justNow": "ngayon lang"
   },
   "footer": {

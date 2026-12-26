@@ -72,7 +72,7 @@ function Screen({ stop }: { stop: Stop }) {
       );
     case 3:
       return (
-        <div className="sc-screen sc-screen-board">
+        <div className="sc-screen">
           <p className="sc-screen-title">{t('inset3Title')}</p>
           <p className="sc-screen-body">{t('inset3Where')}</p>
           <p className="sc-screen-row">

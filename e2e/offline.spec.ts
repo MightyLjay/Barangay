@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseNeed, uniqueTag, waitUntilOfflineReady } from './helpers';
+import { answerHelp, uniqueTag, waitUntilOfflineReady } from './helpers';
 
 /**
  * The reason the project exists: a phone with no signal. The app must open, show what it
@@ -25,9 +25,7 @@ test('with no signal the app opens, keeps a help request, and sends it when sign
 
   const landmark = uniqueTag('Second floor, green gate');
   await page.goto('/help');
-  await chooseNeed(page, 'Rescue');
-  await page.getByLabel('Barangay').selectOption({ label: 'Santa Cruz' });
-  await page.getByLabel('Landmark or address').fill(landmark);
+  await answerHelp(page, 'Rescue', { barangay: 'Santa Cruz', landmark });
   await page.getByRole('button', { name: 'Send request for help' }).click();
 
   await expect(page).toHaveURL(/\/help\/[0-9a-f-]{36}$/);

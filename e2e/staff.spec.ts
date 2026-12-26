@@ -39,7 +39,11 @@ test('an alert written by the admin reaches residents', async ({ page, browser }
   const residentContext = await browser.newContext();
   const resident = await residentContext.newPage();
   await resident.goto('/');
-  await expect(resident.getByText(message)).toBeVisible();
+  // It is on the first screen, and in full in the list that strip leads to.
+  const strip = resident.getByRole('link', { name: message });
+  await expect(strip).toBeInViewport();
+  await strip.click();
+  await expect(resident.getByRole('listitem').getByText(message)).toBeInViewport();
   await residentContext.close();
 });
 

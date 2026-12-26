@@ -15,25 +15,25 @@ by app and SMS. English and Tagalog.
 > How it is hosted: [docs/DEPLOYMENT.md → Public demo](docs/DEPLOYMENT.md#public-demo-portfolio-free-plans).
 
 <p>
-  <img src="docs/screenshots/home-phone.png" width="250" alt="Resident home on a phone: Request Help and I'm Safe first, then the typhoon bulletin with Signal No. 2, a dated track of alerts and the latest alert">
-  <img src="docs/screenshots/help-status-phone.png" width="250" alt="A help request's progress on a phone as a dated track: saved, sent with its reference number, waiting to be seen">
+  <img src="docs/screenshots/home-phone.png" width="250" alt="Resident home on a phone: a red half that says Request help, a green half that says I'm safe, and Signal No. 2 in the yellow circle between them">
+  <img src="docs/screenshots/help-status-phone.png" width="250" alt="A help request's progress on a phone, step by step: saved, sent with its reference number, waiting to be seen">
   <img src="docs/screenshots/offline-phone.png" width="250" alt="No connection: the help request is saved on the phone, not sent yet, and will be sent automatically when there is signal">
 </p>
 
-![Staff dashboard: the typhoon and its wind signal in a sea-blue band with four readings, requests by status and need, and a map](docs/screenshots/staff-dashboard.png)
+![Staff dashboard: a green side menu, a scoreboard with four counts, requests by status and need, and a map](docs/screenshots/staff-dashboard.png)
 
 <details>
 <summary>More screens</summary>
 
-| Residents on a laptop                                                  | Responders' request list                                                            |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| ![Resident home on a laptop](docs/screenshots/home-laptop.png)         | ![Help requests list for responders](docs/screenshots/staff-requests.png)           |
-| **One request that came in by SMS, with its text thread**              | **A text handled by the real SMS parser, with its reply**                           |
-| ![A help request received by SMS](docs/screenshots/staff-request.png)  | ![The Try a text box and the reply it produced](docs/screenshots/sms-simulator.png) |
-| **Evacuation centers: space and relief supply levels**                 | **The printable situation report**                                                  |
-| ![Evacuation centers on a laptop](docs/screenshots/centers-laptop.png) | ![Situation report](docs/screenshots/staff-report.png)                              |
-| **The Request Help form**                                              |                                                                                     |
-| ![Request Help form on a phone](docs/screenshots/help-form-phone.png)  |                                                                                     |
+| Residents on a laptop                                                                                                                                                                                                                       | Responders' request list                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| ![Resident home on a laptop](docs/screenshots/home-laptop.png)                                                                                                                                                                              | ![Help requests list for responders](docs/screenshots/staff-requests.png)           |
+| **One request that came in by SMS, with its text thread**                                                                                                                                                                                   | **A text handled by the real SMS parser, with its reply**                           |
+| ![A help request received by SMS](docs/screenshots/staff-request.png)                                                                                                                                                                       | ![The Try a text box and the reply it produced](docs/screenshots/sms-simulator.png) |
+| **Evacuation centers: space and relief supply levels**                                                                                                                                                                                      | **The printable situation report**                                                  |
+| ![Evacuation centers on a laptop](docs/screenshots/centers-laptop.png)                                                                                                                                                                      | ![Situation report](docs/screenshots/staff-report.png)                              |
+| **Asking for help, one question at a time**                                                                                                                                                                                                 | **The demo's front page: one request, drawn across the map**                        |
+| <img src="docs/screenshots/help-need-phone.png" width="190" alt="What do you need? Five large rows that fill the phone"> <img src="docs/screenshots/help-where-phone.png" width="190" alt="Where are you? Location, barangay and landmark"> | ![The demo's front page](docs/screenshots/portfolio-laptop.png)                     |
 
 </details>
 
@@ -93,8 +93,9 @@ local SIM running an SMS gateway app. Bulk alerts go out through Semaphore. Both
   when something in them changed; otherwise the server answers with an empty `304`.
 - A photo with a request is made small on the phone (about 100 KB instead of several MB, with hidden
   details such as where it was taken removed) and goes out only after the request itself has arrived.
-- The design follows a formal public-service style: large touch targets, high contrast, line icons, red
-  kept for _Request Help_ and _911_ only. The 911 hotline is on every screen.
+- The look comes from the place people go in a flood, the barangay's **covered court**: flat painted zones that fill
+  the screen, red for _Request help_, green for _I'm safe_, white lines between them. Asking for help is one large
+  question at a time. Red is kept for _Request help_ and _911_ only, and 911 is on every screen.
 
 ### Responders hear about it, even with the app closed
 
@@ -141,7 +142,7 @@ stuck request would become.
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **258 API tests** (Vitest)                    | The real Express app against an in-memory PostgreSQL (PGlite): sync, floods, notifications, duplicates, status rules, roles, SMS parsing and replies, photo uploads, the demo reset, a database that drops its connections.                                                                                  |
 | **210 web tests** (Vitest)                    | The code that decides whether a request arrives: the outbox (order, retries, a lost answer), connectivity, data saved on the phone. Single screens when the server refuses, is slow or doesn't answer. And that both languages have the same texts.                                                          |
-| **47 end-to-end tests, 74 runs** (Playwright) | A real browser against the production build: the full help loop from a resident to a responder and back, roles, SMS, alerts, Tagalog, **going offline** on a phone, a photo from phone to responder, the demo's No signal switch, a first visit while the server is asleep, and the public demo's own build. |
+| **48 end-to-end tests, 76 runs** (Playwright) | A real browser against the production build: the full help loop from a resident to a responder and back, roles, SMS, alerts, Tagalog, **going offline** on a phone, a photo from phone to responder, the demo's No signal switch, a first visit while the server is asleep, and the public demo's own build. |
 | **Load test**                                 | 5,000 phones reconnecting within 60 seconds: p95 under 20 ms on a laptop, no errors ([results](docs/DEPLOYMENT.md#7-load-test-on-staging-never-on-production)).                                                                                                                                              |
 | **CI** (GitHub Actions)                       | A workflow for every push and pull request: formatting, lint (Oxlint), type check, both sets of unit and API tests, build and the end-to-end tests.                                                                                                                                                          |
 

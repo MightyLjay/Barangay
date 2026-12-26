@@ -1230,6 +1230,29 @@ right after turning it on, took up to 9 seconds.
 
 **Checked:** 258 API tests, 210 web tests, 47 end-to-end tests (74 runs), lint, types, Prettier, build.
 
+## A new look: the covered court (2026-12-26)
+
+**Why:** the app worked, but it looked like a formal bulletin: small headings, lists and cards in the middle of a
+laptop screen. The people it is for are ordinary, and in a hurry.
+
+- **Home** is two painted halves, red for help and green for safe, with the wind signal in the circle between them.
+  Tapping the red half makes it grow into the first question.
+- **Request help** went from one long form to four questions, each filling the screen. The answers stay when someone goes
+  back, and after sending, Back leads Home instead of into the questions again.
+- **Responders** get a side menu on laptops and a bottom one on phones, open requests in three lanes, a painted zone per
+  request with one large next step, and a scoreboard on the dashboard. The situation report still prints on one page.
+- **The demo's front page** draws one request across the map like a play on a court.
+
+**Found on the way:**
+
+- After a request was sent, the phone's Back button led into the finished questions. The app now steps back over them
+  first (`rewind` in `apps/web/src/pages/RequestHelp.tsx`).
+- The report lost its colors on paper and ran onto a second page. Print styles now keep both.
+- In Tagalog several rows stuck out sideways on a 320 px phone. Every screen was measured at five widths in both languages.
+
+**Checked:** 258 API tests, 210 web tests, 48 end-to-end tests (76 runs), lint, types, Prettier, build. The residents'
+JavaScript is still about 210 KB gzipped, and a first visit about 245 KB with the typeface.
+
 ## Versions at setup (2026-12-05)
 
 Node 24.15 · npm 11.12 · TypeScript 7.0 · Vite 8.4 · React 19.3 · React Router 8.5 · Tailwind CSS 4.3 ·

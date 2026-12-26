@@ -1,7 +1,7 @@
 // The functions passed to evaluate() run in the page, so they need the browser's types.
 /// <reference lib="dom" />
 import { expect, test } from '@playwright/test';
-import { chooseNeed, signInStaff, uniqueTag } from './helpers';
+import { answerHelp, signInStaff, uniqueTag } from './helpers';
 
 /**
  * A photo with a help request: picked on the phone, made small there, sent after the request,
@@ -29,9 +29,7 @@ test('a photo goes with a help request and the responder sees it', async ({ brow
     return canvas.toDataURL('image/png').split(',')[1]!;
   });
 
-  await chooseNeed(resident, 'Rescue');
-  await resident.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
-  await resident.getByLabel('Landmark or address').fill(landmark);
+  await answerHelp(resident, 'Rescue', { barangay: 'Poblacion', landmark });
   await resident.locator('input[type="file"]').setInputFiles({
     name: 'flood.png',
     mimeType: 'image/png',
