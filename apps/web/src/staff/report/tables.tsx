@@ -34,18 +34,18 @@ export function ByBarangay({
   ] as const;
   return (
     <section aria-labelledby="by-barangay" className="flex flex-col gap-3">
-      <h4 id="by-barangay" className="font-bold text-2xl leading-none">
+      <h4 id="by-barangay" className="text-heading">
         {t('dashboard.byBarangay')}
       </h4>
-      <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0 print:mx-0 print:overflow-visible print:px-0">
+      <div className="-mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0 print:mx-0 print:overflow-visible print:px-0">
         <table className="w-full min-w-[32rem] border-collapse text-base print:min-w-0">
           <thead>
             <tr className={TABLE_HEAD}>
-              <th scope="col" className="py-2 pr-3 font-normal">
+              <th scope="col" className="py-2 print:py-1 pr-3 font-normal">
                 {t('profile.barangay')}
               </th>
               {cols.map(([key, label]) => (
-                <th key={key} scope="col" className="px-2 py-2 text-right font-normal">
+                <th key={key} scope="col" className="px-2 py-2 print:py-1 text-right font-normal">
                   {label}
                 </th>
               ))}
@@ -54,11 +54,11 @@ export function ByBarangay({
           <tbody>
             {rows.map((row) => (
               <tr key={row.barangayId ?? 'none'} className="border-b border-rule">
-                <th scope="row" className="py-2 pr-3 text-left font-semibold">
+                <th scope="row" className="py-2 print:py-1 pr-3 text-left font-semibold">
                   {barangayName(row.barangayId)}
                 </th>
                 {cols.map(([key]) => (
-                  <td key={key} className="px-2 py-2 text-right tabular-nums">
+                  <td key={key} className="px-2 py-2 print:py-1 text-right tabular-nums">
                     {formatCount(row[key], lang)}
                   </td>
                 ))}
@@ -77,44 +77,48 @@ export function ByNeed({ needs }: { needs: DashboardReport['needs'] }) {
   const rows = needs.filter((need) => need.total > 0);
   return (
     <section aria-labelledby="by-need" className="flex flex-col gap-3">
-      <h4 id="by-need" className="font-bold text-2xl leading-none">
+      <h4 id="by-need" className="text-heading">
         {t('report.byNeed')}
       </h4>
-      <table className="w-full border-collapse text-base">
-        <thead>
-          <tr className={TABLE_HEAD}>
-            <th scope="col" className="py-2 pr-3 font-normal">
-              {t('report.colNeed')}
-            </th>
-            <th scope="col" className="px-2 py-2 text-right font-normal">
-              {t('dashboard.colOpen')}
-            </th>
-            <th scope="col" className="px-2 py-2 text-right font-normal">
-              {t('dashboard.colPeople')}
-            </th>
-            <th scope="col" className="py-2 pl-2 text-right font-normal">
-              {t('dashboard.colResolved')}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.type} className="border-b border-rule">
-              <th scope="row" className="py-2 pr-3 text-left font-semibold">
-                {t(`help.type.${row.type}`)}
+      <div className="-mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0 print:mx-0 print:overflow-visible print:px-0">
+        <table className="w-full border-collapse text-base">
+          <thead>
+            <tr className={TABLE_HEAD}>
+              <th scope="col" className="py-2 print:py-1 pr-3 font-normal">
+                {t('report.colNeed')}
               </th>
-              <td className="px-2 py-2 text-right tabular-nums">{formatCount(row.open, lang)}</td>
-              {/* People in open requests only, as in the table by barangay. */}
-              <td className="px-2 py-2 text-right tabular-nums">
-                {formatCount(row.peopleOpen, lang)}
-              </td>
-              <td className="py-2 pl-2 text-right tabular-nums">
-                {formatCount(row.resolved, lang)}
-              </td>
+              <th scope="col" className="px-2 py-2 print:py-1 text-right font-normal">
+                {t('dashboard.colOpen')}
+              </th>
+              <th scope="col" className="px-2 py-2 print:py-1 text-right font-normal">
+                {t('dashboard.colPeople')}
+              </th>
+              <th scope="col" className="py-2 print:py-1 pl-2 text-right font-normal">
+                {t('dashboard.colResolved')}
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.type} className="border-b border-rule">
+                <th scope="row" className="py-2 print:py-1 pr-3 text-left font-semibold">
+                  {t(`help.type.${row.type}`)}
+                </th>
+                <td className="px-2 py-2 print:py-1 text-right tabular-nums">
+                  {formatCount(row.open, lang)}
+                </td>
+                {/* People in open requests only, as in the table by barangay. */}
+                <td className="px-2 py-2 print:py-1 text-right tabular-nums">
+                  {formatCount(row.peopleOpen, lang)}
+                </td>
+                <td className="py-2 print:py-1 pl-2 text-right tabular-nums">
+                  {formatCount(row.resolved, lang)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -127,7 +131,7 @@ export function Centers({ centers }: { centers: Facility[] }) {
     (a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name),
   );
   return (
-    <section aria-labelledby="report-centers" className="flex flex-col gap-3">
+    <section aria-labelledby="report-centers" className="flex flex-col gap-3 print:gap-1">
       <Head id="report-centers" title={t('report.centersTitle')} />
       <ul className="flex flex-col">
         {sorted.map((f) => {
@@ -136,7 +140,7 @@ export function Centers({ centers }: { centers: Facility[] }) {
           return (
             <li
               key={f.id}
-              className="grid gap-x-6 gap-y-2 border-b border-rule py-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.4fr)] print:grid-cols-[1.3fr_1fr_1.4fr]"
+              className="grid gap-x-6 gap-y-2 border-b border-rule py-3 print:py-1.5 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.4fr)] print:grid-cols-[1.3fr_1fr_1.4fr]"
             >
               <span className="flex flex-col">
                 <span className="font-semibold">{f.name}</span>

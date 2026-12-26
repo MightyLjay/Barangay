@@ -188,7 +188,8 @@
     "mergeClosed": "#{{ref}} is already closed and this request is still open, so it can't be merged. Open #{{ref}} to check.",
     "mergeMoved": "#{{ref}} was itself merged into another request. Open #{{ref}} to see which one.",
     "barangayGone": "Barangay no longer listed",
-    "showMore": "Show {{count}} more"
+    "showMore": "Show {{count}} more",
+    "laneEmpty": "None right now"
   },
   "dashboard": {
     "title": "Dashboard",

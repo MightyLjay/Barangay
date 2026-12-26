@@ -11,7 +11,7 @@ import { useNewRequests } from './newRequests';
 import { usePushMessages } from './push';
 
 const onBand =
-  'flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-base font-semibold transition-colors duration-150 ease-out focus-visible:outline-white';
+  'flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-base font-semibold transition-colors duration-150';
 
 /**
  * Tells the person on duty that a request arrived, whatever staff screen is open: a band at the
@@ -47,8 +47,8 @@ export function NewRequestAlert() {
   if (!first) return null;
   const Icon = HELP_TYPE_ICONS[first.type];
   return (
-    <div className="sticky top-0 z-10 bg-signal-3 text-white print:hidden">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:gap-x-4 sm:py-3 lg:px-8">
+    <div className="sticky top-0 z-10 bg-signal text-ink lg:top-18 print:hidden">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:gap-x-4 sm:py-3 lg:px-8">
         <Icon aria-hidden="true" className="size-7 shrink-0" />
         <p role="alert" className="min-w-0 flex-1 text-base leading-snug font-bold sm:text-lg">
           {/* Not a plural form: Tagalog's "one" also covers 2, 3 and 5. */}
@@ -62,20 +62,20 @@ export function NewRequestAlert() {
           type="button"
           onClick={hide}
           aria-label={t('staff.arrivedHide')}
-          className={`${onBand} order-1 min-w-11 px-0 hover:bg-white/15 sm:order-3`}
+          className={`${onBand} order-1 min-w-11 px-0 hover:bg-ink/10 sm:order-3`}
         >
           <X aria-hidden="true" className="size-6" />
         </button>
         <div className="order-2 flex w-full flex-wrap gap-2 sm:w-auto">
           <Link
             to={`/staff/requests/${first.id}`}
-            className={`${onBand} flex-1 bg-white whitespace-nowrap text-ink hover:bg-safe-wash sm:flex-none`}
+            className={`${onBand} flex-1 bg-ink whitespace-nowrap text-white hover:bg-ink-2 sm:flex-none`}
           >
             {t('staff.openOther', { ref: first.refCode })}
           </Link>
           {/* On a phone the band must not cover the screen: the list has this button too. */}
           <SoundButton
-            className={`${onBand} border border-white/60 whitespace-nowrap hover:bg-white/15 max-sm:hidden`}
+            className={`${onBand} border-2 border-ink whitespace-nowrap hover:bg-ink/10 max-sm:hidden`}
           />
         </div>
       </div>

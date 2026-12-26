@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '../../components/Field';
 import {
   CircleCheck,
   LifeBuoy,
@@ -18,11 +19,12 @@ import { useStaffSession } from '../hooks';
 import {
   LoadProblem,
   PageTitle,
+  card,
   linkButton,
   primaryButton,
   secondaryButton,
-  usePolling,
   useErrorMessage,
+  usePolling,
   useServerData,
 } from '../ui';
 
@@ -55,7 +57,7 @@ export default function StaffTexts() {
   const isAdmin = session?.user.role === 'admin';
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageTitle
         back={{ to: '/staff', label: t('staff.nav.requests') }}
         title={t('texts.title')}
@@ -95,13 +97,13 @@ export default function StaffTexts() {
       )}
 
       {inbox.data && items.length === 0 && (
-        <p className="flex items-center gap-3 rounded-md border border-rule bg-white p-4 text-base text-ink">
+        <p className="flex items-center gap-3 rounded-md bg-white p-5 text-base">
           <MessageSquareText aria-hidden="true" className="size-6 shrink-0 text-ink-2" />
           {t('texts.empty')}
         </p>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="grid items-start gap-4 xl:grid-cols-2">
         {items.map((message) => (
           <TextCard key={message.id} message={message} onDone={() => removed(message.id)} />
         ))}
@@ -134,9 +136,7 @@ function TextCard({ message, onDone }: { message: SmsMessage; onDone: () => void
   return (
     <li
       // Amber, not red: red stays reserved for Request Help and 911 (DESIGN §9).
-      className={`flex flex-col gap-3 rounded-md border border-rule bg-white p-4 ${
-        message.mentionsHelp ? 'border-l-4 border-l-amber-500' : ''
-      }`}
+      className={`${card} flex flex-col gap-3`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-base font-bold text-ink tabular-nums">{phone}</p>
@@ -145,7 +145,7 @@ function TextCard({ message, onDone }: { message: SmsMessage; onDone: () => void
         </p>
       </div>
       {message.mentionsHelp && (
-        <p className="flex items-center gap-2 text-base font-semibold text-ink">
+        <p className="flex items-center gap-2 self-start rounded-full bg-signal px-4 py-1.5 text-base font-semibold">
           <LifeBuoy aria-hidden="true" className="size-5" />
           {t('texts.mentionsHelp')}
         </p>
@@ -154,7 +154,7 @@ function TextCard({ message, onDone }: { message: SmsMessage; onDone: () => void
       <p className="rounded-md bg-wash px-3 py-2 text-lg break-words whitespace-pre-wrap text-ink">
         {message.body}
       </p>
-      {failure && <p className="text-base font-medium text-ink">{failure}</p>}
+      {failure && <FieldError>{failure}</FieldError>}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

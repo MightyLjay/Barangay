@@ -78,11 +78,21 @@ function ResidentFrame() {
 /** Staff screens: the same strips and header; their menu comes with the screens (StaffApp). */
 function StaffFrame() {
   const { t } = useTranslation();
+  // The sign-in screen opens with a painted zone that runs to the top, like the residents' screens
+  // (`group/frame`: the header takes the zone's color). Elsewhere the header has its own strip,
+  // because the band about a new request comes between it and the screen.
+  const signIn = useLocation().pathname === '/staff/login';
   return (
-    <div className="group/frame flex min-h-dvh flex-col bg-wash">
+    <div
+      className={`flex min-h-dvh flex-col print:bg-white ${signIn ? 'group/frame bg-white' : 'bg-wash'}`}
+    >
       <DemoBanner />
       <Notices />
-      <Masthead home="/staff" subtitle={t('staffFrame.label')} className="max-lg:mb-0" />
+      <Masthead
+        home="/staff"
+        subtitle={t('staffFrame.label')}
+        className={signIn ? '' : 'max-lg:mb-0'}
+      />
       <main className="flex flex-1 flex-col">
         <Outlet />
       </main>

@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '../../components/Field';
 import type { TFunction } from 'i18next';
 import {
   ArrowDownLeft,
@@ -71,7 +72,7 @@ export default function ManageTexts() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageTitle
         back={{ to: '/staff/manage', label: t('manage.title') }}
         title={t('texts.logTitle')}
@@ -84,50 +85,56 @@ export default function ManageTexts() {
         }
       />
 
-      {log.data?.canSimulate && (
-        <Simulator
-          onSent={(sentFrom) => {
-            listVersion.current += 1;
-            setHasMore(true);
-            if (phone === null || phone === sentFrom) void log.reload();
-          }}
-        />
-      )}
+      <div
+        className={`grid items-start gap-5 ${log.data?.canSimulate ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}
+      >
+        {log.data?.canSimulate && (
+          <Simulator
+            onSent={(sentFrom) => {
+              listVersion.current += 1;
+              setHasMore(true);
+              if (phone === null || phone === sentFrom) void log.reload();
+            }}
+          />
+        )}
 
-      <PhoneFilter
-        current={phone}
-        onChange={(next) => {
-          listVersion.current += 1;
-          setHasMore(true);
-          setPhone(next);
-        }}
-      />
+        <div className="flex min-w-0 flex-col gap-5">
+          <PhoneFilter
+            current={phone}
+            onChange={(next) => {
+              listVersion.current += 1;
+              setHasMore(true);
+              setPhone(next);
+            }}
+          />
 
-      {log.error != null && <LoadProblem error={log.error} onRetry={() => void log.reload()} />}
-      {log.data && items.length === 0 && (
-        <p className="text-base text-ink-2">{t('texts.noneYet')}</p>
-      )}
+          {log.error != null && <LoadProblem error={log.error} onRetry={() => void log.reload()} />}
+          {log.data && items.length === 0 && (
+            <p className="text-base text-ink-2">{t('texts.noneYet')}</p>
+          )}
 
-      <ul className="flex flex-col rounded-md border border-rule bg-white">
-        {items.map((message) => (
-          <LogRow key={message.id} message={message} />
-        ))}
-      </ul>
-      {items.length >= SMS_LOG_PAGE_SIZE && hasMore && (
-        <button
-          type="button"
-          onClick={() => void showOlder()}
-          disabled={olderBusy}
-          className={`${secondaryButton} self-start`}
-        >
-          {t('texts.older')}
-        </button>
-      )}
-      {olderError && (
-        <Alert tone="warning" icon={TriangleAlert}>
-          {olderError}
-        </Alert>
-      )}
+          <ul className="flex flex-col divide-y divide-rule overflow-hidden rounded-md bg-white">
+            {items.map((message) => (
+              <LogRow key={message.id} message={message} />
+            ))}
+          </ul>
+          {items.length >= SMS_LOG_PAGE_SIZE && hasMore && (
+            <button
+              type="button"
+              onClick={() => void showOlder()}
+              disabled={olderBusy}
+              className={`${secondaryButton} self-start`}
+            >
+              {t('texts.older')}
+            </button>
+          )}
+          {olderError && (
+            <Alert tone="warning" icon={TriangleAlert}>
+              {olderError}
+            </Alert>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -208,7 +215,7 @@ function LogRow({ message }: { message: SmsMessage }) {
     message.status === 'failed' ||
     (incoming && message.parseStatus === 'failed' && !message.handledAt);
   return (
-    <li className="flex gap-3 border-b border-rule px-4 py-3 last:border-0">
+    <li className="flex gap-3 px-5 py-4">
       <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-2" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-ink-2">
@@ -282,7 +289,10 @@ function Simulator({ onSent }: { onSent: (phone: string) => void }) {
   }
 
   return (
-    <section className={`${card} flex flex-col gap-4 border-dashed`} aria-labelledby="sim-heading">
+    <section
+      className={`${card} flex flex-col gap-4 xl:sticky xl:top-26 xl:order-last`}
+      aria-labelledby="sim-heading"
+    >
       <div className="flex flex-col gap-1">
         <h3 id="sim-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
           <FlaskConical aria-hidden="true" className="size-5" />
@@ -319,14 +329,14 @@ function Simulator({ onSent }: { onSent: (phone: string) => void }) {
                 key={example}
                 type="button"
                 onClick={() => setMessage(example)}
-                className="min-h-11 rounded-md border border-rule bg-white px-3 font-mono text-sm text-ink hover:border-ink"
+                className="min-h-11 rounded-full bg-wash px-4 font-mono text-sm hover:bg-safe-wash"
               >
                 {example}
               </button>
             ))}
           </div>
         </div>
-        {failure && <p className="text-base font-medium text-ink">{failure}</p>}
+        {failure && <FieldError>{failure}</FieldError>}
         <button type="submit" disabled={busy} className={`${primaryButton} self-start`}>
           <Send aria-hidden="true" className="size-5" />
           {t('texts.simSend')}

@@ -9,15 +9,15 @@ import { useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime } from '../../lib/format';
 import { useBarangayName, useMyCenters, useStaffSession } from '../hooks';
-import { LoadProblem, PageTitle, primaryButton, useServerData } from '../ui';
+import { LoadProblem, PageTitle, card, primaryButton, useServerData } from '../ui';
 import { Figures, PerHour, AckTimes } from './charts';
 import { ByBarangay, ByNeed, Centers } from './tables';
 
 /**
  * The situation report: one page an LGU can print or forward after (or during) an incident.
  * Its numbers all come from the server; nothing is typed in. For a past emergency the requests and
- * check-ins are those of the whole emergency, but the centers are as they are today. Laid out as
- * the bulletin's ruled tables, and printable on A4 (the app's frame drops away).
+ * check-ins are those of the whole emergency, but the centers are as they are today. One
+ * white sheet, printable on A4 (the app's frame drops away).
  */
 export default function StaffReport() {
   const { t, i18n } = useTranslation();
@@ -40,7 +40,7 @@ export default function StaffReport() {
   const barangayName = useBarangayName((data?.barangays ?? []).map((row) => row.barangayId));
 
   return (
-    <div className="flex flex-col gap-8 print:gap-5">
+    <div className="flex flex-col gap-5">
       <div className="print:hidden">
         <PageTitle
           title={t('report.title')}
@@ -86,13 +86,16 @@ export default function StaffReport() {
       {!data && summary.loading && <p className="text-base text-ink-2">{t('dashboard.loading')}</p>}
 
       {data && (
-        <article className="flex flex-col gap-8 print:gap-5" aria-labelledby="report-heading">
+        <article
+          className={`${card} flex flex-col gap-10 xl:p-10 print:[print-color-adjust:exact] print:gap-4 print:p-0`}
+          aria-labelledby="report-heading"
+        >
           {/* The report's own head: who, what, when — what a printed copy needs to stand alone. */}
-          <header className="flex flex-col gap-1 border-b-2 border-ink pb-3">
+          <header className="flex flex-col gap-1.5">
             <p className={`${LABEL} text-ink-2`}>
               {meta?.org.name} · {t('report.kind')}
             </p>
-            <h3 id="report-heading" className="font-bold text-3xl leading-none lg:text-[2.5rem]">
+            <h3 id="report-heading" className="text-screen">
               {data.incident
                 ? `${t(`incident.type.${data.incident.type}`)}: ${data.incident.name}`
                 : t('report.lastDays')}
@@ -115,13 +118,13 @@ export default function StaffReport() {
           <Figures data={data} />
 
           {data.report && (
-            <div className="grid gap-8 [&>*]:min-w-0 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 print:grid-cols-[3fr_2fr] print:gap-6">
+            <div className="grid gap-8 [&>*]:min-w-0 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 print:grid-cols-[3fr_2fr] print:gap-6">
               <PerHour periods={data.report.periods} />
               <AckTimes answered={data.report.answered} waiting={data.helpRequests.byStatus.new} />
             </div>
           )}
 
-          <div className="grid gap-8 [&>*]:min-w-0 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 print:grid-cols-[3fr_2fr] print:gap-6">
+          <div className="grid gap-8 [&>*]:min-w-0 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 print:grid-cols-[3fr_2fr] print:gap-6">
             <ByBarangay data={data} barangayName={barangayName} />
             {data.report && <ByNeed needs={data.report.needs} />}
           </div>

@@ -13,6 +13,7 @@ import {
 import { formatCount } from '../../lib/format';
 import { FACILITY_COLORS, STATUS_COLORS } from './colors';
 import { SectionHead, Meter } from './figures';
+import { card } from '../ui';
 
 // ── Status split and needs ───────────────────────────────────────────────────────────────────
 
@@ -21,14 +22,11 @@ export function StatusSplit({ data }: { data: DashboardSummary }) {
   const lang = i18n.language;
   const total = data.helpRequests.total;
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="status-heading">
+    <section className={`${card} flex flex-col gap-4`} aria-labelledby="status-heading">
       <SectionHead id="status-heading" title={t('dashboard.byStatus', { count: total })} />
       {total > 0 && (
-        // Thin segmented bar: the list below carries every name and number.
-        <div
-          aria-hidden="true"
-          className="mt-1 flex h-2.5 w-full gap-0.5 overflow-hidden rounded-[3px]"
-        >
+        // One segmented bar: the list below carries every name and number.
+        <div aria-hidden="true" className="flex h-5 w-full gap-1 overflow-hidden rounded-full">
           {HELP_REQUEST_STATUSES.map((status) => {
             const value = data.helpRequests.byStatus[status];
             if (value === 0) return null;
@@ -36,7 +34,7 @@ export function StatusSplit({ data }: { data: DashboardSummary }) {
               <div
                 key={status}
                 style={{ flexGrow: value, backgroundColor: STATUS_COLORS[status] }}
-                className="h-full first:rounded-l-full last:rounded-r-full"
+                className="h-full"
               />
             );
           })}
@@ -52,7 +50,7 @@ export function StatusSplit({ data }: { data: DashboardSummary }) {
             >
               <span
                 aria-hidden="true"
-                className="size-3 shrink-0 rounded-sm"
+                className="size-3.5 shrink-0 rounded-full"
                 style={{ backgroundColor: STATUS_COLORS[status] }}
               />
               <span className="flex-1 text-base text-ink">{t(`staff.status.${status}`)}</span>
@@ -76,7 +74,7 @@ export function ByNeed({ data }: { data: DashboardSummary }) {
   const rows = [...data.helpRequests.byType].sort((a, b) => b.open - a.open || b.total - a.total);
   const max = Math.max(1, ...rows.map((r) => r.open));
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="need-heading">
+    <section className={`${card} flex flex-col gap-4`} aria-labelledby="need-heading">
       <SectionHead id="need-heading" title={t('dashboard.byNeed')} />
       <ul className="flex flex-col">
         {rows.map((row) => (
@@ -91,8 +89,8 @@ export function ByNeed({ data }: { data: DashboardSummary }) {
                 <svg aria-hidden="true" className="h-4 w-full min-w-0 flex-1">
                   <rect
                     width={`${(row.open / max) * 100}%`}
-                    height="16"
-                    rx="2"
+                    height="100%"
+                    rx="8"
                     className="fill-safe"
                   />
                 </svg>
@@ -165,12 +163,10 @@ export function BarangayTable({
     ['evacuated', t('dashboard.colEvacuated')],
   ] as const;
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="brgy-heading">
-      <h3 id="brgy-heading" className="font-bold text-2xl leading-none lg:text-3xl">
-        {t('dashboard.byBarangay')}
-      </h3>
-      <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-        <table className="w-full min-w-[36rem] border-collapse text-base">
+    <section className={`${card} flex flex-col gap-4`} aria-labelledby="brgy-heading">
+      <SectionHead id="brgy-heading" title={t('dashboard.byBarangay')} />
+      <div className="-mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
+        <table className="w-full min-w-[30rem] border-collapse text-base">
           <thead>
             <tr className={TABLE_HEAD}>
               <th scope="col" className="py-2 pr-3 font-normal">
@@ -186,13 +182,13 @@ export function BarangayTable({
           <tbody>
             {rows.map((row) => (
               <tr key={row.barangayId ?? 'none'} className="border-b border-rule last:border-0">
-                <th scope="row" className="py-2 pr-3 text-left font-semibold text-ink">
+                <th scope="row" className="py-3 pr-3 text-left font-semibold">
                   {barangayName(row.barangayId)}
                 </th>
                 {columns.map(([key]) => (
                   <td
                     key={key}
-                    className={`px-2 py-2 text-right tabular-nums ${
+                    className={`px-2 py-3 text-right tabular-nums ${
                       key === 'waiting' && row.waiting > 0 ? 'font-bold text-xl leading-none' : ''
                     }`}
                   >
@@ -221,7 +217,7 @@ export function CenterList({ centers }: { centers: Facility[] }) {
     .sort((a, b) => (b.share ?? -1) - (a.share ?? -1));
   if (rows.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="centers-heading">
+    <section className={`${card} flex flex-col gap-4`} aria-labelledby="centers-heading">
       <SectionHead
         id="centers-heading"
         title={t('dashboard.centersTitle')}
@@ -236,8 +232,11 @@ export function CenterList({ centers }: { centers: Facility[] }) {
       />
       <ul className="flex flex-col">
         {rows.map(({ facility, status, share }) => (
-          <li key={facility.id} className="flex flex-col gap-1.5 border-b border-rule py-3">
-            <span className="flex items-baseline justify-between gap-3">
+          <li
+            key={facility.id}
+            className="flex flex-col gap-2 border-b border-rule py-3.5 first:pt-0 last:border-0 last:pb-0"
+          >
+            <span className="flex items-baseline justify-between gap-x-3 gap-y-1 max-sm:flex-wrap">
               <span className="text-base font-semibold">{facility.name}</span>
               <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
                 {facility.capacity != null

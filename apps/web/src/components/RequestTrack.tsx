@@ -1,17 +1,25 @@
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
+import type { Paint } from './Court';
 
 export type TrackState = 'done' | 'current' | 'todo';
 export type TrackStep = { key: string; label: string; state: TrackState; time?: string };
 
+const CHECK: Record<Paint, string> = {
+  help: 'text-help',
+  safe: 'text-safe',
+  signal: 'text-signal',
+  floor: 'text-white',
+};
+
 /**
  * A help request's progress, drawn as a play on the court: a line from spot to spot. Done spots are
  * filled with a check, the one it is waiting for is the yellow ball, the rest are open rings. It
- * takes its color from the zone it lies on; `onYellow`, the ball is white there.
+ * takes its color from the zone it lies on (`paint`); on yellow the ball is white.
  *
  * A column on every screen: five labels side by side don't fit a phone in Tagalog.
  */
-export function RequestTrack({ steps, onYellow }: { steps: TrackStep[]; onYellow?: boolean }) {
+export function RequestTrack({ steps, paint }: { steps: TrackStep[]; paint: Paint }) {
   const { t } = useTranslation();
   return (
     <ol aria-label={t('help.trackLabel')} className="flex flex-col">
@@ -26,17 +34,14 @@ export function RequestTrack({ steps, onYellow }: { steps: TrackStep[]; onYellow
                   step.state === 'done'
                     ? 'bg-current'
                     : step.state === 'current'
-                      ? onYellow
+                      ? paint === 'signal'
                         ? 'bg-white'
                         : 'bg-signal'
                       : 'opacity-60'
                 }`}
               >
                 {step.state === 'done' && (
-                  <Check
-                    className={`size-4 ${onYellow ? 'text-signal' : 'text-ink'}`}
-                    strokeWidth={4}
-                  />
+                  <Check className={`size-4 ${CHECK[paint]}`} strokeWidth={4} />
                 )}
               </span>
               {!last && (

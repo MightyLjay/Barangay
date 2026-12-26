@@ -5,7 +5,6 @@ export const inputClass =
 export const labelClass = 'text-base font-semibold';
 export const hintClass = 'text-sm text-ink-2';
 export const legendClass = 'mb-3 text-heading';
-export const errorClass = 'text-base font-semibold text-ink';
 
 /** Data labels, and a table's head row. */
 export const LABEL = 'text-sm font-semibold';

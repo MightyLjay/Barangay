@@ -49,17 +49,17 @@ export default function ManageAudit() {
           onRetry={() => void (first.error == null ? loadOlder() : first.reload())}
         />
       )}
-      <div className="overflow-x-auto rounded-md border border-rule bg-white">
+      <div className="overflow-x-auto rounded-md bg-white px-1">
         <table className="w-full min-w-[44rem] border-collapse text-base">
           <thead>
-            <tr className="border-b-2 border-rule text-left">
-              <th scope="col" className="px-4 py-2 font-semibold text-ink-2">
+            <tr className="border-b-2 border-ink text-left">
+              <th scope="col" className="px-4 py-3 font-semibold text-ink-2">
                 {t('manage.auditWhen')}
               </th>
-              <th scope="col" className="px-4 py-2 font-semibold text-ink-2">
+              <th scope="col" className="px-4 py-3 font-semibold text-ink-2">
                 {t('manage.auditWho')}
               </th>
-              <th scope="col" className="px-4 py-2 font-semibold text-ink-2">
+              <th scope="col" className="px-4 py-3 font-semibold text-ink-2">
                 {t('manage.auditWhat')}
               </th>
             </tr>
@@ -67,11 +67,11 @@ export default function ManageAudit() {
           <tbody>
             {entries.map((entry) => (
               <tr key={entry.id} className="border-b border-rule align-top last:border-0">
-                <td className="px-4 py-2 whitespace-nowrap text-ink tabular-nums">
+                <td className="px-4 py-3 whitespace-nowrap text-ink tabular-nums">
                   {formatDateTime(entry.createdAt, i18n.language)}
                 </td>
-                <td className="px-4 py-2 text-ink">{entry.actorName ?? t('staff.actorSystem')}</td>
-                <td className="px-4 py-2">
+                <td className="px-4 py-3 text-ink">{entry.actorName ?? t('staff.actorSystem')}</td>
+                <td className="px-4 py-3">
                   <details>
                     {/* The summary's text is the action name below (the rule can't see it). */}
                     {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
@@ -79,7 +79,7 @@ export default function ManageAudit() {
                       {entry.action}
                       {entry.entityId ? ` · ${entry.entityType} ${entry.entityId}` : ''}
                     </summary>
-                    <pre className="mt-2 max-h-80 overflow-auto rounded bg-wash p-3 text-xs text-ink">
+                    <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-wash p-3 text-xs text-ink">
                       {JSON.stringify({ before: entry.before, after: entry.after }, null, 2)}
                     </pre>
                   </details>

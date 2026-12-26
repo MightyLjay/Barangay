@@ -16,9 +16,7 @@ export function Timeline({
   const { t, i18n } = useTranslation();
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="border-b-2 border-ink pb-2 font-bold text-2xl leading-none">
-        {t('staff.timelineHeading')}
-      </h3>
+      <h3 className="text-heading">{t('staff.timelineHeading')}</h3>
       {timeline ? (
         <>
           {!online && (

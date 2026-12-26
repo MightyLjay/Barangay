@@ -18,20 +18,25 @@ import { FieldError } from '../components/Field';
 import { LABEL } from '../components/formStyles';
 import { useConnectivity } from '../hooks/useConnectivity';
 
-/**
- * Shared pieces for the staff screens, in the bulletin look (apps/web/DESIGN.md): ink buttons,
- * outlined ink, sea links, flat white panels with a hairline, condensed titles.
- */
+/** Shared pieces for the staff screens, in the same look as the residents' (apps/web/DESIGN.md). */
 
-export const primaryButton =
-  'flex min-h-12 items-center justify-center gap-2 rounded-md bg-ink px-4 text-base font-semibold text-white transition-colors duration-150 ease-out hover:bg-ink-2 disabled:opacity-60';
-export const secondaryButton =
-  'flex min-h-12 items-center justify-center gap-2 rounded-md border-2 border-ink bg-white px-4 text-base font-semibold text-ink transition-colors duration-150 ease-out hover:bg-wash disabled:opacity-60';
+const button =
+  'flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-base leading-tight font-semibold transition-colors duration-150 disabled:opacity-50 aria-disabled:opacity-50';
+export const primaryButton = `${button} bg-safe text-white hover:bg-safe-dark active:bg-safe-dark`;
+export const secondaryButton = `${button} border-2 border-ink bg-white text-ink hover:bg-wash active:bg-wash`;
 export const linkButton =
   'flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-safe underline-offset-4 hover:underline disabled:opacity-60';
-export const card = 'rounded-md border border-rule bg-white p-4';
-/** Column heads, data labels and stamps. */
+/** A white panel on the pale floor. */
+export const card = 'rounded-md bg-white p-5 lg:p-6';
+/** Data labels and stamps. */
 export const label = `${LABEL} text-ink-2`;
+
+/** Two or three choices side by side in one pill: the chosen one is ink. */
+export const choices = 'grid auto-cols-fr grid-flow-col rounded-full p-1';
+export const choice = (chosen: boolean) =>
+  `flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-base leading-tight font-semibold transition-colors duration-150 disabled:opacity-60 ${
+    chosen ? 'bg-ink text-white' : 'hover:bg-wash'
+  }`;
 
 export function PageTitle({
   back,
@@ -47,15 +52,13 @@ export function PageTitle({
   return (
     <div className="flex flex-col gap-2">
       {back && (
-        <Link to={back.to} className={`${linkButton} self-start px-0`}>
+        <Link to={back.to} className={`${linkButton} -ml-2 self-start`}>
           <ArrowLeft aria-hidden="true" className="size-5" />
           {back.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
-        <h2 className="font-bold text-[1.75rem] leading-none sm:text-3xl lg:text-[2.5rem]">
-          {title}
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h2 className="text-screen">{title}</h2>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
       {hint && <p className="max-w-3xl text-base text-ink-2">{hint}</p>}
@@ -83,7 +86,7 @@ export function Field({
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-base font-semibold">
         {label}
       </label>
@@ -158,11 +161,11 @@ export function LoadProblem({ error, onRetry }: { error: unknown; onRetry: () =>
       icon={TriangleAlert}
       actions={
         signedOut ? (
-          <Link to="/staff/login" className={`${primaryButton} min-h-11 px-3`}>
+          <Link to="/staff/login" className={`${primaryButton} min-h-11 px-4`}>
             {t('staff.signInAgain')}
           </Link>
         ) : (
-          <button type="button" onClick={onRetry} className={`${secondaryButton} min-h-11 px-3`}>
+          <button type="button" onClick={onRetry} className={`${secondaryButton} min-h-11 px-4`}>
             {t('pwa.tryAgain')}
           </button>
         )

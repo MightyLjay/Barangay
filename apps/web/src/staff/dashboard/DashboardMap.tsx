@@ -57,7 +57,7 @@ function popupElement(popup: Popup, action?: { label: string; onClick: () => voi
     const button = document.createElement('button');
     button.type = 'button';
     button.className =
-      'mt-1 min-h-11 rounded-md bg-ink px-3 text-sm font-bold text-white hover:bg-ink-2';
+      'mt-1 min-h-11 rounded-full bg-safe px-4 text-sm font-semibold text-white hover:bg-safe-dark';
     button.textContent = action.label;
     button.addEventListener('click', action.onClick);
     root.appendChild(button);
@@ -129,8 +129,8 @@ export default function DashboardMap(props: Props) {
       L.circleMarker([pin.lat, pin.lng], {
         pane: 'requests',
         radius: 9,
-        color: '#ffffff', // surface ring keeps overlapping pins readable
-        weight: 2,
+        color: '#13211c', // an ink ring: the yellow and the light green would be lost on the map
+        weight: 2.5,
         fillColor: STATUS_COLORS[pin.status],
         fillOpacity: 1,
       })
@@ -165,7 +165,7 @@ export default function DashboardMap(props: Props) {
       onPointerDown={() => {
         fitted.current = 'requests';
       }}
-      className="isolate h-[26rem] w-full overflow-hidden rounded-md border border-rule"
+      className="isolate h-[26rem] w-full overflow-hidden rounded-md lg:h-full lg:min-h-[34rem]"
     />
   );
 }
@@ -183,7 +183,7 @@ function facilityMarker(color: string): HTMLElement {
     borderRadius: '3px',
     background: color,
     border: '2px solid #fff',
-    boxShadow: '0 0 0 1px #0f2747',
+    boxShadow: '0 0 0 1px #13211c',
   });
   return square;
 }

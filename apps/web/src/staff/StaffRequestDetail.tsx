@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { OPEN_HELP_STATUSES, canTransition, type HelpRequestStatus } from '@barangay/shared';
 import { Alert } from '../components/Alert';
+import { CourtLines, paintProps, type Paint } from '../components/Court';
 import { LABEL } from '../components/formStyles';
 import { HELP_TYPE_ICONS } from '../components/HelpFields';
 import { RequestTrack } from '../components/RequestTrack';
@@ -41,22 +42,31 @@ import { RefusedUpdate } from './request/RefusedUpdate';
 import { staffSteps } from './request/steps';
 import { Timeline } from './request/Timeline';
 import { StaffPhoto } from './StaffPhoto';
-import { StatusBadge, effectiveStatus } from './StatusBadge';
+import { effectiveStatus } from './StatusBadge';
 import { TextThread } from './TextThread';
 import { primaryButton, secondaryButton, usePause, useSaveOnPhone } from './ui';
 
 const POLL_MS = 30_000;
 
-/** The white main button on the sea, and its quiet companions (apps/web/DESIGN.md, buttons). */
-const SEA_PRIMARY =
-  'flex min-h-14 items-center justify-center gap-3 rounded-md border-2 border-white bg-white px-5 text-lg font-bold text-ink transition-colors duration-150 ease-out hover:border-signal hover:bg-signal focus-visible:shadow-none focus-visible:outline-white';
-const SEA_QUIET =
-  'flex min-h-14 items-center justify-center gap-3 rounded-md border-2 border-white/70 px-5 text-lg font-semibold text-white transition-colors duration-150 ease-out hover:border-white hover:bg-white/12 focus-visible:shadow-none focus-visible:outline-white';
+const STEP =
+  'flex min-h-16 items-center justify-center gap-3 rounded-full px-6 text-xl leading-tight font-semibold transition-colors duration-150 aria-disabled:opacity-60';
+
+/** The next step as the zone's strongest button, the one after it outlined. */
+const STEP_BUTTONS: Record<'signal' | 'safe', { next: string; after: string }> = {
+  signal: {
+    next: `${STEP} bg-ink text-white hover:bg-ink-2`,
+    after: `${STEP} border-2 border-ink hover:bg-ink/10`,
+  },
+  safe: {
+    next: `${STEP} bg-white text-safe hover:bg-signal hover:text-ink`,
+    after: `${STEP} border-2 border-white hover:bg-white/15`,
+  },
+};
 
 /**
- * One request, as a bulletin: a sea band with what it is, its progress as a dated track and the
- * next step as one big white button; below, who and where, the text conversation, and what
- * happened. Status changes are queued on the phone (work without signal); merging and texting
+ * One request: a zone with what it is, its progress and the next step as one big button, yellow
+ * while nobody has taken it and green from then on; then who and where, the text conversation, and
+ * what happened. On laptops the zone stays in view beside them. Status changes are queued on the phone (work without signal); merging and texting
  * need the server.
  */
 export function StaffRequestDetail() {
@@ -94,7 +104,7 @@ export function StaffRequestDetail() {
   if (!loaded) return null;
   if (!request) {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 lg:px-8 lg:py-10">
+      <div className="flex flex-col gap-4 px-4 py-6 lg:px-8 lg:py-8">
         <BackLink />
         <p className="text-base">{notFound || !online ? t('help.notFound') : '…'}</p>
       </div>
@@ -158,7 +168,7 @@ export function StaffRequestDetail() {
             })}
             target="_blank"
             rel="noreferrer"
-            className={`${secondaryButton} min-h-11 px-3`}
+            className={`${secondaryButton} min-h-11 px-4`}
           >
             <Navigation aria-hidden="true" className="size-5" />
             {t('staff.directions')}
@@ -173,7 +183,7 @@ export function StaffRequestDetail() {
       <span key="r" className="flex flex-col items-start gap-2">
         <span>{request.reporterName ?? '—'}</span>
         {request.reporterPhone ? (
-          <a href={telHref(request.reporterPhone)} className={`${primaryButton} min-h-11 px-3`}>
+          <a href={telHref(request.reporterPhone)} className={`${primaryButton} min-h-11 px-4`}>
             <Phone aria-hidden="true" className="size-5" />
             {t('staff.call', { phone: request.reporterPhone })}
           </a>
@@ -191,25 +201,27 @@ export function StaffRequestDetail() {
     ],
   ];
 
+  const paint: Paint = !open ? 'floor' : status === 'new' ? 'signal' : 'safe';
   return (
-    <div className="flex flex-col">
-      <section aria-labelledby="request-title" className="bulletin-sea text-white">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-2 pb-6 lg:gap-6 lg:px-8 lg:pt-4 lg:pb-8">
-          <BackLink onSea />
-          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-            <div className="min-w-0">
-              <h2
-                id="request-title"
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 font-bold text-[1.75rem] leading-none sm:text-3xl lg:text-[2.5rem]"
-              >
-                <span className="flex size-11 items-center justify-center rounded-md bg-white/15">
-                  <Icon aria-hidden="true" className="size-7" />
-                </span>
-                {t(`help.type.${request.type}`)}
-                <span className="tabular-nums text-white">#{request.refCode}</span>
-                <StatusBadge status={status} />
-              </h2>
-              <p className="mt-2 text-base text-white">
+    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(21rem,5fr)_minmax(0,8fr)]">
+      <section
+        aria-labelledby="request-title"
+        {...paintProps(paint, 'relative lg:overflow-clip lg:border-l-[6px] lg:border-white')}
+      >
+        <div className="relative flex flex-col gap-6 overflow-hidden px-4 pt-3 pb-6 lg:sticky lg:top-18 lg:min-h-[calc(100dvh-7rem)] lg:px-9 lg:pt-5 lg:pb-9">
+          <CourtLines side="top" faint={paint !== 'safe'} />
+          <div className="relative flex flex-col gap-3">
+            <BackLink />
+            <h2 id="request-title" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <Icon aria-hidden="true" className="size-10 lg:size-12" strokeWidth={2} />
+              <span className="text-title">{t(`help.type.${request.type}`)}</span>
+              <span className="text-2xl font-semibold lg:text-3xl">#{request.refCode}</span>
+            </h2>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-base leading-snug">
+              <span className="inline-flex min-h-7 items-center rounded-full bg-white px-3 text-sm font-semibold text-ink">
+                {t(`staff.status.${status}`)}
+              </span>
+              <span>
                 {t('staff.received', {
                   time: formatRelativeTime(Date.parse(request.receivedAt), i18n.language),
                 })}{' '}
@@ -217,11 +229,12 @@ export function StaffRequestDetail() {
                 {request.assignedToName
                   ? ` · ${t('staff.assigned', { name: request.assignedToName })}`
                   : ''}
-              </p>
-            </div>
+              </span>
+            </p>
           </div>
-          <div className="max-w-3xl">
+          <div className="relative">
             <RequestTrack
+              paint={paint}
               steps={staffSteps(request, status, clock, {
                 received: t('staff.track.received'),
                 acknowledged: t('staff.track.acknowledged'),
@@ -232,16 +245,20 @@ export function StaffRequestDetail() {
             />
           </div>
           {!request.duplicateOf && open && next.length > 0 && (
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="relative flex flex-col gap-3 sm:flex-row lg:mt-auto lg:flex-col">
               {next.map((step, index) => (
                 <button
                   key={step.to}
                   type="button"
                   aria-disabled={paused}
                   onClick={() => void setStatus(step.to)}
-                  className={index === 0 ? SEA_PRIMARY : SEA_QUIET}
+                  className={
+                    STEP_BUTTONS[paint === 'signal' ? 'signal' : 'safe'][
+                      index === 0 ? 'next' : 'after'
+                    ]
+                  }
                 >
-                  <step.icon aria-hidden="true" className="size-6" />
+                  <step.icon aria-hidden="true" className="size-7 shrink-0" />
                   {step.label}
                 </button>
               ))}
@@ -250,8 +267,8 @@ export function StaffRequestDetail() {
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12 lg:px-8 lg:py-10 [&>*]:min-w-0">
-        <div className="flex flex-col gap-6">
+      <div className="grid content-start gap-10 bg-white px-4 py-7 lg:px-10 lg:py-9 2xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] 2xl:gap-14 [&>*]:min-w-0">
+        <div className="flex flex-col gap-8">
           {notSaved}
           {pending.length > 0 && (
             <Alert tone="warning" icon={Clock}>
@@ -273,7 +290,7 @@ export function StaffRequestDetail() {
               actions={
                 <Link
                   to={`/staff/requests/${request.duplicateOf}`}
-                  className={`${secondaryButton} min-h-11 px-3`}
+                  className={`${secondaryButton} min-h-11 px-4`}
                 >
                   {t('staff.openOther', { ref: mergedRef })}
                 </Link>
@@ -294,18 +311,15 @@ export function StaffRequestDetail() {
             />
           )}
 
-          <section aria-labelledby="who-where" className="flex flex-col gap-3">
-            <h3
-              id="who-where"
-              className="border-b-2 border-ink pb-2 font-bold text-2xl leading-none"
-            >
+          <section aria-labelledby="who-where" className="flex flex-col gap-1">
+            <h3 id="who-where" className="text-heading">
               {t('staff.detailsHeading')}
             </h3>
             <dl>
               {details.map(([term, value]) => (
                 <div
                   key={term}
-                  className="grid gap-1 border-b border-rule py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4"
+                  className="grid gap-1 border-b border-rule py-4 sm:max-lg:grid-cols-[9rem_minmax(0,1fr)] sm:max-lg:gap-4 xl:grid-cols-[9rem_minmax(0,1fr)] xl:gap-4"
                 >
                   <dt className={`${LABEL} pt-0.5 text-ink-2`}>{term}</dt>
                   <dd className="text-base break-words">{value}</dd>
@@ -328,19 +342,17 @@ export function StaffRequestDetail() {
 
           {timeline && timeline.duplicates.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h3 className="border-b-2 border-ink pb-2 font-bold text-2xl leading-none">
-                {t('staff.duplicatesHeading')}
-              </h3>
+              <h3 className="text-heading">{t('staff.duplicatesHeading')}</h3>
               <ul className="flex flex-wrap gap-2">
                 {timeline.duplicates.map((d) => (
                   <li key={d.id}>
                     <Link
                       to={`/staff/requests/${d.id}`}
-                      className="flex min-h-11 items-center rounded-md border border-rule bg-white px-3 text-base font-semibold text-safe"
+                      className="flex min-h-11 items-center rounded-full bg-wash px-4 text-base font-semibold text-safe hover:bg-safe-wash"
                     >
                       #{d.refCode}
                       {d.hasPhoto && (
-                        <span className="ml-2 flex items-center gap-1 text-sm font-medium text-ink-soft">
+                        <span className="ml-2 flex items-center gap-1 text-sm font-medium text-ink-2">
                           <Camera aria-hidden className="size-4" />
                           {t('staff.flagPhoto')}
                         </span>
@@ -359,16 +371,14 @@ export function StaffRequestDetail() {
   );
 }
 
-function BackLink({ onSea }: { onSea?: boolean }) {
+function BackLink() {
   const { t } = useTranslation();
   return (
     <Link
       to="/staff"
-      className={`-ml-1 flex min-h-11 items-center gap-2 self-start rounded-md px-1 text-base font-semibold underline-offset-4 hover:underline ${
-        onSea ? 'text-white focus-visible:shadow-none focus-visible:outline-white' : 'text-safe'
-      }`}
+      className="-ml-1 flex min-h-11 items-center gap-2 self-start rounded-md px-1 text-base font-semibold underline-offset-4 hover:underline"
     >
-      <ArrowLeft aria-hidden="true" className="size-5" />
+      <ArrowLeft aria-hidden="true" className="size-6" />
       {t('staff.backToList')}
     </Link>
   );

@@ -1,18 +1,27 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, MessageSquareText, Save, TriangleAlert } from 'lucide-react';
+import { MessageSquareText, Save, TriangleAlert } from 'lucide-react';
 import { normalizePhMobile, type HelpRequestType } from '@barangay/shared';
 import { Alert } from '../components/Alert';
 import { HelpTypePicker, PeopleStepper } from '../components/HelpFields';
-import { errorClass, inputClass } from '../components/formStyles';
+import { FieldError } from '../components/Field';
+import { inputClass, labelClass } from '../components/formStyles';
 import { useReference } from '../hooks/useReference';
 import { logRequest, logWasRefused } from '../lib/staff';
 import { formatPhone } from '../lib/format';
 import type { SendAgain } from './request/RefusedLog';
 import type { FromText } from './texts/StaffTexts';
 import { useStaffSession } from './hooks';
-import { focusFirstError, useRefusal, useSaveOnPhone, useStillHere } from './ui';
+import {
+  PageTitle,
+  card,
+  focusFirstError,
+  primaryButton,
+  useRefusal,
+  useSaveOnPhone,
+  useStillHere,
+} from './ui';
 
 type Errors = Partial<Record<'type' | 'barangayId' | 'phone', string>>;
 
@@ -120,20 +129,14 @@ export function StaffNewRequest() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <Link
-          to="/staff"
-          className="flex min-h-11 items-center gap-2 self-start text-base font-semibold text-safe underline-offset-4 hover:underline"
-        >
-          <ArrowLeft aria-hidden="true" className="size-5" />
-          {t('staff.backToList')}
-        </Link>
-        <h2 className="text-2xl font-bold text-ink">{t('staff.newTitle')}</h2>
-        <p className="text-base text-ink-2">{t('staff.logHint')}</p>
-      </div>
+      <PageTitle
+        back={{ to: '/staff', label: t('staff.backToList') }}
+        title={t('staff.newTitle')}
+        hint={t('staff.logHint')}
+      />
 
       {fromText && (
-        <figure className="flex flex-col gap-2 rounded-md border border-rule bg-white p-4">
+        <figure className="flex flex-col gap-2 rounded-md bg-white p-5">
           <figcaption className="flex items-center gap-2 text-base font-semibold text-ink">
             <MessageSquareText aria-hidden="true" className="size-5" />
             {t('texts.fromText', { phone: formatPhone(fromText.phone) })}
@@ -150,96 +153,99 @@ export function StaffNewRequest() {
         </Alert>
       )}
 
-      <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-        <HelpTypePicker value={type} onChange={setType} error={errors.type} />
-        <PeopleStepper value={people} onChange={setPeople} />
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-brgy`} className="text-base font-semibold text-ink">
-            {t('profile.barangay')}
-          </label>
-          <select
-            id={`${ids}-brgy`}
-            value={brgy}
-            onChange={(e) => setBarangayId(e.target.value ? Number(e.target.value) : '')}
-            aria-invalid={Boolean(errors.barangayId)}
-            className={inputClass}
-          >
-            <option value="">{t('staff.chooseBarangay')}</option>
-            {allowed.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          {errors.barangayId && <p className={errorClass}>{errors.barangayId}</p>}
+      <form
+        onSubmit={submit}
+        noValidate
+        className={`${card} grid gap-x-14 gap-y-7 [&>*]:min-w-0 xl:grid-cols-2 xl:p-9`}
+      >
+        <div className="flex flex-col gap-8">
+          <HelpTypePicker value={type} onChange={setType} error={errors.type} />
+          <PeopleStepper value={people} onChange={setPeople} />
         </div>
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-brgy`} className={labelClass}>
+              {t('profile.barangay')}
+            </label>
+            <select
+              id={`${ids}-brgy`}
+              value={brgy}
+              onChange={(e) => setBarangayId(e.target.value ? Number(e.target.value) : '')}
+              aria-invalid={Boolean(errors.barangayId)}
+              className={inputClass}
+            >
+              <option value="">{t('staff.chooseBarangay')}</option>
+              {allowed.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            {errors.barangayId && <FieldError>{errors.barangayId}</FieldError>}
+          </div>
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-landmark`} className="text-base font-semibold text-ink">
-            {t('help.landmark')}
-          </label>
-          <input
-            id={`${ids}-landmark`}
-            value={landmark}
-            onChange={(e) => setLandmark(e.target.value)}
-            maxLength={200}
-            className={inputClass}
-          />
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-landmark`} className={labelClass}>
+              {t('help.landmark')}
+            </label>
+            <input
+              id={`${ids}-landmark`}
+              value={landmark}
+              onChange={(e) => setLandmark(e.target.value)}
+              maxLength={200}
+              className={inputClass}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-name`} className={labelClass}>
+              {t('staff.reporterName')}
+            </label>
+            <input
+              id={`${ids}-name`}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={80}
+              className={inputClass}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-phone`} className={labelClass}>
+              {t('staff.reporterPhone')}
+            </label>
+            <input
+              id={`${ids}-phone`}
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              aria-invalid={Boolean(errors.phone)}
+              className={inputClass}
+            />
+            {errors.phone && <FieldError>{errors.phone}</FieldError>}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-notes`} className={labelClass}>
+              {t('help.notes')}
+            </label>
+            <textarea
+              id={`${ids}-notes`}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={300}
+              rows={3}
+              className={`${inputClass} py-2`}
+            />
+          </div>
+
+          {notSaved}
+          <button type="submit" disabled={busy} className={`${primaryButton} min-h-16 text-xl`}>
+            <Save aria-hidden="true" className="size-6" />
+            {t('staff.save')}
+          </button>
         </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-name`} className="text-base font-semibold text-ink">
-            {t('staff.reporterName')}
-          </label>
-          <input
-            id={`${ids}-name`}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={80}
-            className={inputClass}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-phone`} className="text-base font-semibold text-ink">
-            {t('staff.reporterPhone')}
-          </label>
-          <input
-            id={`${ids}-phone`}
-            type="tel"
-            inputMode="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            aria-invalid={Boolean(errors.phone)}
-            className={inputClass}
-          />
-          {errors.phone && <p className={errorClass}>{errors.phone}</p>}
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-notes`} className="text-base font-semibold text-ink">
-            {t('help.notes')}
-          </label>
-          <textarea
-            id={`${ids}-notes`}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            maxLength={300}
-            rows={3}
-            className={`${inputClass} py-2`}
-          />
-        </div>
-
-        {notSaved}
-        <button
-          type="submit"
-          disabled={busy}
-          className="flex min-h-14 items-center justify-center gap-2 rounded-md bg-ink px-4 text-lg font-bold text-white hover:bg-ink-2 disabled:opacity-60"
-        >
-          <Save aria-hidden="true" className="size-6" />
-          {t('staff.save')}
-        </button>
       </form>
     </div>
   );

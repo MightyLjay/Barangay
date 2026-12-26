@@ -141,11 +141,11 @@
     "chooseBarangay": "Pumili ng barangay",
     "nav": {
       "label": "Mga seksyon ng staff",
-      "requests": "Mga request",
+      "requests": "Request",
       "dashboard": "Dashboard",
-      "centers": "Mga center",
+      "centers": "Center",
       "manage": "Settings",
-      "alerts": "Mga abiso"
+      "alerts": "Abiso"
     },
     "demoTitle": "Subukan ang mga screen ng staff",
     "demoHint": "Isang kathang-isip na munisipyo, ilang oras sa gitna ng bagyo. Mag-sign in sa isang pindot; nire-reset araw-araw ang anumang babaguhin mo.",
@@ -188,7 +188,8 @@
     "mergeClosed": "Sarado na ang #{{ref}} at bukas pa ang request na ito, kaya hindi puwedeng pagsamahin. Buksan ang #{{ref}} para suriin.",
     "mergeMoved": "Isinama na sa ibang request ang #{{ref}}. Buksan ang #{{ref}} para makita kung alin.",
     "barangayGone": "Wala na sa listahan ang barangay",
-    "showMore": "Magpakita pa ng {{count}}"
+    "showMore": "Magpakita pa ng {{count}}",
+    "laneEmpty": "Wala sa ngayon"
   },
   "dashboard": {
     "title": "Dashboard",

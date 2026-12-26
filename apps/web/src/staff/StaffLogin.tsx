@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { LayoutDashboard, LoaderCircle, LogIn, Truck, type LucideIcon } from 'lucide-react';
 import type { StaffRole } from '@barangay/shared';
-import { PageHeader } from '../components/PageHeader';
-import { errorClass, inputClass } from '../components/formStyles';
+import { FieldError } from '../components/Field';
+import { ResidentPage } from '../components/ResidentPage';
+import { inputClass, labelClass } from '../components/formStyles';
 import { useDeviceOnline } from '../hooks/useConnectivity';
 import { useReference } from '../hooks/useReference';
 import { ApiError, NetworkError } from '../lib/api';
 import { signIn, signInDemo } from '../lib/staff';
 import { useStaffOutbox, useStaffSession } from './hooks';
+import { primaryButton } from './ui';
 
 const DEMO_ROLES: { role: StaffRole; icon: LucideIcon }[] = [
   { role: 'admin', icon: LayoutDashboard },
@@ -57,10 +59,10 @@ function DemoSignIn() {
   return (
     <section
       aria-labelledby="demo-heading"
-      className="flex flex-col gap-4 rounded-md border-2 border-ink/15 bg-white p-4 lg:p-5"
+      className="flex flex-col gap-4 rounded-md bg-safe-wash p-5 lg:p-6"
     >
-      <div className="flex flex-col gap-1">
-        <h3 id="demo-heading" className="text-xl font-bold text-ink">
+      <div className="flex flex-col gap-1.5">
+        <h3 id="demo-heading" className="text-heading">
           {t('staff.demoTitle')}
         </h3>
         <p className="text-base text-ink-2">{t('staff.demoHint')}</p>
@@ -72,18 +74,21 @@ function DemoSignIn() {
             type="button"
             disabled={busy !== null}
             onClick={() => void start(role)}
-            className="flex min-h-16 items-center gap-3 rounded-md bg-ink px-4 py-3 text-left text-white hover:bg-ink-2 disabled:opacity-60"
+            className="flex min-h-20 items-center gap-3.5 rounded-md bg-safe px-5 py-3 text-left text-white transition-colors duration-150 hover:bg-safe-dark disabled:opacity-60"
           >
             {busy === role ? (
-              <LoaderCircle aria-hidden="true" className="size-6 shrink-0 animate-spin" />
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-8 shrink-0 motion-safe:animate-spin"
+              />
             ) : (
-              <Icon aria-hidden="true" className="size-6 shrink-0" />
+              <Icon aria-hidden="true" className="size-8 shrink-0" />
             )}
             <span className="flex flex-col leading-tight">
               <span className="text-lg font-bold">
                 {t(role === 'admin' ? 'staff.demoAdmin' : 'staff.demoResponder')}
               </span>
-              <span className="text-sm text-white/80">
+              <span className="text-sm">
                 {t(role === 'admin' ? 'staff.demoAdminHint' : 'staff.demoResponderHint')}
               </span>
             </span>
@@ -96,9 +101,9 @@ function DemoSignIn() {
         </p>
       )}
       {error && (
-        <p role="alert" className={errorClass}>
-          {error}
-        </p>
+        <div role="alert">
+          <FieldError>{error}</FieldError>
+        </div>
       )}
     </section>
   );
@@ -117,10 +122,7 @@ function ServerStarting() {
   }, []);
   if (!show) return null;
   return (
-    <p
-      role="status"
-      className="flex items-start gap-3 rounded-md border-2 border-ink/15 bg-white p-4 text-base text-ink"
-    >
+    <p role="status" className="flex items-start gap-3 rounded-md bg-wash p-4 text-base">
       <LoaderCircle
         aria-hidden="true"
         className="mt-0.5 size-6 shrink-0 motion-safe:animate-spin"
@@ -166,67 +168,61 @@ export function StaffLogin() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader title={t('staff.loginTitle')}>
-        <p className="text-base text-ink-2">{t('staff.loginHint')}</p>
-      </PageHeader>
-
-      {session?.expired && (
-        <p className="border-l-4 border-ink bg-white px-4 py-3 text-base font-medium text-ink">
-          {waiting > 0 ? t('staff.expiredPending', { count: waiting }) : t('staff.expired')}
-        </p>
-      )}
-
-      {loaded && !meta && deviceOnline && <ServerStarting />}
-
-      {meta?.demo && (
-        <>
-          <DemoSignIn />
-          <h3 className="text-lg font-bold text-ink">{t('staff.demoOr')}</h3>
-        </>
-      )}
-
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-base font-semibold text-ink">
-          {t('staff.email')}
-          <input
-            type="email"
-            autoComplete="username"
-            inputMode="email"
-            value={emailValue}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-base font-semibold text-ink">
-          {t('staff.password')}
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
-          />
-        </label>
-        {session && (
-          <p className="text-sm text-ink-2">
-            {t('staff.otherUserWarning', { name: session.user.name })}
+    <ResidentPage title={t('staff.loginTitle')} intro={t('staff.loginHint')} paint="safe" form>
+      <div className="flex flex-col gap-7">
+        {session?.expired && (
+          <p className="rounded-md bg-signal px-4 py-3 text-base font-medium">
+            {waiting > 0 ? t('staff.expiredPending', { count: waiting }) : t('staff.expired')}
           </p>
         )}
-        {error && (
-          <p role="alert" className={errorClass}>
-            {error}
-          </p>
+
+        {loaded && !meta && deviceOnline && <ServerStarting />}
+
+        {meta?.demo && (
+          <>
+            <DemoSignIn />
+            <h3 className="-mb-2 text-heading">{t('staff.demoOr')}</h3>
+          </>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="flex min-h-14 items-center justify-center gap-2 rounded-md bg-ink px-4 text-lg font-bold text-white hover:bg-ink-2 disabled:opacity-60"
-        >
-          <LogIn aria-hidden="true" className="size-6" />
-          {busy ? t('staff.signingIn') : t('staff.signIn')}
-        </button>
-      </form>
-    </div>
+
+        <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+          <label className={`flex flex-col gap-1.5 ${labelClass}`}>
+            {t('staff.email')}
+            <input
+              type="email"
+              autoComplete="username"
+              inputMode="email"
+              value={emailValue}
+              onChange={(e) => setEmail(e.target.value)}
+              className={`${inputClass} font-normal`}
+            />
+          </label>
+          <label className={`flex flex-col gap-1.5 ${labelClass}`}>
+            {t('staff.password')}
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={`${inputClass} font-normal`}
+            />
+          </label>
+          {session && (
+            <p className="text-sm text-ink-2">
+              {t('staff.otherUserWarning', { name: session.user.name })}
+            </p>
+          )}
+          {error && (
+            <div role="alert">
+              <FieldError>{error}</FieldError>
+            </div>
+          )}
+          <button type="submit" disabled={busy} className={`${primaryButton} min-h-16 text-xl`}>
+            <LogIn aria-hidden="true" className="size-6" />
+            {busy ? t('staff.signingIn') : t('staff.signIn')}
+          </button>
+        </form>
+      </div>
+    </ResidentPage>
   );
 }

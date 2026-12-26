@@ -6,8 +6,8 @@ import { reportHour } from './time';
 
 export function Head({ id, title, note }: { id: string; title: string; note?: string }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b-2 border-ink pb-2">
-      <h4 id={id} className="font-bold text-2xl leading-none">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <h4 id={id} className="text-heading">
         {title}
       </h4>
       {note && <p className="text-sm text-ink-2">{note}</p>}
@@ -58,11 +58,13 @@ export function Figures({ data }: { data: DashboardSummary }) {
     ],
   ];
   return (
-    <dl className="grid grid-cols-2 border-t-2 border-ink sm:grid-cols-3 lg:grid-cols-6 print:grid-cols-6">
+    <dl className="grid grid-cols-2 gap-x-6 sm:grid-cols-3 2xl:grid-cols-6 print:grid-cols-6 print:gap-x-3">
       {figures.map(([label, value, sub]) => (
-        <div key={label} className="flex flex-col gap-1 border-b border-rule py-3 pr-3">
+        <div key={label} className="flex flex-col gap-1 border-t-2 border-rule py-4">
           <dt className={`${LABEL} text-ink-2`}>{label}</dt>
-          <dd className="font-bold text-4xl leading-none tabular-nums">{value}</dd>
+          <dd className="text-4xl leading-none font-bold tracking-[-0.03em] sm:text-5xl print:text-3xl">
+            {value}
+          </dd>
           {sub && <dd className="text-sm text-ink-2">{sub}</dd>}
         </div>
       ))}
@@ -138,7 +140,7 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
               width={colW * 0.7}
               y={y(b.received)}
               height={10 + plotH - y(b.received)}
-              rx="2"
+              rx="4"
               className="fill-safe"
             />
           ) : null,
@@ -174,7 +176,7 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
       </svg>
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 rounded-[2px] bg-safe" />
+          <span aria-hidden="true" className="size-3 rounded-full bg-safe" />
           {t('report.legendReceived')}
         </li>
         <li className="flex items-center gap-2">
@@ -215,15 +217,15 @@ export function AckTimes({
         {rows.map((row) => (
           <li
             key={row.label}
-            className="grid min-h-10 grid-cols-[7.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 border-b border-rule"
+            className="grid min-h-10 print:min-h-8 grid-cols-[7.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 border-b border-rule"
           >
             <span className="text-base">{row.label}</span>
             <svg aria-hidden="true" className="h-4 w-full">
               {row.value > 0 && (
                 <rect
                   width={`${(row.value / max) * 100}%`}
-                  height="16"
-                  rx="2"
+                  height="100%"
+                  rx="8"
                   className={row.wait ? 'fill-signal' : 'fill-safe'}
                 />
               )}

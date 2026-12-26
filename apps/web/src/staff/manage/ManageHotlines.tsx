@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '../../components/Field';
 import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
 import { HotlineNumberSchema, type Hotline } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
@@ -31,7 +32,7 @@ export default function ManageHotlines() {
     id === null ? t('manage.wholeLgu') : (barangays.find((b) => b.id === id)?.name ?? '—');
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageTitle
         back={{ to: '/staff/manage', label: t('manage.title') }}
         title={t('manage.hotlinesTitle')}
@@ -65,14 +66,13 @@ export default function ManageHotlines() {
         />
       )}
 
-      <ul className="flex flex-col rounded-md border border-rule bg-white">
+      <ul className="grid gap-3 xl:grid-cols-2 [&>*]:min-w-0">
         {(list.data ?? []).map((h) => (
-          <li
-            key={h.id}
-            className="flex min-h-16 items-center gap-3 border-b border-rule px-4 py-2 last:border-0"
-          >
+          <li key={h.id} className="flex min-h-20 items-center gap-3 rounded-md bg-white px-5 py-3">
             <div className="min-w-0 flex-1">
-              <p className={`text-base font-semibold ${h.archived ? 'text-ink-2' : 'text-ink'}`}>
+              <p
+                className={`text-lg leading-snug font-semibold ${h.archived ? 'text-ink-2' : 'text-ink'}`}
+              >
                 {h.label} · <span className="tabular-nums">{h.number}</span>
                 {h.archived && ` · ${t('manage.archived')}`}
               </p>
@@ -154,10 +154,13 @@ function HotlineForm({
   }
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
-      <h3 className="text-lg font-bold text-ink">
-        {hotline ? hotline.label : t('manage.addHotline')}
-      </h3>
+    <form
+      ref={form}
+      onSubmit={submit}
+      noValidate
+      className={`${card} flex max-w-4xl flex-col gap-5`}
+    >
+      <h3 className="text-heading">{hotline ? hotline.label : t('manage.addHotline')}</h3>
       <Field
         label={t('manage.hotlineLabel')}
         hint={t('manage.hotlineLabelHint')}
@@ -214,12 +217,12 @@ function HotlineForm({
             type="checkbox"
             checked={archived}
             onChange={(e) => setArchived(e.target.checked)}
-            className="size-5 accent-ink"
+            className="size-5 accent-safe"
           />
           <span className="font-semibold">{t('manage.archiveLabel')}</span>
         </label>
       )}
-      {failure && <p className="text-base font-medium text-ink">{failure}</p>}
+      {failure && <FieldError>{failure}</FieldError>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy} className={primaryButton}>
           <Save aria-hidden="true" className="size-5" />

@@ -56,7 +56,7 @@ export function CloseAndNotes({ requestId, open }: { requestId: string; open: bo
     <section className="flex flex-col gap-3">
       {open ? (
         closing ? (
-          <div className="flex flex-col gap-2 rounded-md border border-rule bg-white p-3">
+          <div className="flex flex-col gap-2 rounded-md bg-wash p-4">
             <Field
               label={t('staff.closeReason')}
               hint={t('staff.closeReasonHint')}

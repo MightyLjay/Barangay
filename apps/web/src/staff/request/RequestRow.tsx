@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Camera, ChevronRight, CopyPlus, type LucideIcon } from 'lucide-react';
+import { Camera, CopyPlus, type LucideIcon } from 'lucide-react';
 import type { HelpRequestStatus, StaffHelpRequest } from '@barangay/shared';
 import { HELP_TYPE_ICONS } from '../../components/HelpFields';
-import { StatusBadge } from '../StatusBadge';
+import { STATUS_PAINT, StatusBadge } from '../StatusBadge';
 
 type Props = {
   request: StaffHelpRequest;
@@ -15,6 +15,8 @@ type Props = {
   barangay: string;
   /** "Waiting 12 min": worked out by the list, so a row is drawn again only when it changes. */
   since: string;
+  /** It stands in a list of requests with this status. */
+  listed?: boolean;
 };
 
 /** One request in the worklist. */
@@ -25,6 +27,7 @@ export const RequestRow = memo(function RequestRow({
   pending,
   barangay,
   since,
+  listed = false,
 }: Props) {
   const { t } = useTranslation();
   const Icon = HELP_TYPE_ICONS[request.type];
@@ -33,18 +36,25 @@ export const RequestRow = memo(function RequestRow({
     <li>
       <Link
         to={`/staff/requests/${request.id}`}
-        className={`flex items-start gap-3 rounded-md border bg-white px-4 py-3 hover:bg-wash ${
-          status === 'new' ? 'border-2 border-ink' : 'border-rule'
-        }`}
+        className="flex h-full items-start gap-3.5 rounded-md bg-white px-4 py-4 -outline-offset-4 transition-colors duration-150 hover:bg-safe-wash focus-visible:shadow-none"
       >
-        <Icon aria-hidden="true" className="mt-1 size-7 shrink-0 text-ink" />
+        <span
+          className={`flex size-12 shrink-0 items-center justify-center rounded-full ${STATUS_PAINT[status]}`}
+        >
+          <Icon aria-hidden="true" className="size-7" />
+        </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-lg font-bold text-ink">{t(`help.type.${request.type}`)}</span>
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="text-xl leading-tight font-bold tracking-[-0.01em]">
+              {t(`help.type.${request.type}`)}
+            </span>
             <span className="text-base text-ink-2">#{request.refCode}</span>
-            <StatusBadge status={status} />
+            {/* In a list by status, its heading says it; a screen reader hears it here as well. */}
+            <span className={listed ? 'sr-only' : ''}>
+              <StatusBadge status={status} />
+            </span>
           </span>
-          <span className="text-base text-ink">
+          <span className="text-base leading-snug">
             {t('staff.people', { count: request.peopleCount })} · {barangay}
             {request.landmark ? ` — ${request.landmark}` : ''}
           </span>
@@ -59,24 +69,23 @@ export const RequestRow = memo(function RequestRow({
             cancelRequested ||
             !request.verified ||
             request.hasPhoto) && (
-            <span className="flex flex-wrap gap-1">
-              {pending && <Flag tone="amber">{t('staff.pendingUpdate')}</Flag>}
+            <span className="mt-0.5 flex flex-wrap gap-1.5">
+              {pending && <Flag tone="yellow">{t('staff.pendingUpdate')}</Flag>}
               {request.possibleDuplicateRef && (
-                <Flag tone="amber" icon={CopyPlus}>
+                <Flag tone="yellow" icon={CopyPlus}>
                   {t('staff.flagDuplicate', { ref: request.possibleDuplicateRef })}
                 </Flag>
               )}
-              {cancelRequested && <Flag tone="amber">{t('staff.flagCancel')}</Flag>}
-              {!request.verified && <Flag tone="slate">{t('staff.flagUnverified')}</Flag>}
+              {cancelRequested && <Flag tone="yellow">{t('staff.flagCancel')}</Flag>}
+              {!request.verified && <Flag tone="plain">{t('staff.flagUnverified')}</Flag>}
               {request.hasPhoto && (
-                <Flag tone="slate" icon={Camera}>
+                <Flag tone="plain" icon={Camera}>
                   {t('staff.flagPhoto')}
                 </Flag>
               )}
             </span>
           )}
         </span>
-        <ChevronRight aria-hidden="true" className="mt-1 size-5 shrink-0 text-ink-2" />
       </Link>
     </li>
   );
@@ -99,14 +108,14 @@ function Flag({
   icon: Icon,
   children,
 }: {
-  tone: 'amber' | 'slate';
+  tone: 'yellow' | 'plain';
   icon?: LucideIcon;
   children: string;
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-sm font-medium ${
-        tone === 'amber' ? 'bg-white text-ink' : 'bg-wash text-ink-2'
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium ${
+        tone === 'yellow' ? 'bg-signal-wash text-ink' : 'bg-wash text-ink-2'
       }`}
     >
       {Icon && <Icon aria-hidden="true" className="size-4" />}

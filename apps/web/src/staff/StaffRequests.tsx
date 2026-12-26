@@ -14,6 +14,7 @@ import {
 import {
   HELP_REQUEST_TYPES,
   OPEN_HELP_STATUSES,
+  type HelpRequestStatus,
   type HelpRequestType,
   type StaffHelpRequest,
 } from '@barangay/shared';
@@ -29,8 +30,8 @@ import { RefusedUpdate } from './request/RefusedUpdate';
 import { RequestRow } from './request/RequestRow';
 import { HearAboutNew } from './request/HearAboutNew';
 import { byLastChange, byUrgency } from './order';
-import { effectiveStatus } from './StatusBadge';
-import { secondaryButton } from './ui';
+import { STATUS_PAINT, effectiveStatus } from './StatusBadge';
+import { card, choice, choices, primaryButton, secondaryButton } from './ui';
 
 /** Rows drawn at a time: hundreds of them freeze a cheap phone. */
 const PAGE = 100;
@@ -45,6 +46,13 @@ function useLimit(token = ''): [number, (limit: number) => void] {
     setCurrent(lastLimit);
   }
   return [current.token === token ? current.limit : PAGE, setLimit];
+}
+
+const LANES = OPEN_HELP_STATUSES;
+
+/** Closed on this phone but not yet at the server: it stays in the last lane until then. */
+function laneOf(status: HelpRequestStatus): (typeof LANES)[number] {
+  return LANES.find((lane) => lane === status) ?? 'en_route';
 }
 
 function isOpen(request: StaffHelpRequest) {
@@ -145,25 +153,64 @@ export function StaffRequests() {
     }
   }
 
+  const barangayOf = ({ request }: (typeof shown)[number]) => barangayName(request.barangayId);
+  const pendingLogs = outbox.logs.filter((op) => op.state === 'pending');
+  const row = (item: (typeof shown)[number], listed: boolean) => (
+    <RequestRow
+      key={item.request.id}
+      request={item.request}
+      open={isOpen(item.request)}
+      status={item.status}
+      pending={pendingByRequest.has(item.request.id)}
+      barangay={barangayOf(item)}
+      listed={listed}
+      since={
+        tab === 'open'
+          ? t('staff.waiting', { time: formatElapsed(item.request.receivedAt, i18n.language) })
+          : t('staff.received', {
+              time: formatRelativeTime(item.request.receivedAt, i18n.language),
+            })
+      }
+    />
+  );
+
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-semibold text-ink-2">{t('staff.area')}</p>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-2xl font-bold text-ink">{t('staff.listTitle')}</h2>
+    <div className="flex flex-col gap-4 sm:gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 max-sm:w-full">
+          <h2 className="flex-1 basis-50 text-screen sm:basis-full">{t('staff.listTitle')}</h2>
           <button
             type="button"
             onClick={() => (unsent > 0 ? setConfirmSignOut(true) : void signOut())}
-            className="flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-safe hover:underline"
+            className="flex min-h-11 items-center gap-2 rounded-md text-base font-semibold text-safe underline-offset-4 hover:underline sm:order-last"
           >
             <LogOut aria-hidden="true" className="size-5" />
             {t('staff.signOut')}
           </button>
+          <p className="text-base max-sm:basis-full">
+            {session.user.name} ·{' '}
+            {isAdmin ? t('staff.scopeAll') : myBarangays.map((b) => b.name).join(', ') || '—'}
+          </p>
         </div>
-        <p className="text-base text-ink">
-          {session.user.name} ·{' '}
-          {isAdmin ? t('staff.scopeAll') : myBarangays.map((b) => b.name).join(', ') || '—'}
-        </p>
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2.5 sm:w-auto">
+          <Link to="/staff/new" title={t('staff.logHint')} className={`${primaryButton} min-h-13`}>
+            <Plus aria-hidden="true" className="size-6 shrink-0" />
+            {t('staff.logRequest')}
+          </Link>
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={!canRefresh || refreshing}
+            aria-label={t('staff.refresh')}
+            className={`${secondaryButton} max-sm:w-13 max-sm:px-0`}
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={`size-5 ${refreshing ? 'motion-safe:animate-spin' : ''}`}
+            />
+            <span className="max-sm:hidden">{t('staff.refresh')}</span>
+          </button>
+        </div>
       </div>
 
       {confirmSignOut && (
@@ -175,14 +222,14 @@ export function StaffRequests() {
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="min-h-11 rounded-md bg-ink px-3 text-base font-semibold text-white"
+                className={`${primaryButton} min-h-11`}
               >
                 {t('staff.signOutYes')}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmSignOut(false)}
-                className="min-h-11 rounded-md border-2 border-rule bg-white px-3 text-base font-semibold text-ink"
+                className={`${secondaryButton} min-h-11`}
               >
                 {t('staff.cancel')}
               </button>
@@ -200,7 +247,7 @@ export function StaffRequests() {
           actions={
             <Link
               to="/staff/login"
-              className="flex min-h-11 items-center rounded-md bg-ink px-3 text-base font-semibold text-white"
+              className="flex min-h-11 items-center rounded-full bg-ink px-4 text-base sm:px-5 font-semibold text-white hover:bg-ink-2"
             >
               {t('staff.signInAgain')}
             </Link>
@@ -224,7 +271,7 @@ export function StaffRequests() {
           actions={
             <Link
               to="/staff/texts"
-              className="flex min-h-11 items-center rounded-md bg-ink px-3 text-base font-semibold text-white"
+              className="flex min-h-11 items-center rounded-full bg-ink px-4 text-base sm:px-5 font-semibold text-white hover:bg-ink-2"
             >
               {t('texts.openInbox')}
             </Link>
@@ -249,147 +296,144 @@ export function StaffRequests() {
         />
       ))}
 
-      <div className="-mb-3 flex flex-col">
-        <p className="flex items-center gap-2 text-sm text-ink-2">
-          {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
-          {!online
-            ? t('staff.offlineList')
-            : session.listFetchedAt
-              ? t('staff.updated', {
-                  time: formatRelativeTime(session.listFetchedAt, i18n.language),
-                })
-              : t('staff.notUpdated')}
-        </p>
-        <HearAboutNew />
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Link
-          to="/staff/new"
-          title={t('staff.logHint')}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-ink px-3 text-base font-semibold text-white hover:bg-ink-2"
-        >
-          <Plus aria-hidden="true" className="size-5 shrink-0" />
-          {t('staff.logRequest')}
-        </Link>
-        <button
-          type="button"
-          onClick={refresh}
-          disabled={!canRefresh || refreshing}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-md border-2 border-ink bg-white px-3 text-base font-semibold text-ink hover:bg-wash disabled:opacity-50"
-        >
-          <RefreshCw aria-hidden="true" className={`size-5 ${refreshing ? 'animate-spin' : ''}`} />
-          {t('staff.refresh')}
-        </button>
-      </div>
-
-      <div role="tablist" className="grid grid-cols-2 rounded-md border border-rule bg-white p-1">
-        {(['open', 'closed'] as const).map((value) => (
-          <button
-            key={value}
-            role="tab"
-            type="button"
-            aria-selected={tab === value}
-            onClick={() => {
-              setTab(value);
-              setLimit(PAGE);
-            }}
-            className={`min-h-11 rounded-md text-base font-semibold ${
-              tab === value ? 'bg-ink text-white' : 'text-ink hover:bg-wash'
-            }`}
-          >
-            {value === 'open'
-              ? t('staff.tabOpen', { count: openItems.length })
-              : t('staff.tabClosed', { count: closedItems.length })}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
-          {t('staff.filterType')}
-          <select
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value as HelpRequestType | '');
-              setLimit(PAGE);
-            }}
-            className={inputClass}
-          >
-            <option value="">{t('staff.allTypes')}</option>
-            {HELP_REQUEST_TYPES.map((value) => (
-              <option key={value} value={value}>
-                {t(`help.type.${value}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {myBarangays.length > 1 && (
-          <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
-            {t('staff.filterBarangay')}
-            <select
-              value={barangayId}
-              onChange={(e) => {
-                setBarangayId(e.target.value ? Number(e.target.value) : '');
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div role="tablist" className={`${choices} w-full bg-white sm:w-auto`}>
+          {(['open', 'closed'] as const).map((value) => (
+            <button
+              key={value}
+              role="tab"
+              type="button"
+              aria-selected={tab === value}
+              onClick={() => {
+                setTab(value);
                 setLimit(PAGE);
               }}
-              className={inputClass}
+              className={`${choice(tab === value)} sm:px-7`}
             >
-              <option value="">{t('staff.allBarangays')}</option>
-              {myBarangays.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
+              {value === 'open'
+                ? t('staff.tabOpen', { count: openItems.length })
+                : t('staff.tabClosed', { count: closedItems.length })}
+            </button>
+          ))}
+        </div>
+        <div className="flex w-full gap-2.5 sm:w-auto [&>label]:min-w-0 [&>label]:flex-1 sm:[&>label]:w-52">
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            <span className="max-sm:sr-only">{t('staff.filterType')}</span>
+            <select
+              value={type}
+              onChange={(e) => {
+                setType(e.target.value as HelpRequestType | '');
+                setLimit(PAGE);
+              }}
+              className={`${inputClass} min-h-12 font-normal`}
+            >
+              <option value="">{t('staff.allTypes')}</option>
+              {HELP_REQUEST_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`help.type.${value}`)}
                 </option>
               ))}
             </select>
           </label>
-        )}
+          {myBarangays.length > 1 && (
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              <span className="max-sm:sr-only">{t('staff.filterBarangay')}</span>
+              <select
+                value={barangayId}
+                onChange={(e) => {
+                  setBarangayId(e.target.value ? Number(e.target.value) : '');
+                  setLimit(PAGE);
+                }}
+                className={`${inputClass} min-h-12 font-normal`}
+              >
+                <option value="">{t('staff.allBarangays')}</option>
+                {myBarangays.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
       </div>
 
-      {tab === 'open' &&
-        outbox.logs
-          .filter((op) => op.state === 'pending')
-          .map((op) => (
-            <div
-              key={op.opId}
-              className="flex items-center gap-3 rounded-md border-2 border-dashed border-ink bg-white px-4 py-3"
-            >
-              <Clock aria-hidden="true" className="size-6 shrink-0 text-ink" />
-              <span className="flex flex-col">
-                <span className="text-base font-bold text-ink">
-                  {t(`help.type.${op.data.type}`)} · {barangayName(op.data.barangayId)}
-                </span>
-                <span className="text-sm text-ink">{t('staff.pendingLog')}</span>
-              </span>
-            </div>
-          ))}
+      <div className="-my-1 flex flex-wrap items-start justify-between gap-x-6">
+        <p className="flex min-h-11 items-center gap-2 text-sm text-ink-2">
+          {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
+          <span>
+            {!online
+              ? t('staff.offlineList')
+              : session.listFetchedAt
+                ? t('staff.updated', {
+                    time: formatRelativeTime(session.listFetchedAt, i18n.language),
+                  })
+                : t('staff.notUpdated')}
+            {tab === 'open' && shown.length > 0 && (
+              <span className="max-sm:hidden"> · {t('staff.orderHint')}</span>
+            )}
+          </span>
+        </p>
+        <HearAboutNew />
+      </div>
 
-      {tab === 'open' && shown.length > 0 && (
-        <p className="-mb-2 text-sm text-ink-2">{t('staff.orderHint')}</p>
-      )}
-      {shown.length === 0 ? (
-        <p className="rounded-md border border-rule bg-white px-4 py-6 text-center text-base text-ink-2">
+      {shown.length === 0 && (tab === 'closed' || pendingLogs.length === 0) ? (
+        <p className={`${card} text-center text-lg text-ink-2`}>
           {tab === 'open' ? t('staff.emptyOpen') : t('staff.emptyClosed')}
         </p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {drawn.map(({ request, status }) => (
-            <RequestRow
-              key={request.id}
-              request={request}
-              open={isOpen(request)}
-              status={status}
-              pending={pendingByRequest.has(request.id)}
-              barangay={barangayName(request.barangayId)}
-              since={
-                tab === 'open'
-                  ? t('staff.waiting', { time: formatElapsed(request.receivedAt, i18n.language) })
-                  : t('staff.received', {
-                      time: formatRelativeTime(request.receivedAt, i18n.language),
-                    })
-              }
-            />
-          ))}
+      ) : tab === 'closed' ? (
+        <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+          {drawn.map((item) => row(item, false))}
         </ul>
+      ) : (
+        // One lane for each step a request goes through: side by side on a wide screen, one under
+        // the other on a phone, in the same order.
+        <div className="grid items-start gap-4 xl:grid-cols-3">
+          {LANES.map((lane) => {
+            const inLane = ({ status }: { status: HelpRequestStatus }) => laneOf(status) === lane;
+            const count = shown.filter(inLane).length;
+            const logs = lane === 'new' ? pendingLogs : [];
+            const empty = count + logs.length === 0;
+            return (
+              <section
+                key={lane}
+                aria-labelledby={`lane-${lane}`}
+                className={`flex flex-col overflow-hidden rounded-md bg-white ${empty ? 'max-xl:hidden' : ''}`}
+              >
+                <h3
+                  id={`lane-${lane}`}
+                  className={`flex min-h-13 items-center justify-between gap-3 px-5 text-lg font-bold ${STATUS_PAINT[lane]}`}
+                >
+                  {t(`staff.status.${lane}`)}
+                  <span className="text-2xl">{count + logs.length}</span>
+                </h3>
+                {logs.map((op) => (
+                  <div
+                    key={op.opId}
+                    className="flex items-center gap-3.5 border-b-2 border-dashed border-ink/40 px-4 py-4"
+                  >
+                    <span className="flex size-12 shrink-0 items-center justify-center">
+                      <Clock aria-hidden="true" className="size-7" />
+                    </span>
+                    <span className="flex flex-col">
+                      <span className="text-base font-bold">
+                        {t(`help.type.${op.data.type}`)} · {barangayName(op.data.barangayId)}
+                      </span>
+                      <span className="text-sm">{t('staff.pendingLog')}</span>
+                    </span>
+                  </div>
+                ))}
+                {empty ? (
+                  <p className="px-5 py-6 text-base text-ink-2">{t('staff.laneEmpty')}</p>
+                ) : (
+                  <ul className="flex flex-col divide-y divide-rule">
+                    {drawn.filter(inLane).map((item) => row(item, item.status === lane))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
       )}
       {hidden.size > 0 && (
         <button

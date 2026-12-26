@@ -1,23 +1,22 @@
 import { useTranslation } from 'react-i18next';
 import type { HelpRequestStatus } from '@barangay/shared';
 
-// The bulletin's one-hue ramp, darker the more it needs someone (apps/web/DESIGN.md: "ramp, not
-// rainbow"): new is the darkest sea, then acknowledged, then on the way; closed ones are paper.
-// The label always says the status, so color is never the only way to read it. Red stays for
-// Request Help and 911.
-const STYLES: Record<HelpRequestStatus, string> = {
-  new: 'bg-signal-3 text-white',
-  acknowledged: 'bg-signal-2 text-white',
-  en_route: 'bg-signal-1 text-ink',
-  resolved: 'border border-ink-2/60 bg-white text-ink',
-  cancelled: 'border border-rule bg-wash text-ink-2',
+// Yellow while nobody has taken it, then green, stronger as help comes closer; closed ones are
+// plain. The label always says the status, so color is never the only way to read it. Red stays
+// for asking for help and 911.
+export const STATUS_PAINT: Record<HelpRequestStatus, string> = {
+  new: 'bg-signal text-ink',
+  acknowledged: 'bg-safe-wash text-safe-dark',
+  en_route: 'bg-safe text-white',
+  resolved: 'border-2 border-safe bg-white text-safe-dark',
+  cancelled: 'bg-rule/60 text-ink-2',
 };
 
 export function StatusBadge({ status }: { status: HelpRequestStatus }) {
   const { t } = useTranslation();
   return (
     <span
-      className={`inline-flex min-h-7 items-center rounded-[4px] px-2 pt-px font-bold text-base leading-none whitespace-nowrap ${STYLES[status]}`}
+      className={`inline-flex min-h-7 items-center rounded-full px-3 text-sm leading-none font-semibold whitespace-nowrap ${STATUS_PAINT[status]}`}
     >
       {t(`staff.status.${status}`)}
     </span>

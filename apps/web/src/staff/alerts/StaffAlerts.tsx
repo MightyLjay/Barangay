@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '../../components/Field';
 import {
   CircleCheck,
   MessageSquareText,
@@ -18,7 +19,7 @@ import {
   type SmsTextPreview,
 } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
-import { errorClass, inputClass } from '../../components/formStyles';
+import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
 import {
   fetchBroadcasts,
@@ -75,7 +76,7 @@ export default function StaffAlerts() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageTitle
         title={t('alertsAdmin.title')}
         hint={isAdmin ? t('alertsAdmin.hintAdmin') : t('alertsAdmin.hint')}
@@ -85,44 +86,48 @@ export default function StaffAlerts() {
           {notice}
         </Alert>
       )}
-      {isAdmin && (
-        <Compose
-          onNoAnswer={() => void list.reload()}
-          onSent={(sent) => {
-            replace(sent);
-            setNotice(
-              sent.recipientCount > 0
-                ? t('alertsAdmin.sentNoticeSms', { count: sent.recipientCount })
-                : t('alertsAdmin.sentNotice'),
-            );
-          }}
-        />
-      )}
+      <div
+        className={`grid items-start gap-6 [&>*]:min-w-0 ${isAdmin ? 'xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]' : ''}`}
+      >
+        {isAdmin && (
+          <Compose
+            onNoAnswer={() => void list.reload()}
+            onSent={(sent) => {
+              replace(sent);
+              setNotice(
+                sent.recipientCount > 0
+                  ? t('alertsAdmin.sentNoticeSms', { count: sent.recipientCount })
+                  : t('alertsAdmin.sentNotice'),
+              );
+            }}
+          />
+        )}
 
-      <section aria-labelledby="sent-heading" className="flex flex-col gap-3">
-        <h3 id="sent-heading" className="text-xl font-bold text-ink">
-          {t('alertsAdmin.sentTitle')}
-        </h3>
-        {list.error != null && (
-          <LoadProblem error={list.error} onRetry={() => void list.reload()} />
-        )}
-        {list.data && items.length === 0 && (
-          <p className="text-base text-ink-2">{t('alertsAdmin.none')}</p>
-        )}
-        <ul className="flex flex-col gap-3">
-          {items.map((alert) => (
-            <SentAlert
-              key={alert.id}
-              alert={alert}
-              canWithdraw={isAdmin}
-              onWithdrawn={(next) => {
-                replace(next);
-                setNotice(t('alertsAdmin.withdrawDone'));
-              }}
-            />
-          ))}
-        </ul>
-      </section>
+        <section aria-labelledby="sent-heading" className="flex flex-col gap-3">
+          <h3 id="sent-heading" className="text-heading">
+            {t('alertsAdmin.sentTitle')}
+          </h3>
+          {list.error != null && (
+            <LoadProblem error={list.error} onRetry={() => void list.reload()} />
+          )}
+          {list.data && items.length === 0 && (
+            <p className="text-base text-ink-2">{t('alertsAdmin.none')}</p>
+          )}
+          <ul className="flex flex-col gap-3">
+            {items.map((alert) => (
+              <SentAlert
+                key={alert.id}
+                alert={alert}
+                canWithdraw={isAdmin}
+                onWithdrawn={(next) => {
+                  replace(next);
+                  setNotice(t('alertsAdmin.withdrawDone'));
+                }}
+              />
+            ))}
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }
@@ -248,7 +253,7 @@ function Compose({
 
   return (
     <section className={`${card} flex flex-col gap-5`} aria-labelledby="write-heading">
-      <h3 id="write-heading" className="text-xl font-bold text-ink">
+      <h3 id="write-heading" className="text-heading">
         {t('alertsAdmin.writeTitle')}
       </h3>
       <form onSubmit={check} noValidate className="flex flex-col gap-5">
@@ -288,7 +293,7 @@ function Compose({
                 name="scope"
                 checked={draft.scope === scope}
                 onChange={() => change({ scope })}
-                className="size-6 accent-ink"
+                className="size-6 accent-safe"
               />
               {scope === 'all'
                 ? t('alertsAdmin.everyone', { org: meta?.org.name ?? '' })
@@ -310,14 +315,14 @@ function Compose({
                           : draft.barangayIds.filter((id) => id !== barangay.id),
                       })
                     }
-                    className="size-6 accent-ink"
+                    className="size-6 accent-safe"
                   />
                   {barangay.name}
                 </label>
               ))}
             </div>
           )}
-          {errors.barangays && <p className={errorClass}>{errors.barangays}</p>}
+          {errors.barangays && <FieldError>{errors.barangays}</FieldError>}
         </fieldset>
 
         <div className="flex flex-col gap-1">
@@ -326,14 +331,14 @@ function Compose({
               type="checkbox"
               checked={draft.sendSms}
               onChange={(e) => change({ sendSms: e.target.checked })}
-              className="size-6 accent-ink"
+              className="size-6 accent-safe"
             />
             {t('alertsAdmin.alsoSms')}
           </label>
           <p className="ml-9 text-sm text-ink-2">{t('alertsAdmin.alsoSmsHint')}</p>
         </div>
 
-        {(failure ?? mayBeOut) && !review && <p className={errorClass}>{failure ?? mayBeOut}</p>}
+        {(failure ?? mayBeOut) && !review && <FieldError>{failure ?? mayBeOut}</FieldError>}
         {!review && (
           <button type="submit" disabled={busy} className={`${primaryButton} self-start`}>
             {t('alertsAdmin.review')}
@@ -388,12 +393,12 @@ function Review({
   const texting = input.sendSms && preview.recipients > 0;
   return (
     <div
-      className="flex flex-col gap-4 border-t-2 border-ink pt-4"
+      className="flex flex-col gap-4 rounded-md bg-safe-wash p-5"
       aria-live="polite"
       aria-labelledby="review-heading"
       role="region"
     >
-      <h4 id="review-heading" className="text-lg font-bold text-ink">
+      <h4 id="review-heading" className="text-heading">
         {t('alertsAdmin.reviewTitle')}
       </h4>
       <p className="flex items-start gap-3 text-base text-ink">
@@ -447,7 +452,7 @@ function Review({
           {t('alertsAdmin.cannotRecall')}
         </Alert>
       )}
-      {failure && <p className={errorClass}>{failure}</p>}
+      {failure && <FieldError>{failure}</FieldError>}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={onSend} disabled={busy} className={primaryButton}>
           <Send aria-hidden="true" className="size-5" />
@@ -512,14 +517,14 @@ function SentAlert({
   }
 
   return (
-    <li className={`${card} flex flex-col gap-2 ${withdrawn ? 'bg-wash' : ''}`}>
+    <li className={`${card} flex flex-col gap-2 ${withdrawn ? 'opacity-80' : ''}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-sm text-ink-2">
           {formatDateTime(alert.createdAt, lang)}
           {alert.createdByName && ` · ${t('alertsAdmin.by', { name: alert.createdByName })}`}
         </p>
         {withdrawn && (
-          <p className="rounded-full border border-rule bg-white px-3 text-sm font-semibold text-ink-2">
+          <p className="rounded-full bg-wash px-3 py-1 text-sm font-semibold text-ink-2">
             {t('alertsAdmin.withdrawnAt', { time: formatDateTime(alert.withdrawnAt!, lang) })}
           </p>
         )}
@@ -552,12 +557,12 @@ function SentAlert({
                 total: formatCount(alert.recipientCount, lang),
               })}
       </p>
-      {failure && <p className={errorClass}>{failure}</p>}
+      {failure && <FieldError>{failure}</FieldError>}
       {canWithdraw && !withdrawn && !confirming && (
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className={`${linkButton} self-start px-0`}
+          className={`${linkButton} -ml-2 self-start`}
         >
           <Undo2 aria-hidden="true" className="size-5" />
           {t('alertsAdmin.withdraw')}

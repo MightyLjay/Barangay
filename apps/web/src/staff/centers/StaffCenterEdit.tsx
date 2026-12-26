@@ -28,6 +28,7 @@ import { useStaffSession } from '../hooks';
 import {
   Field,
   PageTitle,
+  card,
   focusFirstError,
   linkButton,
   primaryButton,
@@ -273,7 +274,7 @@ export default function StaffCenterEdit() {
 
   const readOnly = !isAdmin;
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageTitle
         back={{ to: '/staff/centers', label: t('centersAdmin.title') }}
         title={facility ? facility.name : t('centersAdmin.addTitle')}
@@ -288,9 +289,13 @@ export default function StaffCenterEdit() {
         <p className="text-base text-ink-2">{t('dashboard.loading')}</p>
       ) : (
         (facility || !id) && (
-          <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+          <form
+            onSubmit={submit}
+            noValidate
+            className={`${card} grid items-start gap-x-14 gap-y-5 [&>*]:min-w-0 xl:p-9 ${isAdmin ? 'xl:grid-cols-2' : 'max-w-3xl'}`}
+          >
             {isAdmin && (
-              <>
+              <div className="flex flex-col gap-5">
                 <Field label={t('centersAdmin.name')} error={errors.name}>
                   <input
                     value={form.name}
@@ -365,7 +370,7 @@ export default function StaffCenterEdit() {
                     type="button"
                     onClick={() => void fillMyLocation()}
                     disabled={locating}
-                    className={`${linkButton} self-start px-0`}
+                    className={`${linkButton} -ml-2 self-start`}
                   >
                     <LocateFixed aria-hidden="true" className="size-5" />
                     {locating ? t('centers.locating') : t('centersAdmin.useLocation')}
@@ -389,135 +394,142 @@ export default function StaffCenterEdit() {
                     />
                   </Field>
                 )}
-              </>
+              </div>
             )}
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field label={t('centersAdmin.statusLabel')}>
-                <select
-                  value={form.status}
-                  onChange={(e) => set('status', e.target.value as FacilityStatus)}
-                  className={inputClass}
-                >
-                  {FACILITY_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {t(`centers.status.${s}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              {isCenter && (
-                <Field label={t('centersAdmin.headcount')} error={errors.headcount}>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    name="headcount"
-                    value={form.headcount}
-                    onChange={(e) => set('headcount', e.target.value)}
-                    aria-invalid={Boolean(errors.headcount)}
+            <div className="flex flex-col gap-5">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label={t('centersAdmin.statusLabel')}>
+                  <select
+                    value={form.status}
+                    onChange={(e) => set('status', e.target.value as FacilityStatus)}
                     className={inputClass}
-                  />
+                  >
+                    {FACILITY_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {t(`centers.status.${s}`)}
+                      </option>
+                    ))}
+                  </select>
                 </Field>
-              )}
-            </div>
-            <Field label={t('centers.schedule')} hint={t('centersAdmin.scheduleHint')}>
-              <input
-                value={form.scheduleText}
-                onChange={(e) => set('scheduleText', e.target.value)}
-                maxLength={200}
-                className={inputClass}
-              />
-            </Field>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-base font-semibold text-ink">{t('supplies.label')}</legend>
-              <p className="-mt-1 text-sm text-ink-2">{t('centersAdmin.suppliesHint')}</p>
-              <ul className="divide-y divide-rule rounded-md border border-rule bg-white">
-                {SUPPLY_ITEMS.map((item, i) => {
-                  const Icon = SUPPLY_ICONS[item];
-                  const levels = form.supplies.split(',');
-                  return (
-                    <li key={item} className="flex items-center justify-between gap-3 px-3 py-2">
-                      <label
-                        htmlFor={`supply-${item}`}
-                        className="flex items-center gap-2 text-base font-semibold text-ink"
-                      >
-                        <Icon aria-hidden="true" className="size-5 text-ink-2" />
-                        {t(`supplies.item.${item}`)}
-                      </label>
-                      <select
-                        id={`supply-${item}`}
-                        value={levels[i] ?? ''}
-                        onChange={(e) => {
-                          const next = [...levels];
-                          next[i] = e.target.value;
-                          set('supplies', next.join(','));
-                        }}
-                        className={`${inputClass} w-44 shrink-0`}
-                      >
-                        <option value="">{t('centersAdmin.notStocked')}</option>
-                        {SUPPLY_LEVELS.map((level) => (
-                          <option key={level} value={level}>
-                            {t(`supplies.level.${level}`)}
-                          </option>
-                        ))}
-                      </select>
-                    </li>
-                  );
-                })}
-              </ul>
-            </fieldset>
-            <Field label={t('centers.items')} hint={t('centersAdmin.itemsHint')}>
-              <textarea
-                value={form.availableItemsText}
-                onChange={(e) => set('availableItemsText', e.target.value)}
-                maxLength={300}
-                rows={2}
-                className={`${inputClass} py-2`}
-              />
-            </Field>
-
-            {isAdmin && (
-              <>
-                <Field label={t('centersAdmin.contactPhone')} error={errors.contactPhone}>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    value={form.contactPhone}
-                    onChange={(e) => set('contactPhone', e.target.value)}
-                    aria-invalid={Boolean(errors.contactPhone)}
-                    className={inputClass}
-                  />
-                </Field>
-                {facility && (
-                  <label className="flex min-h-11 items-start gap-3 text-base text-ink">
+                {isCenter && (
+                  <Field label={t('centersAdmin.headcount')} error={errors.headcount}>
                     <input
-                      type="checkbox"
-                      checked={form.archived}
-                      onChange={(e) => set('archived', e.target.checked)}
-                      className="mt-1 size-5 accent-ink"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      name="headcount"
+                      value={form.headcount}
+                      onChange={(e) => set('headcount', e.target.value)}
+                      aria-invalid={Boolean(errors.headcount)}
+                      className={inputClass}
                     />
-                    <span>
-                      <span className="font-semibold">{t('manage.archiveLabel')}</span>
-                      <span className="block text-sm text-ink-2">
-                        {t('centersAdmin.archiveHint')}
-                      </span>
-                    </span>
-                  </label>
+                  </Field>
                 )}
-              </>
-            )}
+              </div>
+              <Field label={t('centers.schedule')} hint={t('centersAdmin.scheduleHint')}>
+                <input
+                  value={form.scheduleText}
+                  onChange={(e) => set('scheduleText', e.target.value)}
+                  maxLength={200}
+                  className={inputClass}
+                />
+              </Field>
+              <fieldset className="flex min-w-0 flex-col gap-2">
+                <legend className="mb-1 text-base font-semibold">{t('supplies.label')}</legend>
+                <p className="-mt-1 text-sm text-ink-2">{t('centersAdmin.suppliesHint')}</p>
+                <ul className="divide-y divide-rule">
+                  {SUPPLY_ITEMS.map((item, i) => {
+                    const Icon = SUPPLY_ICONS[item];
+                    const levels = form.supplies.split(',');
+                    return (
+                      <li
+                        key={item}
+                        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2"
+                      >
+                        <label
+                          htmlFor={`supply-${item}`}
+                          className="flex items-center gap-2 text-base font-semibold text-ink"
+                        >
+                          <Icon aria-hidden="true" className="size-5 text-ink-2" />
+                          {t(`supplies.item.${item}`)}
+                        </label>
+                        <div className="w-44 shrink-0 max-[359px]:w-36">
+                          <select
+                            id={`supply-${item}`}
+                            value={levels[i] ?? ''}
+                            onChange={(e) => {
+                              const next = [...levels];
+                              next[i] = e.target.value;
+                              set('supplies', next.join(','));
+                            }}
+                            className={inputClass}
+                          >
+                            <option value="">{t('centersAdmin.notStocked')}</option>
+                            {SUPPLY_LEVELS.map((level) => (
+                              <option key={level} value={level}>
+                                {t(`supplies.level.${level}`)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
+              <Field label={t('centers.items')} hint={t('centersAdmin.itemsHint')}>
+                <textarea
+                  value={form.availableItemsText}
+                  onChange={(e) => set('availableItemsText', e.target.value)}
+                  maxLength={300}
+                  rows={2}
+                  className={`${inputClass} py-2`}
+                />
+              </Field>
 
-            {/* Next to the button, where the person is looking when it fails. */}
-            {failure && (
-              <Alert tone="warning" icon={TriangleAlert}>
-                {failure}
-              </Alert>
-            )}
-            <button type="submit" disabled={busy} className={primaryButton}>
-              <Save aria-hidden="true" className="size-5" />
-              {t('manage.save')}
-            </button>
+              {isAdmin && (
+                <>
+                  <Field label={t('centersAdmin.contactPhone')} error={errors.contactPhone}>
+                    <input
+                      type="tel"
+                      inputMode="tel"
+                      value={form.contactPhone}
+                      onChange={(e) => set('contactPhone', e.target.value)}
+                      aria-invalid={Boolean(errors.contactPhone)}
+                      className={inputClass}
+                    />
+                  </Field>
+                  {facility && (
+                    <label className="flex min-h-11 items-start gap-3 text-base text-ink">
+                      <input
+                        type="checkbox"
+                        checked={form.archived}
+                        onChange={(e) => set('archived', e.target.checked)}
+                        className="mt-1 size-5 accent-safe"
+                      />
+                      <span>
+                        <span className="font-semibold">{t('manage.archiveLabel')}</span>
+                        <span className="block text-sm text-ink-2">
+                          {t('centersAdmin.archiveHint')}
+                        </span>
+                      </span>
+                    </label>
+                  )}
+                </>
+              )}
+
+              {/* Next to the button, where the person is looking when it fails. */}
+              {failure && (
+                <Alert tone="warning" icon={TriangleAlert}>
+                  {failure}
+                </Alert>
+              )}
+              <button type="submit" disabled={busy} className={primaryButton}>
+                <Save aria-hidden="true" className="size-5" />
+                {t('manage.save')}
+              </button>
+            </div>
           </form>
         )
       )}

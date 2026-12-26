@@ -40,7 +40,7 @@ export function HelpTypePicker({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className={legendClass}>{t('help.typeHeading')}</legend>
-      <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
         {HELP_REQUEST_TYPES.map((option) => {
           const Icon = HELP_TYPE_ICONS[option];
           const selected = value === option;

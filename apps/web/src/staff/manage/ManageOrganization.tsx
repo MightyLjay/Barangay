@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '../../components/Field';
 import { CircleCheck, Save } from 'lucide-react';
 import { normalizePhMobile } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
@@ -61,7 +62,7 @@ export default function ManageOrganization() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageTitle
         back={{ to: '/staff/manage', label: t('manage.title') }}
         title={t('manage.orgTitle')}
@@ -71,7 +72,7 @@ export default function ManageOrganization() {
           {t('manage.saved')}
         </Alert>
       )}
-      <form onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
+      <form onSubmit={submit} noValidate className={`${card} flex max-w-4xl flex-col gap-5`}>
         <Field label={t('manage.orgName')} hint={t('manage.orgNameHint')} error={errors.name}>
           <input
             value={form.name}
@@ -100,7 +101,7 @@ export default function ManageOrganization() {
             className={`${inputClass} py-2`}
           />
         </Field>
-        {failure && <p className="text-base font-medium text-ink">{failure}</p>}
+        {failure && <FieldError>{failure}</FieldError>}
         <button type="submit" disabled={busy || !org} className={primaryButton}>
           <Save aria-hidden="true" className="size-5" />
           {t('manage.save')}

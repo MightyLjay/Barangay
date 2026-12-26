@@ -12,15 +12,14 @@ import { FieldError } from '../components/Field';
 import { ApiError, NetworkError } from '../lib/api';
 import { formatDateTime } from '../lib/format';
 import { fetchTexts, sendText } from '../lib/staff';
-import { useErrorMessage } from './ui';
+import { primaryButton, useErrorMessage } from './ui';
 
 const POLL_MS = 30_000;
 
 /**
- * The text conversation behind a request, as a thread: the person's texts on the left in white,
- * what went back to them (automatic replies and staff replies) on the right in the bulletin's
- * sea, as the portfolio page draws outgoing texts. A responder can text the person back from
- * here; it goes out through the same SMS queue as every reply. Online only.
+ * The text conversation behind a request, as a thread: the person's texts on the left in
+ * grey, what went back to them (automatic replies and staff replies) on the right in green. A
+ * responder can text the person back from here; it goes out through the same SMS queue as every reply. Online only.
  */
 export function TextThread({ requestId, online }: { requestId: string; online: boolean }) {
   const { t, i18n } = useTranslation();
@@ -75,10 +74,7 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
 
   return (
     <section aria-labelledby={`${ids}-title`} className="flex flex-col gap-3">
-      <h3
-        id={`${ids}-title`}
-        className="flex items-center gap-2 border-b-2 border-ink pb-2 font-bold text-2xl leading-none"
-      >
+      <h3 id={`${ids}-title`} className="flex items-center gap-2 text-heading">
         <MessageSquareText aria-hidden="true" className="size-6" />
         {t('thread.title')}
       </h3>
@@ -123,7 +119,7 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
                 type="button"
                 onClick={() => void send()}
                 disabled={!online || busy || !body.trim()}
-                className="flex min-h-12 items-center justify-center gap-2 rounded-md bg-ink px-4 text-base font-semibold text-white transition-colors duration-150 ease-out hover:bg-ink-2 disabled:opacity-50"
+                className={primaryButton}
               >
                 <Send aria-hidden="true" className="size-5" />
                 {busy ? t('thread.sending') : t('thread.send')}
@@ -150,10 +146,8 @@ function Bubble({ message, time }: { message: SmsMessage; time: string }) {
           : t('thread.to', { phone: message.phone })}
       </span>
       <p
-        className={`max-w-[85%] rounded-md px-3 py-2 text-base break-words whitespace-pre-line ${
-          incoming
-            ? 'rounded-bl-[3px] border border-rule bg-white text-ink'
-            : 'rounded-br-[3px] bg-safe text-white'
+        className={`max-w-[85%] rounded-md px-4 py-2.5 text-base break-words whitespace-pre-line ${
+          incoming ? 'rounded-bl-none bg-wash text-ink' : 'rounded-br-none bg-safe text-white'
         }`}
       >
         {message.body}

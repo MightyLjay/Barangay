@@ -2,6 +2,7 @@ import './i18n'; // first: registers the staff screens' text
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Building2, LayoutDashboard, ListChecks, Megaphone, Settings } from 'lucide-react';
+import { CourtLines } from '../components/Court';
 import { lazyScreen } from '../components/LazyScreen';
 import { StaffLogin } from './StaffLogin';
 import { StaffRequests } from './StaffRequests';
@@ -74,25 +75,23 @@ function RequireStaff() {
   const { pathname } = useLocation();
   if (!loaded) return null;
   if (!session) return <Navigate to="/staff/login" replace />;
-  // The request screens are read on phones: keep them one readable column on a laptop too.
   const requestScreen =
     pathname === '/staff' || pathname === '/staff/new' || pathname.startsWith('/staff/requests');
-  // The dashboard and a request's page open with a full-width sea band, so they set their own
-  // widths; every other screen sits in the usual column.
-  const band = pathname === '/staff/dashboard' || pathname.startsWith('/staff/requests/');
+  // The dashboard and a request's page are painted from edge to edge; the others get a margin.
+  const edgeToEdge = pathname === '/staff/dashboard' || pathname.startsWith('/staff/requests/');
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-1 flex-col lg:flex-row">
       <StaffNav isAdmin={session.user.role === 'admin'} requestScreen={requestScreen} />
-      <NewRequestAlert />
-      {band ? (
-        <Outlet />
-      ) : (
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 lg:px-8 lg:py-10">
-          <div className={requestScreen ? 'mx-auto w-full max-w-2xl' : 'w-full'}>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <NewRequestAlert />
+        {edgeToEdge ? (
+          <Outlet />
+        ) : (
+          <div className="px-4 py-6 lg:px-8 lg:py-8 print:p-0">
             <Outlet />
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -123,22 +122,30 @@ function StaffNav({ isAdmin, requestScreen }: { isAdmin: boolean; requestScreen:
         (item.to === '/staff/dashboard' && pathname === '/staff/report')),
   }));
   return (
-    // The white menu bar under the masthead, as on the residents' side. On phones each tab is as
-    // wide as its label: five equal tabs don't fit at 375 px.
-    <nav aria-label={t('staff.nav.label')} className="border-b border-rule bg-white print:hidden">
-      <ul className="mx-auto flex w-full max-w-6xl px-2 lg:px-5">
+    // One menu in two places: under the thumb on phones, down the whole left side on laptops.
+    <nav
+      aria-label={t('staff.nav.label')}
+      data-dark
+      className="z-20 bg-white pb-[env(safe-area-inset-bottom)] max-lg:sticky max-lg:bottom-0 max-lg:order-last max-lg:border-t max-lg:border-rule lg:sticky lg:top-18 lg:h-[calc(100dvh-4.5rem)] lg:w-56 lg:shrink-0 lg:overflow-hidden lg:bg-safe lg:text-white xl:w-60 print:hidden"
+    >
+      <CourtLines side="bottom" className="max-lg:hidden" />
+      <ul className="relative flex h-18 px-1 lg:h-auto lg:flex-col lg:gap-1 lg:p-3 lg:pt-6">
         {items.map(({ to, icon: Icon, label, active }) => (
-          <li key={to} className="flex-auto sm:flex-none">
+          <li key={to} className="min-w-0 flex-1">
             <Link
               to={to}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 border-b-[3px] px-1.5 pt-[3px] text-center text-xs leading-tight font-semibold transition-colors duration-150 ease-out min-[360px]:text-sm sm:flex-row sm:gap-2 sm:px-3 sm:text-base ${
+              className={`flex h-full min-h-13 flex-col items-center justify-center gap-1 rounded-md text-center text-xs leading-tight transition-colors duration-150 max-[359px]:text-[0.6875rem] lg:flex-row lg:justify-start lg:gap-3.5 lg:rounded-full lg:px-5 lg:text-lg ${
                 active
-                  ? 'border-ink text-ink'
-                  : 'border-transparent text-ink-2 hover:border-rule hover:text-ink'
+                  ? 'font-bold text-safe max-lg:underline max-lg:decoration-2 max-lg:underline-offset-4 lg:bg-white'
+                  : 'font-semibold lg:hover:bg-white/15'
               }`}
             >
-              <Icon aria-hidden="true" className="size-5" />
+              <Icon
+                aria-hidden="true"
+                className="size-6 shrink-0"
+                strokeWidth={active ? 2.75 : 2}
+              />
               {label}
             </Link>
           </li>

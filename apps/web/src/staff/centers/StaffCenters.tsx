@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '../../components/Field';
 import { Minus, Pencil, Plus, WifiOff } from 'lucide-react';
 import {
   FACILITY_KINDS,
@@ -22,11 +23,15 @@ import {
   LoadProblem,
   PageTitle,
   card,
+  choice,
+  choices,
   linkButton,
   primaryButton,
+  secondaryButton,
   useErrorMessage,
   useServerData,
 } from '../ui';
+import { SpaceBar } from '../../components/Facilities';
 
 /**
  * Evacuation centers and relief points. Responders keep headcount and status current for the
@@ -82,7 +87,7 @@ export default function StaffCenters() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" className="flex rounded-md border border-rule bg-white p-1">
+        <div role="tablist" className={`${choices} bg-white max-sm:w-full`}>
           {FACILITY_KINDS.map((k) => (
             <button
               key={k}
@@ -90,9 +95,7 @@ export default function StaffCenters() {
               role="tab"
               aria-selected={kind === k}
               onClick={() => setKind(k)}
-              className={`min-h-11 rounded-md px-4 text-base font-semibold ${
-                kind === k ? 'bg-ink text-white' : 'text-ink hover:bg-wash'
-              }`}
+              className={choice(kind === k)}
             >
               {k === 'evacuation_center' ? t('centers.tabCenters') : t('centers.tabRelief')}
             </button>
@@ -104,7 +107,7 @@ export default function StaffCenters() {
               type="checkbox"
               checked={showArchived}
               onChange={(e) => setShowArchived(e.target.checked)}
-              className="size-5 accent-ink"
+              className="size-5 accent-safe"
             />
             {t('manage.showArchived')}
           </label>
@@ -114,7 +117,7 @@ export default function StaffCenters() {
       {list.data && shown.length === 0 && (
         <p className="text-base text-ink-2">{t('centers.none')}</p>
       )}
-      <ul className="grid gap-4 lg:grid-cols-2">
+      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 min-[112rem]:grid-cols-3">
         {shown.map((facility) => (
           <li key={facility.id}>
             <CenterCard
@@ -174,10 +177,10 @@ function CenterCard({
     void run(() => changeHeadcount(facility.id, delta), t('centersAdmin.noAnswer'));
 
   return (
-    <article className={`${card} flex h-full flex-col gap-3`}>
+    <article className={`${card} flex h-full flex-col gap-4`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-lg font-bold text-ink">{facility.name}</h3>
+          <h3 className="text-heading">{facility.name}</h3>
           <p className="text-base text-ink-2">
             {barangayName}
             {facility.landmark ? ` · ${facility.landmark}` : ''}
@@ -196,14 +199,25 @@ function CenterCard({
       </div>
 
       {isCenter && (
-        <p className="text-base text-ink">
-          <span className="text-2xl font-bold text-ink">
-            {formatCount(facility.headcount ?? 0, lang)}
-          </span>{' '}
-          {facility.capacity != null
-            ? t('centersAdmin.ofCapacity', { capacity: formatCount(facility.capacity, lang) })
-            : t('centersAdmin.people')}
-        </p>
+        <div className="flex flex-col gap-2">
+          <p className="flex items-baseline gap-2.5">
+            <span className="text-5xl leading-none font-bold tracking-[-0.04em]">
+              {formatCount(facility.headcount ?? 0, lang)}
+            </span>{' '}
+            <span className="text-base">
+              {facility.capacity != null
+                ? t('centersAdmin.ofCapacity', { capacity: formatCount(facility.capacity, lang) })
+                : t('centersAdmin.people')}
+            </span>
+          </p>
+          {facility.capacity != null && (
+            <SpaceBar
+              headcount={facility.headcount ?? 0}
+              capacity={facility.capacity}
+              full={effective === 'full'}
+            />
+          )}
+        </div>
       )}
 
       {facility.archived && (
@@ -214,7 +228,7 @@ function CenterCard({
         <>
           {isCenter && (
             <div className="flex flex-wrap items-end gap-2">
-              <label className="flex w-28 flex-col gap-1">
+              <label className="flex w-24 flex-col gap-1">
                 <span className="text-sm font-semibold text-ink">{t('centersAdmin.howMany')}</span>
                 <input
                   type="number"
@@ -230,7 +244,7 @@ function CenterCard({
                 type="button"
                 disabled={busy || !validAmount}
                 onClick={() => count(amount)}
-                className="flex min-h-12 items-center gap-2 rounded-md bg-ink px-4 text-base font-bold text-white hover:bg-ink-2 disabled:opacity-60"
+                className={`${primaryButton} min-h-13`}
               >
                 <Plus aria-hidden="true" className="size-5" />
                 {t('centersAdmin.arrived')}
@@ -239,7 +253,7 @@ function CenterCard({
                 type="button"
                 disabled={busy || !validAmount}
                 onClick={() => count(-amount)}
-                className="flex min-h-12 items-center gap-2 rounded-md border-2 border-ink bg-white px-4 text-base font-bold text-ink hover:bg-wash disabled:opacity-60"
+                className={`${secondaryButton} min-h-13`}
               >
                 <Minus aria-hidden="true" className="size-5" />
                 {t('centersAdmin.left')}
@@ -251,7 +265,7 @@ function CenterCard({
             <legend className="mb-1 text-sm font-semibold text-ink">
               {t('centersAdmin.statusLabel')}
             </legend>
-            <div className="flex rounded-md border border-rule bg-white p-1">
+            <div className={`${choices} bg-wash`}>
               {FACILITY_STATUSES.map((status: FacilityStatus) => (
                 <button
                   key={status}
@@ -264,9 +278,7 @@ function CenterCard({
                       updateFacility(facility.id, { version: facility.version, status }),
                     )
                   }
-                  className={`min-h-11 flex-1 rounded-md px-3 text-base font-semibold ${
-                    facility.status === status ? 'bg-ink text-white' : 'text-ink hover:bg-wash'
-                  }`}
+                  className={choice(facility.status === status)}
                 >
                   {t(`centers.status.${status}`)}
                 </button>
@@ -280,7 +292,7 @@ function CenterCard({
       {editable && effective === 'full' && facility.status === 'open' && (
         <p className="text-sm text-ink-2">{t('centersAdmin.autoFull')}</p>
       )}
-      {error && <p className="text-base font-medium text-ink">{error}</p>}
+      {error && <FieldError>{error}</FieldError>}
       <p className="mt-auto text-sm text-ink-2">
         {t('centers.updated', { time: formatRelativeTime(facility.updatedAt, lang) })}
       </p>

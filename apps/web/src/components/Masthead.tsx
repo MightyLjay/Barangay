@@ -33,13 +33,29 @@ export function Masthead({
         <span
           className={`flex min-w-0 flex-col leading-tight ${children ? 'lg:max-xl:sr-only' : ''}`}
         >
-          <h1 className="tracking-[-0.01em]">{t('app.name')}</h1>
-          {subtitle && <span className="truncate text-xs font-normal opacity-80">{subtitle}</span>}
+          <h1 className={`tracking-[-0.01em] ${subtitle ? 'max-sm:sr-only' : ''}`}>
+            {t('app.name')}
+          </h1>
+          {subtitle && (
+            <span className="truncate max-[339px]:sr-only sm:text-xs sm:font-normal sm:opacity-80">
+              {subtitle}
+            </span>
+          )}
         </span>
       </Link>
       {children}
       <div className="ml-auto flex shrink-0 items-center gap-3">
         <LanguageSwitcher />
+        {/* Residents have 911 in the phone's menu; staff screens have it here. */}
+        {!children && (
+          <a
+            href="tel:911"
+            aria-label={t('emergency.callAria')}
+            className="flex size-11 items-center justify-center rounded-full bg-help text-white ring-2 ring-white lg:hidden"
+          >
+            <Phone aria-hidden="true" className="size-5" strokeWidth={2.25} />
+          </a>
+        )}
         <a
           href="tel:911"
           aria-label={t('emergency.callAria')}

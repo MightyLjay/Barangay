@@ -2,7 +2,6 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   Building2,
-  ChevronRight,
   CloudRainWind,
   Landmark,
   MapPinned,
@@ -55,19 +54,22 @@ export default function ManageHome() {
   return (
     <div className="flex flex-col gap-5">
       <PageTitle title={t('manage.title')} hint={t('manage.hint')} />
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid gap-4 md:grid-cols-2 min-[112rem]:grid-cols-3">
         {items.map(({ to, icon: Icon, title, hint }) => (
           <li key={to}>
             <Link
               to={to}
-              className="flex min-h-20 items-center gap-4 rounded-md border border-rule bg-white p-4 hover:border-ink"
+              className="group flex h-full min-h-28 items-center gap-5 rounded-md bg-white p-5 transition-colors duration-150 hover:bg-safe hover:text-white lg:min-h-32 lg:p-6"
             >
-              <Icon aria-hidden="true" className="size-7 shrink-0 text-ink" strokeWidth={1.75} />
+              <Icon
+                aria-hidden="true"
+                className="size-10 shrink-0 text-safe group-hover:text-white"
+                strokeWidth={1.75}
+              />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-lg font-bold text-ink">{title}</span>
-                <span className="text-base text-ink-2">{hint}</span>
+                <span className="text-heading">{title}</span>
+                <span className="text-base text-ink-2 group-hover:text-white">{hint}</span>
               </span>
-              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-2" />
             </Link>
           </li>
         ))}

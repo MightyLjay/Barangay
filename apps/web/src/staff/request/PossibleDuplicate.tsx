@@ -46,21 +46,21 @@ export function PossibleDuplicate({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border-2 border-ink bg-white p-4">
+    <section className="flex flex-col gap-3 rounded-md bg-signal-wash p-5">
       <h3 className="flex items-center gap-2 text-lg font-bold">
         <CopyPlus aria-hidden="true" className="size-5" />
         {t('staff.duplicateHeading')}
       </h3>
       <p className="text-base">{t('staff.duplicateText', { ref: other.ref })}</p>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <Link to={`/staff/requests/${other.id}`} className={`${secondaryButton} min-h-11 px-3`}>
+        <Link to={`/staff/requests/${other.id}`} className={`${secondaryButton} min-h-11 px-4`}>
           {t('staff.openOther', { ref: other.ref })}
         </Link>
         <button
           type="button"
           disabled={blocked !== null || busy}
           onClick={() => runOnline(() => mergeInto(requestId, other.id))}
-          className={`${primaryButton} min-h-11 px-3`}
+          className={`${primaryButton} min-h-11 px-4`}
         >
           {t('staff.merge', { ref: other.ref })}
         </button>
@@ -68,7 +68,7 @@ export function PossibleDuplicate({
           type="button"
           disabled={blocked !== null || busy}
           onClick={() => runOnline(() => markNotDuplicate(requestId))}
-          className={`${secondaryButton} min-h-11 border-rule px-3`}
+          className={`${secondaryButton} min-h-11 border-rule px-4`}
         >
           {t('staff.notDuplicate')}
         </button>

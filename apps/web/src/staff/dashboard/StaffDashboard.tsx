@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { FileBarChart, RefreshCw, WifiOff } from 'lucide-react';
-import { ZONE_BUTTON } from '../../components/ResidentPage';
 import { WindSignalTag } from './WindSignalTag';
 import { OPEN_HELP_STATUSES, effectiveFacilityStatus } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
@@ -13,7 +12,14 @@ import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime, formatElapsed, formatRelativeTime } from '../../lib/format';
 import { refreshStaffList } from '../../lib/staff';
 import { useBarangayName, useMyCenters, useStaffRequests } from '../hooks';
-import { LoadProblem, usePolling, useServerData } from '../ui';
+import {
+  LoadProblem,
+  card,
+  primaryButton,
+  secondaryButton,
+  usePolling,
+  useServerData,
+} from '../ui';
 import type { MapPin } from './DashboardMap';
 import { SectionHead, KpiRow, Attention } from './figures';
 import { StatusSplit, ByNeed, MapLegend, BarangayTable, CenterList } from './tables';
@@ -93,75 +99,66 @@ export default function StaffDashboard() {
 
   return (
     <div className="flex flex-col">
-      {/* The bulletin band: the incident, when it was read, and the four readings that matter. */}
-      <section aria-labelledby="dashboard-title" className="bulletin-sea text-white">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-5 pb-6 lg:gap-6 lg:px-8 lg:pt-8 lg:pb-8">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h2
-                id="dashboard-title"
-                className="font-bold text-[1.75rem] leading-none text-balance sm:text-3xl lg:text-[2.5rem]"
-              >
-                {/* The band shows the incident; the screen's name is for screen readers, and for
-                    everyone while the answer is still out. */}
-                <span className={data ? 'sr-only' : undefined}>
-                  {t('dashboard.title')}
-                  {data && ': '}
-                </span>
-                {data &&
-                  (data.incident
-                    ? `${t(`incident.type.${data.incident.type}`)}: ${data.incident.name}`
-                    : t('dashboard.noIncidentTitle'))}
-              </h2>
-              <p className="mt-1.5 text-base text-white tabular-nums lg:mt-2">
-                {data?.incident
-                  ? data.incident.status === 'active'
-                    ? t('dashboard.since', { time: formatDateTime(data.incident.startedAt, lang) })
-                    : t('dashboard.closedIncident', {
-                        from: formatDateTime(data.incident.startedAt, lang),
-                        to: formatDateTime(data.incident.closedAt!, lang),
-                      })
-                  : data
-                    ? t('dashboard.noIncident')
-                    : null}
-                {summary.loadedAt && (
-                  <>
-                    {' · '}
-                    {t('dashboard.updated', { time: formatRelativeTime(summary.loadedAt, lang) })}
-                  </>
-                )}
-              </p>
-              {data?.incident?.windSignal && (
-                <p className="mt-2.5 lg:mt-3">
-                  <WindSignalTag signal={data.incident.windSignal} />
-                </p>
+      {/* The incident and when it was read, then the scoreboard: the four numbers that matter. */}
+      <section aria-labelledby="dashboard-title" className="flex flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-5 lg:px-8 lg:py-6">
+          <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1.5">
+            <h2 id="dashboard-title" className="text-screen">
+              {/* The heading shows the incident; the screen's name is for screen readers, and for
+                  everyone while the answer is still out. */}
+              <span className={data ? 'sr-only' : undefined}>
+                {t('dashboard.title')}
+                {data && ': '}
+              </span>
+              {data &&
+                (data.incident
+                  ? `${t(`incident.type.${data.incident.type}`)}: ${data.incident.name}`
+                  : t('dashboard.noIncidentTitle'))}
+            </h2>
+            <p className="text-base text-ink-2">
+              {data?.incident
+                ? data.incident.status === 'active'
+                  ? t('dashboard.since', { time: formatDateTime(data.incident.startedAt, lang) })
+                  : t('dashboard.closedIncident', {
+                      from: formatDateTime(data.incident.startedAt, lang),
+                      to: formatDateTime(data.incident.closedAt!, lang),
+                    })
+                : data
+                  ? t('dashboard.noIncident')
+                  : null}
+              {summary.loadedAt && (
+                <>
+                  {' · '}
+                  {t('dashboard.updated', { time: formatRelativeTime(summary.loadedAt, lang) })}
+                </>
               )}
-            </div>
-            <div className="flex shrink-0 gap-2">
-              <Link to="/staff/report" className={ZONE_BUTTON}>
-                <FileBarChart aria-hidden="true" className="size-5" />
-                <span className="hidden sm:inline">{t('report.open')}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={refreshAll}
-                disabled={!online || summary.loading}
-                aria-label={t('staff.refresh')}
-                className={ZONE_BUTTON}
-              >
-                <RefreshCw
-                  aria-hidden="true"
-                  className={`size-5 ${summary.loading ? 'motion-safe:animate-spin' : ''}`}
-                />
-                <span className="hidden sm:inline">{t('staff.refresh')}</span>
-              </button>
-            </div>
+            </p>
           </div>
-          {data && <KpiRow data={data} />}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {data?.incident?.windSignal && <WindSignalTag signal={data.incident.windSignal} />}
+            <Link to="/staff/report" className={primaryButton}>
+              <FileBarChart aria-hidden="true" className="size-5" />
+              {t('report.open')}
+            </Link>
+            <button
+              type="button"
+              onClick={refreshAll}
+              disabled={!online || summary.loading}
+              aria-label={t('staff.refresh')}
+              title={t('staff.refresh')}
+              className={`${secondaryButton} w-12 px-0!`}
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={`size-5 ${summary.loading ? 'motion-safe:animate-spin' : ''}`}
+              />
+            </button>
+          </div>
         </div>
+        {data && <KpiRow data={data} />}
       </section>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-6 lg:gap-10 lg:px-8 lg:py-10">
+      <div className="flex flex-col gap-4 px-4 py-5 lg:gap-5 lg:px-8 lg:py-6">
         {otherIncidents.length > 0 && (
           <label className="flex flex-col gap-1 sm:w-80">
             <span className="text-sm font-semibold">{t('dashboard.showIncident')}</span>
@@ -196,62 +193,65 @@ export default function StaffDashboard() {
           <>
             <Attention data={data} />
 
-            <div className="grid gap-8 [&>*]:min-w-0 lg:grid-cols-2 lg:gap-12">
-              <StatusSplit data={data} />
-              <ByNeed data={data} />
+            <div className="grid gap-4 [&>*]:min-w-0 lg:gap-5 xl:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
+              <section className={`${card} flex flex-col gap-4`} aria-labelledby="map-heading">
+                <SectionHead
+                  id="map-heading"
+                  title={t('dashboard.mapTitle')}
+                  aside={
+                    noGps > 0 && (
+                      <p className="text-sm text-ink-2">{t('dashboard.noGps', { count: noGps })}</p>
+                    )
+                  }
+                />
+                {online ? (
+                  <Suspense
+                    fallback={<div className="h-[26rem] rounded-md bg-wash lg:h-[34rem]" />}
+                  >
+                    <DashboardMap
+                      pins={pins}
+                      facilities={centers}
+                      fallbackCenter={fallbackCenter}
+                      label={t('dashboard.mapTitle')}
+                      openLabel={t('dashboard.openRequest')}
+                      onOpenRequest={(id) => navigate(`/staff/requests/${id}`)}
+                      describePin={(pin) => {
+                        const r = openRequests.find((x) => x.id === pin.id)!;
+                        return {
+                          title: `#${r.refCode} · ${t(`help.type.${r.type}`)}`,
+                          lines: [
+                            `${t('staff.people', { count: r.peopleCount })} · ${t(`staff.status.${r.status}`)}`,
+                            r.landmark ?? barangayName(r.barangayId),
+                            t('staff.waiting', { time: formatElapsed(r.receivedAt, lang) }),
+                          ],
+                        };
+                      }}
+                      describeFacility={(f) => ({
+                        title: f.name,
+                        lines: [
+                          `${t(`dashboard.kind.${f.kind}`)} · ${t(`centers.status.${effectiveFacilityStatus(f)}`)}`,
+                          f.capacity != null
+                            ? t('centers.occupancy', {
+                                headcount: f.headcount ?? 0,
+                                capacity: f.capacity,
+                              })
+                            : '',
+                        ].filter(Boolean),
+                      })}
+                    />
+                  </Suspense>
+                ) : (
+                  <p className="text-base text-ink-2">{t('dashboard.mapOffline')}</p>
+                )}
+                <MapLegend />
+              </section>
+              <div className="flex flex-col gap-4 *:flex-1 lg:gap-5">
+                <StatusSplit data={data} />
+                <ByNeed data={data} />
+              </div>
             </div>
 
-            <section className="flex flex-col gap-3" aria-labelledby="map-heading">
-              <SectionHead
-                id="map-heading"
-                title={t('dashboard.mapTitle')}
-                aside={
-                  noGps > 0 && (
-                    <p className="text-sm text-ink-2">{t('dashboard.noGps', { count: noGps })}</p>
-                  )
-                }
-              />
-              {online ? (
-                <Suspense fallback={<div className="h-[26rem] rounded-md bg-rule" />}>
-                  <DashboardMap
-                    pins={pins}
-                    facilities={centers}
-                    fallbackCenter={fallbackCenter}
-                    label={t('dashboard.mapTitle')}
-                    openLabel={t('dashboard.openRequest')}
-                    onOpenRequest={(id) => navigate(`/staff/requests/${id}`)}
-                    describePin={(pin) => {
-                      const r = openRequests.find((x) => x.id === pin.id)!;
-                      return {
-                        title: `#${r.refCode} · ${t(`help.type.${r.type}`)}`,
-                        lines: [
-                          `${t('staff.people', { count: r.peopleCount })} · ${t(`staff.status.${r.status}`)}`,
-                          r.landmark ?? barangayName(r.barangayId),
-                          t('staff.waiting', { time: formatElapsed(r.receivedAt, lang) }),
-                        ],
-                      };
-                    }}
-                    describeFacility={(f) => ({
-                      title: f.name,
-                      lines: [
-                        `${t(`dashboard.kind.${f.kind}`)} · ${t(`centers.status.${effectiveFacilityStatus(f)}`)}`,
-                        f.capacity != null
-                          ? t('centers.occupancy', {
-                              headcount: f.headcount ?? 0,
-                              capacity: f.capacity,
-                            })
-                          : '',
-                      ].filter(Boolean),
-                    })}
-                  />
-                </Suspense>
-              ) : (
-                <p className="text-base text-ink-2">{t('dashboard.mapOffline')}</p>
-              )}
-              <MapLegend />
-            </section>
-
-            <div className="grid gap-8 [&>*]:min-w-0 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
+            <div className="grid items-start gap-4 [&>*]:min-w-0 lg:gap-5 xl:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
               <BarangayTable data={data} barangayName={barangayName} />
               <CenterList centers={centers} />
             </div>

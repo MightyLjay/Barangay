@@ -28,10 +28,10 @@ export function SpaceBar({
   const share = capacity > 0 ? Math.min(100, (headcount / capacity) * 100) : 0;
   return (
     <svg aria-hidden="true" className="h-2 w-full">
-      <rect width="100%" height="8" rx="4" className="fill-rule" />
+      <rect width="100%" height="100%" rx="4" className="fill-rule" />
       <rect
         width={`${share > 0 ? Math.max(share, 2) : 0}%`}
-        height="8"
+        height="100%"
         rx="4"
         className={full ? 'fill-ink' : 'fill-safe'}
       />

@@ -24,7 +24,7 @@ export function RefusedUpdate({
         <button
           type="button"
           onClick={() => void discardStaffOp(op.opId)}
-          className={`${secondaryButton} min-h-11 px-3`}
+          className={`${secondaryButton} min-h-11 px-4`}
         >
           {t('staff.gotIt')}
         </button>

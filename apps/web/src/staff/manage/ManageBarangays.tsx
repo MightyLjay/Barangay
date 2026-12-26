@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '../../components/Field';
 import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
 import type { Barangay } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
@@ -27,7 +28,7 @@ export default function ManageBarangays() {
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageTitle
         back={{ to: '/staff/manage', label: t('manage.title') }}
         title={t('manage.barangaysTitle')}
@@ -61,14 +62,13 @@ export default function ManageBarangays() {
         />
       )}
 
-      <ul className="flex flex-col rounded-md border border-rule bg-white">
+      <ul className="grid gap-3 xl:grid-cols-2 [&>*]:min-w-0">
         {(list.data ?? []).map((b) => (
-          <li
-            key={b.id}
-            className="flex min-h-16 items-center gap-3 border-b border-rule px-4 py-2 last:border-0"
-          >
+          <li key={b.id} className="flex min-h-20 items-center gap-3 rounded-md bg-white px-5 py-3">
             <div className="min-w-0 flex-1">
-              <p className={`text-base font-semibold ${b.archived ? 'text-ink-2' : 'text-ink'}`}>
+              <p
+                className={`text-lg leading-snug font-semibold ${b.archived ? 'text-ink-2' : 'text-ink'}`}
+              >
                 {b.name}
                 {b.archived && ` · ${t('manage.archived')}`}
               </p>
@@ -158,10 +158,13 @@ function BarangayForm({
   }
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
-      <h3 className="text-lg font-bold text-ink">
-        {barangay ? barangay.name : t('manage.addBarangay')}
-      </h3>
+    <form
+      ref={form}
+      onSubmit={submit}
+      noValidate
+      className={`${card} flex max-w-4xl flex-col gap-5`}
+    >
+      <h3 className="text-heading">{barangay ? barangay.name : t('manage.addBarangay')}</h3>
       <Field label={t('manage.barangayName')} error={errors.name}>
         <input
           value={name}
@@ -206,7 +209,7 @@ function BarangayForm({
             type="checkbox"
             checked={archived}
             onChange={(e) => setArchived(e.target.checked)}
-            className="mt-1 size-5 accent-ink"
+            className="mt-1 size-5 accent-safe"
           />
           <span>
             <span className="font-semibold">{t('manage.archiveLabel')}</span>
@@ -214,7 +217,7 @@ function BarangayForm({
           </span>
         </label>
       )}
-      {failure && <p className="text-base font-medium text-ink">{failure}</p>}
+      {failure && <FieldError>{failure}</FieldError>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy} className={primaryButton}>
           <Save aria-hidden="true" className="size-5" />

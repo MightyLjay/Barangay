@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldError } from '../../components/Field';
 import { CircleCheck, Info, Save } from 'lucide-react';
 import { INCIDENT_TYPES, WIND_SIGNALS, type Incident, type IncidentType } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
@@ -41,7 +42,7 @@ export default function ManageIncident() {
   const past = (list.data ?? []).filter((i) => i.status === 'closed');
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageTitle
         back={{ to: '/staff/manage', label: t('manage.title') }}
         title={t('manage.incidentTitle')}
@@ -84,8 +85,8 @@ export default function ManageIncident() {
         ))}
 
       {past.length > 0 && (
-        <section className="flex flex-col gap-2" aria-labelledby="past-heading">
-          <h3 id="past-heading" className="text-lg font-bold text-ink">
+        <section className={`${card} flex max-w-4xl flex-col gap-2`} aria-labelledby="past-heading">
+          <h3 id="past-heading" className="text-heading">
             {t('manage.pastIncidents')}
           </h3>
           <ul className="flex flex-col">
@@ -211,8 +212,8 @@ function NewIncident({
   }
 
   return (
-    <form onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
-      <h3 className="text-lg font-bold text-ink">{t('manage.noIncident')}</h3>
+    <form onSubmit={submit} noValidate className={`${card} flex max-w-4xl flex-col gap-5`}>
+      <h3 className="text-heading">{t('manage.noIncident')}</h3>
       <p className="text-base text-ink">{t('manage.startHint')}</p>
       <IncidentFields
         name={name}
@@ -223,7 +224,7 @@ function NewIncident({
         signal={signal}
         onSignal={setSignal}
       />
-      {failure && <p className="text-base font-medium text-ink">{failure}</p>}
+      {failure && <FieldError>{failure}</FieldError>}
       <button type="submit" disabled={busy} className={primaryButton}>
         {t('manage.startIncident')}
       </button>
@@ -280,10 +281,10 @@ function ActiveIncident({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <form onSubmit={submit} noValidate className={`${card} flex flex-col gap-4`}>
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <form onSubmit={submit} noValidate className={`${card} flex max-w-4xl flex-col gap-5`}>
         <div>
-          <p className="text-sm font-semibold text-ink-2">{t('incident.current')}</p>
+          <p className="text-heading">{t('incident.current')}</p>
           <p className="text-base text-ink">
             {t('dashboard.since', { time: formatDateTime(incident.startedAt, i18n.language) })}
           </p>
@@ -309,7 +310,7 @@ function ActiveIncident({
       </form>
 
       <section className={`${card} flex flex-col gap-3`}>
-        <h3 className="text-lg font-bold text-ink">{t('manage.closeIncident')}</h3>
+        <h3 className="text-heading">{t('manage.closeIncident')}</h3>
         <p className="text-base text-ink">{t('manage.closeHint')}</p>
         {confirmClose ? (
           <div className="flex flex-wrap gap-2">
@@ -346,7 +347,11 @@ function ActiveIncident({
           </button>
         )}
       </section>
-      {failure && <p className="text-base font-medium text-ink">{failure}</p>}
+      {failure && (
+        <div className="xl:col-span-2">
+          <FieldError>{failure}</FieldError>
+        </div>
+      )}
     </div>
   );
 }

@@ -170,7 +170,7 @@ export function HelpStatus() {
           </span>
         </p>
       }
-      band={<RequestTrack steps={steps} onYellow={paint === 'signal'} />}
+      band={<RequestTrack steps={steps} paint={paint} />}
     >
       <div className="flex max-w-3xl flex-col gap-10">
         <div className="flex flex-col gap-6">

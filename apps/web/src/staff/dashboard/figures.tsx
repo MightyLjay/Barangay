@@ -5,7 +5,7 @@ import { CopyPlus, ShieldQuestion, Timer } from 'lucide-react';
 import { OPEN_HELP_STATUSES, type DashboardSummary } from '@barangay/shared';
 import { formatCount, formatElapsed } from '../../lib/format';
 
-/** A section title in the condensed face over the bulletin's 2px ink rule. */
+/** A section's title, with a note or a link beside it. */
 export function SectionHead({
   id,
   title,
@@ -16,8 +16,8 @@ export function SectionHead({
   aside?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b-2 border-ink pb-2">
-      <h3 id={id} className="font-bold text-2xl leading-none lg:text-3xl">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h3 id={id} className="text-heading">
         {title}
       </h3>
       {aside}
@@ -25,29 +25,38 @@ export function SectionHead({
   );
 }
 
-// ── Readings in the band ─────────────────────────────────────────────────────────────────────
+// ── The scoreboard ───────────────────────────────────────────────────────────────────────────
 
 function Tile({
   label,
   value,
   sub,
+  paint,
   children,
 }: {
   label: string;
   value: string;
   sub?: ReactNode;
+  paint: 'signal' | 'safe';
   children?: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 border-t border-white/25 pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5 sm:first:border-l-0 sm:first:pl-0">
-      <p className="font-bold text-sm leading-tight text-white">{label}</p>
-      <p className="font-bold text-4xl leading-none tabular-nums lg:text-5xl">{value}</p>
+    <div
+      className={`relative flex min-w-0 flex-col gap-1.5 px-4 pt-4 pb-6 break-words max-[359px]:px-3 lg:px-8 lg:pt-6 lg:pb-7 ${
+        paint === 'signal' ? 'bg-signal' : 'bg-safe text-white'
+      }`}
+    >
+      <p className="text-sm leading-tight font-semibold lg:text-base">{label}</p>
+      <p className="mt-auto text-[clamp(3rem,6vw,5.5rem)] leading-[0.9] font-bold tracking-[-0.04em]">
+        {value}
+      </p>
+      {sub && <p className="text-sm leading-snug lg:text-base">{sub}</p>}
       {children}
-      {sub && <p className="text-sm text-white lg:text-base">{sub}</p>}
     </div>
   );
 }
 
+/** The four numbers that matter, across the whole screen: yellow while someone is waiting. */
 export function KpiRow({ data }: { data: DashboardSummary }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -57,8 +66,9 @@ export function KpiRow({ data }: { data: DashboardSummary }) {
   const share = c.capacity > 0 ? Math.min(1, c.headcount / c.capacity) : 0;
 
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-white/25 pt-4 lg:grid-cols-4 lg:pt-6">
+    <div className="grid grid-cols-2 gap-1.5 border-y-[6px] border-white bg-white xl:grid-cols-4">
       <Tile
+        paint={h.byStatus.new > 0 ? 'signal' : 'safe'}
         label={t('dashboard.kpiWaiting')}
         value={formatCount(h.byStatus.new, lang)}
         sub={
@@ -68,11 +78,13 @@ export function KpiRow({ data }: { data: DashboardSummary }) {
         }
       />
       <Tile
+        paint="safe"
         label={t('dashboard.kpiOpen')}
         value={formatCount(open, lang)}
         sub={t('dashboard.peopleInOpen', { count: h.peopleWaiting })}
       />
       <Tile
+        paint="safe"
         label={t('dashboard.kpiCheckedIn')}
         value={formatCount(data.checkIns.safe + data.checkIns.evacuated, lang)}
         sub={t('dashboard.safeEvacuated', {
@@ -81,6 +93,7 @@ export function KpiRow({ data }: { data: DashboardSummary }) {
         })}
       />
       <Tile
+        paint="safe"
         label={t('dashboard.kpiCenters')}
         value={formatCount(c.headcount, lang)}
         sub={
@@ -92,17 +105,25 @@ export function KpiRow({ data }: { data: DashboardSummary }) {
             : t('dashboard.noCapacity')
         }
       >
-        {c.capacity > 0 && <Meter share={share} label={t('dashboard.kpiCenters')} onSea />}
+        {c.capacity > 0 && <Meter share={share} label={t('dashboard.kpiCenters')} onPaint />}
       </Tile>
     </div>
   );
 }
 
 /**
- * How full, as a 6px bar drawn in SVG (width by attribute: the CSP forbids inline styles). On the
- * sea it is white on a faint track; on paper, sea on a hairline track, ink once nearly full.
+ * How full, as an 8px bar drawn in SVG (width by attribute: the CSP forbids inline styles). Along the
+ * bottom of a painted tile it is white; on white it is green, and ink once nearly full.
  */
-export function Meter({ share, label, onSea }: { share: number; label: string; onSea?: boolean }) {
+export function Meter({
+  share,
+  label,
+  onPaint,
+}: {
+  share: number;
+  label: string;
+  onPaint?: boolean;
+}) {
   const nearlyFull = share >= 0.9;
   const pct = `${Math.max(share > 0 ? 2 : 0, share * 100)}%`;
   return (
@@ -112,14 +133,18 @@ export function Meter({ share, label, onSea }: { share: number; label: string; o
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(share * 100)}
-      className="my-1 h-1.5 w-full"
+      className={
+        onPaint
+          ? 'absolute inset-x-4 bottom-2.5 block h-1.5 w-[calc(100%-2rem)] lg:inset-x-8 lg:w-[calc(100%-4rem)]'
+          : 'my-1 h-2 w-full'
+      }
     >
-      <rect width="100%" height="6" rx="3" className={onSea ? 'fill-white/25' : 'fill-rule'} />
+      <rect width="100%" height="100%" rx="4" className={onPaint ? 'fill-white/30' : 'fill-rule'} />
       <rect
         width={pct}
-        height="6"
-        rx="3"
-        className={onSea ? 'fill-white' : nearlyFull ? 'fill-ink' : 'fill-safe'}
+        height="100%"
+        rx="4"
+        className={onPaint ? 'fill-white' : nearlyFull ? 'fill-ink' : 'fill-safe'}
       />
     </svg>
   );
@@ -144,16 +169,19 @@ export function Attention({ data }: { data: DashboardSummary }) {
   ].filter(Boolean) as { icon: typeof Timer; text: string }[];
   if (items.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-x-6 gap-y-2">
+    <ul className="flex flex-wrap items-center gap-x-7 gap-y-2">
       {items.map(({ icon: Icon, text }) => (
         <li key={text} className="flex items-center gap-2 text-base text-ink">
-          <Icon aria-hidden="true" className="size-5 text-ink-2" />
+          <Icon aria-hidden="true" className="size-5 shrink-0 text-safe" />
           {text}
         </li>
       ))}
       {(h.possibleDuplicates > 0 || h.unverified > 0) && (
         <li>
-          <Link to="/staff" className="text-base font-semibold text-safe underline">
+          <Link
+            to="/staff"
+            className="text-base font-semibold text-safe underline underline-offset-4"
+          >
             {t('dashboard.reviewRequests')}
           </Link>
         </li>
