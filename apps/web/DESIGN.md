@@ -163,7 +163,8 @@ large words, and the painted zone itself is the button.
 - Everything that can be tapped is at least 44 px. Focus is an ink ring with a white halo; on paint and ink it turns white.
 - Every dropdown has the app's own arrow (`select` in `src/index.css`).
 - What the phone says about itself (no signal, something waiting, saved for offline) is one strip above the header, as
-  short as it can be. Every line of it pushes someone's next tap down.
+  short as it can be, and slimmer on a low phone screen. Every line of it pushes someone's next tap down: only what
+  matters now shows while someone asks for help.
 - Two or three choices sit side by side in one pill, the chosen one in ink.
 - Lucide line icons next to words, never alone except the well-known ones (back, close, refresh), which have a spoken name.
   No emoji.

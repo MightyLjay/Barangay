@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answerHelp, uniqueTag } from './helpers';
+import { answerHelp, expectInSight, uniqueTag } from './helpers';
 
 /**
  * The public demo exactly as it is online: its own build (portfolio page at "/", the app at
@@ -59,3 +59,39 @@ test('a visitor who finds the server asleep can use the demo at once', async ({
   await expect(page.getByText(/As of /).first()).toBeVisible();
   await expect(page.getByText(/Copy of the demo’s data/)).toBeHidden();
 });
+
+for (const lang of ['en', 'tl']) {
+  test(`strips above the questions never push the button under 911 (${lang})`, async ({
+    page,
+    context,
+  }) => {
+    await page.addInitScript((chosen) => localStorage.setItem('lang', chosen), lang);
+    await context.route('**/api/v1/**', (route) => route.abort());
+    const strip = page.getByText(/reach the server yet|maabot ang server/);
+    const goOn = page.locator('main button[type=submit]');
+
+    for (const [width, height] of [
+      [320, 568],
+      [360, 560],
+      [375, 667],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/help');
+      await page.locator('main button').first().click();
+      for (const step of [2, 3, 4]) {
+        await expect(page).toHaveURL(`/help?step=${step}`);
+        await expect(strip).toBeVisible();
+        await expectInSight(goOn);
+        // The usual strip leaves the question whole, too.
+        await expectInSight(page.locator('#question'));
+        if (step === 3) await page.locator('main select').selectOption({ index: 1 });
+        if (step < 4) await goOn.click();
+      }
+    }
+
+    // More strips at once, or larger letters: the button still comes first.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await strip.evaluate((element) => (element.style.minHeight = '9rem'));
+    await expectInSight(goOn);
+  });
+}

@@ -1289,6 +1289,10 @@ more of the same kind.
   `pages/RequestHelp.tsx`), except on a phone held sideways, where it would leave no room for the answers.
   - A field someone types in moves clear of the button. Browsers count a field behind a pinned button as visible.
   - "Your request was not saved" scrolls into view, because Send can now be pressed far from where it appears.
+  - The first version still lost Send behind the 911 bar when "Can't reach the server yet" showed on a 320 × 568 phone
+    in Tagalog (and at 360 × 560 in both languages): a pinned element can't leave the box it is in, and the strips above
+    had pushed that box down. The button can now rise past the first answer, the strips are slimmer on low phone
+    screens, and "A new version is available" waits until the questions are done.
 - **The staff header said "Respond…"**, and "Mga responder" was cut on every phone. The title now takes two lines when it
   has to; below 360 px the logo gives it its place.
 - **Pages slid sideways** on laptops: the header in Tagalog at 1280 px, and the filters of Centers from 1536 px, in both
@@ -1303,7 +1307,7 @@ more of the same kind.
 
 The new tests fail on the code from before.
 
-**Checked:** 213 web tests, 55 end-to-end tests (87 runs), lint, types, Prettier, build. The API did not change.
+**Checked:** 214 web tests, 57 end-to-end tests (89 runs), lint, types, Prettier, build. The API did not change.
 
 ## Versions at setup (2026-12-05)
 

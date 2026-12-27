@@ -525,16 +525,23 @@ function Answers({
  * see Layout, less a hair so nothing shows between them), at the bottom of the screen on laptops.
  * The answers scroll away under it. Not on a very low screen (a phone on its side), where the two
  * would leave no room for the answers.
+ *
+ * A pinned (sticky) element can't leave the box it is in, and strips above can push that box down
+ * to the 911 bar. So it takes its place 7.5rem too high, over an empty 6rem and the forms' gap of
+ * 1.5rem: that is how far it can rise above the first answer when it has to.
  */
 function InView({ onPaint, children }: { onPaint?: boolean; children: ReactNode }) {
   return (
-    <div
-      className={`relative z-10 -mx-1 mt-auto px-1 pt-1 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-linear-to-t before:to-transparent lg:mt-0 [@media(min-height:440px)]:sticky [@media(min-height:440px)]:max-lg:bottom-17 [@media(min-height:440px)]:lg:bottom-0 ${
-        onPaint ? 'bg-help before:from-help' : 'bg-white before:from-white'
-      }`}
-    >
-      {children}
-    </div>
+    <>
+      <div aria-hidden="true" className="mt-auto h-24 shrink-0 lg:mt-0" />
+      <div
+        className={`relative z-10 -mx-5 -mt-30 px-5 pt-1 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-linear-to-t before:to-transparent sm:-mx-6 sm:px-6 lg:-mx-1 lg:px-1 [@media(min-height:440px)]:sticky [@media(min-height:440px)]:max-lg:bottom-17 [@media(min-height:440px)]:lg:bottom-0 ${
+          onPaint ? 'bg-help before:from-help' : 'bg-white before:from-white'
+        }`}
+      >
+        {children}
+      </div>
+    </>
   );
 }
 

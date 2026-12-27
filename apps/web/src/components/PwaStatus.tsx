@@ -11,9 +11,9 @@ const SAVED_SHOWN_MS = 10_000;
 /**
  * Two messages from the service worker:
  * - "offline ready": shown once, the first time the app is fully saved on the phone.
- *   This reassurance matters — the app only helps offline if it was opened online first. It waits
- *   while someone is asking for help, where every line pushes the next question down.
+ *   This reassurance matters — the app only helps offline if it was opened online first.
  * - "update available": we ask instead of reloading by ourselves (see vite.config.ts).
+ * Both wait while someone is asking for help, where every line pushes the next question down.
  */
 export function PwaStatus() {
   const { t } = useTranslation();
@@ -30,6 +30,8 @@ export function PwaStatus() {
     const timer = window.setTimeout(() => setOfflineReady(false), SAVED_SHOWN_MS);
     return () => window.clearTimeout(timer);
   }, [showSaved, setOfflineReady]);
+
+  if (asking) return null;
 
   if (needRefresh) {
     return (

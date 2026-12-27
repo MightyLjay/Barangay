@@ -30,10 +30,13 @@ export function Layout() {
   return pathname.startsWith('/staff') ? <StaffFrame /> : <ResidentFrame />;
 }
 
-/** What the phone has to say about itself: flat strips across the screen, above the header. */
+/**
+ * What the phone has to say about itself: flat strips across the screen, above the header. Slimmer
+ * on a low phone screen, where four lines of it would push the screen's own work out of sight.
+ */
 function Notices() {
   return (
-    <div className="flex flex-col divide-y divide-ink/15 empty:hidden *:rounded-none sm:*:px-6 lg:*:px-8 print:hidden">
+    <div className="flex flex-col divide-y divide-ink/15 empty:hidden *:rounded-none sm:*:px-6 lg:*:px-8 print:hidden [@media(max-height:600px)]:max-lg:*:py-1.5 [@media(max-height:600px)]:max-lg:[&_p]:text-sm [@media(max-height:600px)]:max-lg:[&_p]:leading-tight">
       <ConnectivityBanner />
       <PendingBanner />
       <PwaStatus />
