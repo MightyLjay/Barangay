@@ -3,5 +3,11 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "demo-build.ts", "vitest.config.ts", "pwa-assets.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "demo-build.ts",
+    "hosting.ts",
+    "vitest.config.ts",
+    "pwa-assets.config.ts"
+  ]
 }

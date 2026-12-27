@@ -1,8 +1,9 @@
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { isDemoBuild } from './demo-build';
+import { hostFiles, MISSING_FILE } from './hosting';
 
 // In development the web app calls /api on its own origin and Vite forwards it to the API.
 // That avoids CORS during development and mirrors how a reverse proxy would work.
@@ -48,33 +49,6 @@ function securityHeaders(env: Record<string, string>): Record<string, string> {
   };
 }
 
-/**
- * Writes `dist/_headers` (Cloudflare Pages and Netlify read it). Hashed files under /assets never
- * change, so browsers may keep them for a year; everything else is revalidated.
- */
-function headersFile(headers: Record<string, string>): Plugin {
-  const lines = (entries: Record<string, string>) =>
-    Object.entries(entries).map(([name, value]) => `  ${name}: ${value}`);
-  return {
-    name: 'barangay-headers-file',
-    apply: 'build',
-    generateBundle() {
-      const source = [
-        '/*',
-        ...lines({ ...headers, 'Strict-Transport-Security': 'max-age=31536000' }),
-        '/assets/*',
-        ...lines({ 'Cache-Control': 'public, max-age=31536000, immutable' }),
-        '/sw.js',
-        ...lines({ 'Cache-Control': 'no-cache' }),
-        '/push-sw.js',
-        ...lines({ 'Cache-Control': 'no-cache' }),
-        '',
-      ].join('\n');
-      this.emitFile({ type: 'asset', fileName: '_headers', source });
-    },
-  };
-}
-
 // Staff screens, their API client and the map library get a "staff-" file name, so the service
 // worker can leave them out of the precache: residents on 2G never download them.
 const STAFF_MODULE =
@@ -90,7 +64,7 @@ export default defineConfig(({ mode }) => {
   return {
     define: { 'import.meta.env.VITE_DEMO_BUILD': JSON.stringify(String(isDemoBuild(env))) },
     plugins: [
-      headersFile(headers),
+      hostFiles(headers),
       react(),
       tailwindcss(),
       VitePWA({
@@ -129,7 +103,7 @@ export default defineConfig(({ mode }) => {
           // ...except the responder screens: residents on 2G shouldn't download them. A responder
           // gets them cached the first time they open /staff (runtime cache below). The demo's
           // portfolio page is not part of the app at all.
-          globIgnores: ['**/staff-*', '**/showcase-*', 'push-sw.js'],
+          globIgnores: ['**/staff-*', '**/showcase-*', 'push-sw.js', MISSING_FILE],
           // Notifications for responders. The browser keeps this file with the service worker.
           importScripts: ['/push-sw.js'],
           runtimeCaching: [
