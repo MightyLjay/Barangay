@@ -1292,9 +1292,12 @@ more of the same kind.
 - **The staff header said "Respond…"**, and "Mga responder" was cut on every phone. The title now takes two lines when it
   has to; below 360 px the logo gives it its place.
 - **Pages slid sideways** on laptops: the header in Tagalog at 1280 px, and the filters of Centers from 1536 px, in both
-  languages. The header now has more than 50 px to spare at every laptop width. The first fix had next to none, and
-  GitHub's Linux browser, which draws the words a little wider, found it 1 px too wide.
-
+  languages. The header now has more than 50 px to spare at every laptop width.
+- **The row of centers on Home** let a long word push the page wider. "Puno na" ended exactly at the edge at 1280 px on
+  Windows; GitHub's Linux browser draws letters a hair wider and found the page 1 px too wide. The columns are now equal
+  whatever is in them, the status words are smaller, and a long name breaks instead of running into the next one. On
+  Centers the same words had no room to spare on a 320 px phone. The width tests now draw letters 3% wider, so they find
+  this on any computer.
 - The circle on Home animated every change of its place, not only its growth under a mouse. When the window went from
   laptop to phone width it crossed the edge for a moment, and the new width test saw it. It now moves at once.
 

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   addPhoto,
   answerHelp,
+  drawLettersWider,
   editBootstrap,
   expectInSight,
   expectNoSidewaysScroll,
@@ -318,6 +319,7 @@ test.describe('resident', () => {
       for (const path of ['/', '/centers', '/hotlines']) {
         await page.goto(path);
         await expect(page.locator('main h2').first()).toBeVisible();
+        await drawLettersWider(page);
         for (const width of [320, 375, 1280, 1536, 1920]) {
           await page.setViewportSize({ width, height: 800 });
           await expectNoSidewaysScroll(page, `${path} at ${width}, ${language},`);

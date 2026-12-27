@@ -61,6 +61,15 @@ export async function expectInSight(target: Locator) {
     .toBe(true);
 }
 
+/** Other phones and computers draw the same letters a little wider: nothing may fit only just. */
+export async function drawLettersWider(page: Page) {
+  await page.evaluate(() => {
+    const wider = new CSSStyleSheet();
+    wider.replaceSync('* { letter-spacing: 0.03em !important }');
+    document.adoptedStyleSheets = [wider];
+  });
+}
+
 /** Nothing sticks out at the side, so the page never slides sideways under a thumb. */
 export async function expectNoSidewaysScroll(page: Page, where = 'the page') {
   const over = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;

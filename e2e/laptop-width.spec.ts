@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoSidewaysScroll, signInStaff } from './helpers';
+import { drawLettersWider, expectNoSidewaysScroll, signInStaff } from './helpers';
 
 // Test browsers hide the scroll bar. On a Windows laptop it takes about 15 px of the page, enough
 // to push a full header over the edge.
@@ -16,7 +16,8 @@ test('the main screens fit on a laptop beside the scroll bar, in both languages'
     for (const path of ['/', '/centers', '/hotlines', '/me', '/staff', '/staff/dashboard']) {
       await page.goto(path);
       await expect(page.locator('main h2').first()).toBeVisible();
-      // Also on a page too short to scroll.
+      await drawLettersWider(page);
+      // The bar also on a page too short to scroll.
       await page.evaluate(() => (document.documentElement.style.overflowY = 'scroll'));
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 700 });

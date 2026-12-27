@@ -63,13 +63,15 @@ function Space({ facility, status }: { facility: Facility; status: FacilityStatu
   const known = capacity != null && capacity > 0;
   const free = known ? Math.max(0, capacity - (headcount ?? 0)) : null;
   const open = status === 'open';
+  const counted = open && free !== null;
   return (
     <div className="flex flex-col">
-      <p className="flex items-baseline gap-2.5 sm:flex-col sm:gap-1">
+      {/* A word ("Puno na") is wider than a figure: smaller, and what it means may go under it. */}
+      <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 sm:flex-col">
         <span
-          className={`text-5xl leading-none font-bold tracking-[-0.04em] whitespace-nowrap ${open ? 'text-safe' : 'text-ink-2'}`}
+          className={`${counted ? 'text-5xl' : 'text-4xl'} leading-none font-bold tracking-[-0.04em] whitespace-nowrap ${open ? 'text-safe' : 'text-ink-2'}`}
         >
-          {open && free !== null ? formatCount(free, i18n.language) : t(`centers.status.${status}`)}
+          {counted ? formatCount(free, i18n.language) : t(`centers.status.${status}`)}
         </span>{' '}
         <span className="text-base leading-tight">
           {open
@@ -124,7 +126,7 @@ export function FacilityRows({
         return (
           <li
             key={facility.id}
-            className="grid gap-x-8 gap-y-4 py-7 first:pt-0 sm:grid-cols-[12rem_minmax(0,1fr)]"
+            className="grid grid-cols-1 gap-x-8 gap-y-4 py-7 first:pt-0 sm:grid-cols-[12rem_minmax(0,1fr)]"
           >
             <div className="flex min-w-0 flex-col gap-1.5 sm:col-start-2 sm:row-start-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
