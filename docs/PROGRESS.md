@@ -23,8 +23,9 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 27 December       | A phone that opens the app in the seconds after a release no longer stays blank                         |
 | 27 December       | Asking for help: the button that goes on is always in view; no screen slides sideways                   |
 | 28 December       | Words stay on their buttons on every phone width, checked by tests in both languages                    |
+| 28 December       | A file missing in the seconds after a release is asked for again: nobody has to reload                  |
 
-**Tests:** 258 API tests, 214 web tests, 61 end-to-end tests (93 runs).
+**Tests:** 258 API tests, 214 web tests, 64 end-to-end tests (96 runs).
 
 ## Phase 1 checklist
 

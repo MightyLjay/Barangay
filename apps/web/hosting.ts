@@ -14,6 +14,8 @@ import type { Plugin } from 'vite';
  *   and a browser would then remember for a year that the file is not there. Without one it asks each
  *   time whether its copy is still good, and only on a first visit: after that the service worker
  *   answers.
+ *
+ * The page itself asks for a missing file again (`public/first-files.js`).
  */
 export function headersText(headers: Record<string, string>): string {
   const lines = (entries: Record<string, string>) =>

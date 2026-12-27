@@ -1329,6 +1329,23 @@ choice in full: the resident's and the staff's main screens, seven widths from 3
 
 **Checked:** 214 web tests, 61 end-to-end tests (93 runs), lint, types, Prettier, build. The API did not change.
 
+## A first visit in the seconds after a release (2026-12-28)
+
+Checking the live site about a minute after a release, one of eight first visits measured as a page without its
+stylesheet. That fits a file that was not on the host yet; the "not found" itself was not seen. Since the change of 27
+December nothing wrong is kept, but a browser asks only once: without the stylesheet the app stays bare text, and
+without its script it stays blank, until someone reloads.
+
+`apps/web/public/first-files.js`, loaded before those files, asks again after 1, 2, 4, 8 and 15 seconds, then stops:
+
+- **The stylesheet** is asked for next to what is on the screen, so nothing typed is lost.
+- **The script:** the page opens again, because the app had not started. The count is kept in `sessionStorage`; where
+  that is blocked it doesn't reload, because without a count it could go on forever.
+
+It also helps when a weak signal drops one of the files. `e2e/first-files.spec.ts` fails without it.
+
+**Checked:** 214 web tests, 64 end-to-end tests (96 runs), lint, types, Prettier, build. The API did not change.
+
 ## Versions at setup (2026-12-05)
 
 Node 24.15 · npm 11.12 · TypeScript 7.0 · Vite 8.4 · React 19.3 · React Router 8.5 · Tailwind CSS 4.3 ·
