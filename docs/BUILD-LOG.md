@@ -1292,14 +1292,15 @@ more of the same kind.
 - **The staff header said "Respond…"**, and "Mga responder" was cut on every phone. The title now takes two lines when it
   has to; below 360 px the logo gives it its place.
 - **Pages slid sideways** on laptops: the header in Tagalog at 1280 px, and the filters of Centers from 1536 px, in both
-  languages.
+  languages. The header now has more than 50 px to spare at every laptop width. The first fix had next to none, and
+  GitHub's Linux browser, which draws the words a little wider, found it 1 px too wide.
 
 - The circle on Home animated every change of its place, not only its growth under a mouse. When the window went from
   laptop to phone width it crossed the edge for a moment, and the new width test saw it. It now moves at once.
 
 The new tests fail on the code from before.
 
-**Checked:** 213 web tests, 54 end-to-end tests (86 runs), lint, types, Prettier, build. The API did not change.
+**Checked:** 213 web tests, 55 end-to-end tests (87 runs), lint, types, Prettier, build. The API did not change.
 
 ## Versions at setup (2026-12-05)
 

@@ -70,8 +70,8 @@ export function Masthead({
         >
           <Phone aria-hidden="true" className="size-5" strokeWidth={2.25} />
           <span>
-            {/* From 1344 px: with "Tumawag" the header is too wide for a 1280 px laptop. */}
-            <span className="max-[84rem]:sr-only">{t('emergency.call')} </span>911
+            {/* From 1360 px: a 1280 px laptop has no room for "Tumawag" beside the menu. */}
+            <span className="max-[85rem]:sr-only">{t('emergency.call')} </span>911
           </span>
         </a>
       </div>

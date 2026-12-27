@@ -131,7 +131,9 @@ function HeaderItem({
       <Link
         to={to}
         aria-current={current ? 'page' : undefined}
-        className={`flex min-h-11 items-center rounded-full px-2.5 text-base whitespace-nowrap transition-colors duration-150 xl:px-4 ${
+        // Wider only from 1536 px: on a 1280 to 1440 px laptop the Tagalog words need the room, and
+        // so does the scroll bar.
+        className={`flex min-h-11 items-center rounded-full px-2.5 text-base whitespace-nowrap transition-colors duration-150 2xl:px-4 ${
           current ? 'bg-safe-wash font-semibold text-safe' : 'hover:bg-wash'
         }`}
       >
