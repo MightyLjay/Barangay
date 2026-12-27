@@ -3,6 +3,8 @@ import {
   addPhoto,
   answerHelp,
   editBootstrap,
+  expectInSight,
+  expectNoSidewaysScroll,
   fillStorage,
   nextQuestion,
   refuseOps,
@@ -256,8 +258,72 @@ test.describe('resident', () => {
     await page.getByRole('button', { name: 'Send request for help' }).click();
     const problem = page.getByRole('alert');
     await expect(problem).toContainText('Your request was not saved or sent');
+    // Not behind the Send button, which stays in view.
+    await expectInSight(problem);
     await expect(problem.getByRole('link', { name: /911/ })).toHaveAttribute('href', 'tel:911');
     await expect(page.getByRole('button', { name: 'Send request for help' })).toBeEnabled();
+  });
+
+  for (const lang of ['en', 'tl']) {
+    test(`every question has its button in sight, above 911, on small screens (${lang})`, async ({
+      page,
+    }) => {
+      await page.addInitScript((chosen) => localStorage.setItem('lang', chosen), lang);
+      for (const [width, height] of [
+        [375, 812],
+        [320, 568],
+        [1280, 720],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await page.goto('/help');
+        await page.locator('main button').first().click();
+        const goOn = page.locator('main button[type=submit]');
+        for (const step of [2, 3, 4]) {
+          await expect(page).toHaveURL(`/help?step=${step}`);
+          // Arriving is enough: nothing has been scrolled.
+          await expectInSight(goOn);
+          await expectInSight(page.locator('a[href="tel:911"]').filter({ visible: true }).last());
+          await expectNoSidewaysScroll(page);
+          if (step === 3) await page.locator('main select').selectOption({ index: 1 });
+          if (step < 4) await goOn.click();
+        }
+        // The notes box starts behind the button on phones; typing must not.
+        const notes = page.locator('main textarea');
+        await notes.focus();
+        await expectInSight(notes);
+      }
+    });
+  }
+
+  test('on a phone held sideways the button comes after the answers, not over them', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 812, height: 375 });
+    await page.goto('/help');
+    await answerHelp(page, 'Rescue', { barangay: 'Poblacion' });
+    const notice = page.locator('main').getByRole('link', { name: 'Privacy notice' });
+    await notice.scrollIntoViewIfNeeded();
+    await expectInSight(notice);
+    const above = (await notice.boundingBox())!;
+    const send = (await page.getByRole('button', { name: 'Send request for help' }).boundingBox())!;
+    expect(send.y).toBeGreaterThan(above.y + above.height);
+  });
+
+  test('nothing sticks out sideways, on phones and laptops, in both languages', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    for (const language of ['English', 'Tagalog']) {
+      await page.getByRole('button', { name: language }).click();
+      for (const path of ['/', '/centers', '/hotlines']) {
+        await page.goto(path);
+        await expect(page.locator('main h2').first()).toBeVisible();
+        for (const width of [320, 375, 1280, 1536, 1920]) {
+          await page.setViewportSize({ width, height: 800 });
+          await expectNoSidewaysScroll(page);
+        }
+      }
+    }
   });
 
   test('sends the request without its photo when only the photo does not fit', async ({ page }) => {

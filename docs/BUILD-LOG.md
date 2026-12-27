@@ -1279,6 +1279,25 @@ after a reload and without signal, although the file was there by then.
 
 **Checked:** 258 API tests, 213 web tests, 49 end-to-end tests (77 runs), lint, types, Prettier, build.
 
+## Everything fits on a small phone (2026-12-27)
+
+A test at phone size (375 px) found two faults; measuring every screen from 320 to 1,920 px in both languages found
+more of the same kind.
+
+- **Send was off the screen** on the last question of Request Help, which says "You can send now". On small phones
+  "Next" was too, and on a 1280 × 720 laptop Send was cut off. The button now stays in view (`InView` in
+  `pages/RequestHelp.tsx`), except on a phone held sideways, where it would leave no room for the answers.
+  - A field someone types in moves clear of the button. Browsers count a field behind a pinned button as visible.
+  - "Your request was not saved" scrolls into view, because Send can now be pressed far from where it appears.
+- **The staff header said "Respond…"**, and "Mga responder" was cut on every phone. The title now takes two lines when it
+  has to; below 360 px the logo gives it its place.
+- **Pages slid sideways** on laptops: the header in Tagalog at 1280 px, and the filters of Centers from 1536 px, in both
+  languages.
+
+The new tests fail on the code from before (7 of 7 runs).
+
+**Checked:** 213 web tests, 54 end-to-end tests (86 runs), lint, types, Prettier, build. The API did not change.
+
 ## Versions at setup (2026-12-05)
 
 Node 24.15 · npm 11.12 · TypeScript 7.0 · Vite 8.4 · React 19.3 · React Router 8.5 · Tailwind CSS 4.3 ·

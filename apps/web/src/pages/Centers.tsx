@@ -114,7 +114,8 @@ export function Centers() {
 
       {facilities.length > 0 && (
         <div className="flex flex-col gap-7">
-          <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
+          {/* Side by side on a large screen when the words fit; Tagalog ones often need two rows. */}
+          <div className="flex flex-col gap-4 2xl:flex-row 2xl:flex-wrap 2xl:items-end 2xl:justify-between">
             <div
               role="group"
               aria-label={t('centers.listLabel')}

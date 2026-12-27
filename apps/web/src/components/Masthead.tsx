@@ -23,13 +23,18 @@ export function Masthead({
   const { t } = useTranslation();
   return (
     <header
-      className={`relative z-20 -mb-16 flex h-16 items-center justify-between gap-3 px-4 group-has-data-paint/frame:text-white sm:px-6 lg:sticky lg:top-0 lg:mb-0 lg:h-18 lg:gap-6 lg:border-b lg:border-rule lg:bg-white lg:px-8 lg:group-has-data-paint/frame:text-ink print:hidden ${className}`}
+      className={`relative z-20 -mb-16 flex h-16 items-center justify-between gap-2 px-4 sm:gap-3 group-has-data-paint/frame:text-white sm:px-6 lg:sticky lg:top-0 lg:mb-0 lg:h-18 lg:gap-6 lg:border-b lg:border-rule lg:bg-white lg:px-8 lg:group-has-data-paint/frame:text-ink print:hidden ${className}`}
     >
       <Link
         to={home}
-        className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-md text-base font-semibold lg:shrink-0"
+        className="flex min-h-11 min-w-0 items-center gap-2 rounded-md sm:gap-2.5 text-base font-semibold lg:shrink-0"
       >
-        <img src="/logo.svg" alt="" className="size-9 shrink-0 lg:size-10" />
+        {/* On the narrowest phones the staff's title needs the room: 911 is up here as well. */}
+        <img
+          src="/logo.svg"
+          alt=""
+          className={`size-9 shrink-0 lg:size-10 ${children ? '' : 'max-[359px]:hidden'}`}
+        />
         <span
           className={`flex min-w-0 flex-col leading-tight ${children ? 'lg:max-xl:sr-only' : ''}`}
         >
@@ -37,21 +42,22 @@ export function Masthead({
             {t('app.name')}
           </h1>
           {subtitle && (
-            <span className="truncate max-[339px]:sr-only sm:text-xs sm:font-normal sm:opacity-80">
+            // On two lines when it has to ("Mga responder"): never cut short.
+            <span className="text-sm leading-tight sm:text-xs sm:font-normal sm:opacity-80">
               {subtitle}
             </span>
           )}
         </span>
       </Link>
       {children}
-      <div className="ml-auto flex shrink-0 items-center gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
         <LanguageSwitcher />
         {/* Residents have 911 in the phone's menu; staff screens have it here. */}
         {!children && (
           <a
             href="tel:911"
             aria-label={t('emergency.callAria')}
-            className="flex min-h-11 items-center gap-1.5 rounded-full bg-help px-3.5 text-base font-semibold text-white ring-2 ring-white lg:hidden"
+            className="flex min-h-11 items-center gap-1.5 rounded-full bg-help px-3 text-base font-semibold text-white ring-2 ring-white sm:px-3.5 lg:hidden"
           >
             <Phone aria-hidden="true" className="size-5 max-[429px]:hidden" strokeWidth={2.25} />
             911
@@ -64,7 +70,8 @@ export function Masthead({
         >
           <Phone aria-hidden="true" className="size-5" strokeWidth={2.25} />
           <span>
-            <span className="max-xl:sr-only">{t('emergency.call')} </span>911
+            {/* From 1344 px: with "Tumawag" the header is too wide for a 1280 px laptop. */}
+            <span className="max-[84rem]:sr-only">{t('emergency.call')} </span>911
           </span>
         </a>
       </div>

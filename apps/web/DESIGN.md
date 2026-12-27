@@ -138,7 +138,8 @@ large words, and the painted zone itself is the button.
 - **Registering** from "I'm safe" keeps that title: who the person is, the privacy notice in three sentences with the
   whole of it one tap away, and nothing about the rest of the household yet.
 - **Request help** is one question per screen, on red until there is something to type. The need is five rows that fill
-  the screen, and one tap answers and goes on.
+  the screen, and one tap answers and goes on. In the other questions the button that goes on never leaves the screen:
+  it stays above the 911 bar on phones and at the bottom on laptops, and the answers scroll away under it.
 - **Staff** work on the pale floor beside a green side menu (a bottom bar on phones). Open requests stand in three lanes.
   One request is a painted zone, yellow until someone takes it and green after, with a single large next step. On a
   phone the requests start on the first screen: filters, sound, notifications and signing out are behind "Options".

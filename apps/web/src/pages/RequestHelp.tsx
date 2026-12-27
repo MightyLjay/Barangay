@@ -90,6 +90,12 @@ export function RequestHelp() {
   // `busy` shows on screen only after a redraw; on a slow phone a second tap can come before it.
   const sending = useRef(false);
 
+  // Send stays in view while the answers scroll, so what went wrong may be out of sight.
+  const problem = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (notSaved) problem.current?.scrollIntoView({ block: 'nearest' });
+  }, [notSaved]);
+
   const appName = t('app.name');
   const title = t('home.requestHelp');
   useEffect(() => {
@@ -249,7 +255,7 @@ export function RequestHelp() {
           noValidate
           {...paintProps(
             'help',
-            'flex flex-1 flex-col gap-6 px-5 pb-6 sm:px-6 lg:border-l-[6px] lg:border-white lg:px-14 lg:py-14',
+            'flex flex-1 flex-col gap-6 px-5 sm:px-6 lg:border-l-[6px] lg:border-white lg:px-14 lg:py-14',
           )}
         >
           {sameType && (
@@ -258,7 +264,9 @@ export function RequestHelp() {
             </Alert>
           )}
           <PeopleCounter value={people} onChange={setPeopleCount} />
-          <NextButton onPaint />
+          <InView onPaint>
+            <NextButton onPaint />
+          </InView>
         </form>
       </HelpScreen>
     );
@@ -267,7 +275,7 @@ export function RequestHelp() {
   if (step === WHERE) {
     return (
       <HelpScreen step={WHERE} steps={CONTACT} question={t('help.whereHeading')} onBack={back}>
-        <Answers onSubmit={placed}>
+        <Answers onSubmit={placed} action={<NextButton />}>
           <div className="flex flex-col gap-2">
             {location.kind === 'found' ? (
               <div className="flex min-h-14 items-center gap-3 rounded-md bg-safe-wash py-1 pr-1 pl-4">
@@ -345,7 +353,6 @@ export function RequestHelp() {
               className={inputClass}
             />
           </div>
-          <NextButton />
         </Answers>
       </HelpScreen>
     );
@@ -370,7 +377,19 @@ export function RequestHelp() {
       hint={t('help.lastHint')}
       onBack={back}
     >
-      <Answers onSubmit={submit}>
+      <Answers
+        onSubmit={submit}
+        action={
+          <button
+            type="submit"
+            disabled={busy || photoBusy}
+            className={`${BUTTON_HELP} min-h-16 w-full text-lg leading-tight max-sm:px-4 sm:text-xl`}
+          >
+            <Send aria-hidden="true" className="size-6 shrink-0 sm:size-7" />
+            {t('help.send')}
+          </button>
+        }
+      >
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`${ids}-name`} className={labelClass}>
@@ -427,68 +446,95 @@ export function RequestHelp() {
           <PhotoPicker value={photo} onChange={setPhoto} onBusyChange={setPhotoBusy} />
         </div>
 
-        {notSaved && (
-          <StorageProblem
-            more={
-              smsNumber &&
-              smsBody && (
-                <a
-                  href={`sms:${smsNumber}?body=${encodeURIComponent(smsBody)}`}
-                  className={BUTTON_OUTLINE}
-                >
-                  <MessageSquareText aria-hidden="true" className="size-5" />
-                  {t('help.bySms')}
-                </a>
-              )
-            }
+        <p className={hintClass}>
+          {t('help.worksOffline')}{' '}
+          {t('help.privacy', { org: meta?.org.name ?? t('privacy.yourLgu') })}{' '}
+          <Link
+            to="/privacy"
+            className="font-semibold text-safe underline decoration-safe/40 underline-offset-4"
           >
-            {t('help.notSaved')}
-          </StorageProblem>
-        )}
+            {t('help.privacyLink')}
+          </Link>
+        </p>
 
-        <div className="mt-auto flex flex-col gap-4 pt-2 lg:mt-0">
-          <button
-            type="submit"
-            disabled={busy || photoBusy}
-            className={`${BUTTON_HELP} min-h-17 text-xl`}
-          >
-            <Send aria-hidden="true" className="size-7 shrink-0" />
-            {t('help.send')}
-          </button>
-          <p className={hintClass}>
-            {t('help.worksOffline')}{' '}
-            {t('help.privacy', { org: meta?.org.name ?? t('privacy.yourLgu') })}{' '}
-            <Link
-              to="/privacy"
-              className="font-semibold text-safe underline decoration-safe/40 underline-offset-4"
+        {notSaved && (
+          <div ref={problem} className={CLEAR_OF_ACTION}>
+            <StorageProblem
+              more={
+                smsNumber &&
+                smsBody && (
+                  <a
+                    href={`sms:${smsNumber}?body=${encodeURIComponent(smsBody)}`}
+                    className={BUTTON_OUTLINE}
+                  >
+                    <MessageSquareText aria-hidden="true" className="size-5" />
+                    {t('help.bySms')}
+                  </a>
+                )
+              }
             >
-              {t('help.privacyLink')}
-            </Link>
-          </p>
-        </div>
+              {t('help.notSaved')}
+            </StorageProblem>
+          </div>
+        )}
       </Answers>
     </HelpScreen>
   );
 }
 
+/** Scrolled to, something stops above the button that stays in view and the 911 bar. */
+const CLEAR_OF_ACTION = 'scroll-mb-44';
+
 /** The questions with fields: on white, where typing is easiest to read. */
 function Answers({
   onSubmit,
+  action,
   children,
 }: {
   onSubmit: (event: FormEvent) => void;
+  /** The button that goes on. */
+  action: ReactNode;
   children: ReactNode;
 }) {
   return (
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-1 flex-col bg-white px-5 py-6 text-ink sm:px-6 lg:justify-center lg:px-14 lg:py-12"
+      className="flex flex-1 flex-col bg-white px-5 pt-6 text-ink sm:px-6 lg:justify-center lg:px-14 lg:pt-12 lg:pb-8"
     >
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 lg:mx-0 lg:max-w-2xl lg:flex-none">
-        {children}
+        <div
+          // Browsers count a field under the button as in view, so typing could start unseen.
+          onFocus={(event) => {
+            if (event.target.matches('input, textarea')) {
+              event.target.scrollIntoView({ block: 'nearest' });
+            }
+          }}
+          className="flex flex-col gap-6 [&_:is(input,select,textarea,button,a)]:scroll-mt-20 [&_:is(input,select,textarea,button,a)]:scroll-mb-44"
+        >
+          {children}
+        </div>
+        <InView>{action}</InView>
       </div>
     </form>
+  );
+}
+
+/**
+ * The button that goes on is always in view: just above the 911 bar on phones (that bar's height,
+ * see Layout, less a hair so nothing shows between them), at the bottom of the screen on laptops.
+ * The answers scroll away under it. Not on a very low screen (a phone on its side), where the two
+ * would leave no room for the answers.
+ */
+function InView({ onPaint, children }: { onPaint?: boolean; children: ReactNode }) {
+  return (
+    <div
+      className={`relative z-10 -mx-1 mt-auto px-1 pt-1 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-linear-to-t before:to-transparent lg:mt-0 [@media(min-height:440px)]:sticky [@media(min-height:440px)]:max-lg:bottom-17 [@media(min-height:440px)]:lg:bottom-0 ${
+        onPaint ? 'bg-help before:from-help' : 'bg-white before:from-white'
+      }`}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -497,7 +543,7 @@ function NextButton({ onPaint }: { onPaint?: boolean }) {
   return (
     <button
       type="submit"
-      className={`mt-auto flex min-h-16 items-center justify-center gap-3 rounded-full px-6 text-xl font-semibold transition-colors duration-150 lg:mt-2 ${
+      className={`flex min-h-16 w-full items-center justify-center gap-3 rounded-full px-6 text-xl font-semibold transition-colors duration-150 ${
         onPaint
           ? 'bg-white text-help hover:bg-signal hover:text-ink'
           : 'bg-help text-white hover:bg-help-dark active:bg-help-dark'

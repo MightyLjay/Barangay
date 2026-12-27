@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { DashboardSummary } from '@barangay/shared';
-import { signInStaff, uniqueTag } from './helpers';
+import { expectNoSidewaysScroll, signInStaff, uniqueTag } from './helpers';
 
 test('a HELP text from a basic phone becomes a help request with a reply', async ({ page }) => {
   await signInStaff(page, 'admin');
@@ -119,4 +119,27 @@ test('a screen that did not download opens with "Try again", also on a phone', a
   await page.unroute(file);
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByLabel('Email')).toBeVisible();
+});
+
+test('the header says "Responders" in full on small phones, in both languages', async ({
+  page,
+}) => {
+  await page.goto('/staff/login');
+  const header = page.getByRole('banner');
+  for (const [language, words] of [
+    ['English', 'Responders'],
+    ['Tagalog', 'Mga responder'],
+  ] as const) {
+    await header.getByRole('button', { name: language }).click();
+    const title = header.getByText(words, { exact: true });
+    for (const width of [430, 375, 360, 320]) {
+      await page.setViewportSize({ width, height: 700 });
+      const cut = await title.evaluate((element) => element.scrollWidth - element.clientWidth);
+      expect(cut, `${words} at ${width}`).toBeLessThanOrEqual(1);
+      const right = await title.evaluate((element) => element.getBoundingClientRect().right);
+      const toggle = (await header.getByRole('group').boundingBox())!;
+      expect(right, `${words} at ${width}`).toBeLessThanOrEqual(toggle.x);
+      await expectNoSidewaysScroll(page);
+    }
+  }
 });

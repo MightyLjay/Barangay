@@ -1,6 +1,6 @@
 // The functions passed to evaluate() run in the page, so they need the browser's types.
 /// <reference lib="dom" />
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { BootstrapResponse } from '@barangay/shared';
 import { ADMIN, RESPONDER } from './accounts';
 
@@ -45,6 +45,26 @@ export async function tapNeed(page: Page, need: string) {
 export async function nextQuestion(page: Page, question: string) {
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByRole('heading', { name: question })).toBeVisible();
+}
+
+/** On the screen from top to bottom, with nothing lying over it (a pinned button, the 911 bar). */
+export async function expectInSight(target: Locator) {
+  await expect
+    .poll(() =>
+      target.evaluate((element) => {
+        const { left, width, top, bottom } = element.getBoundingClientRect();
+        return [top + 2, bottom - 2].every((y) =>
+          element.contains(document.elementFromPoint(left + width / 2, y)),
+        );
+      }),
+    )
+    .toBe(true);
+}
+
+/** Nothing sticks out at the side, so the page never slides sideways under a thumb. */
+export async function expectNoSidewaysScroll(page: Page) {
+  const over = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  expect(await page.evaluate(over)).toBeLessThanOrEqual(0);
 }
 
 /**
