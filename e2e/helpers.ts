@@ -62,9 +62,9 @@ export async function expectInSight(target: Locator) {
 }
 
 /** Nothing sticks out at the side, so the page never slides sideways under a thumb. */
-export async function expectNoSidewaysScroll(page: Page) {
+export async function expectNoSidewaysScroll(page: Page, where = 'the page') {
   const over = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
-  expect(await page.evaluate(over)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(over), `${where} is too wide`).toBeLessThanOrEqual(0);
 }
 
 /**

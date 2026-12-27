@@ -122,7 +122,8 @@ function CenterCircle({ incident }: { incident: Incident | null }) {
   return (
     <a
       href={`#${ALERTS_ID}`}
-      className={`${place} flex-col bg-signal text-ink transition-transform duration-300 ease-court hover:scale-[1.03] focus-visible:shadow-none`}
+      // Only the size: its place must change at once when the screen does (a tablet is turned).
+      className={`${place} flex-col bg-signal text-ink transition-[scale] duration-300 ease-court hover:scale-[1.03] focus-visible:shadow-none`}
     >
       {incident.windSignal ? (
         <span title={t('windSignal.source')} className="flex flex-col items-center">

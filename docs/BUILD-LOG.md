@@ -1294,7 +1294,10 @@ more of the same kind.
 - **Pages slid sideways** on laptops: the header in Tagalog at 1280 px, and the filters of Centers from 1536 px, in both
   languages.
 
-The new tests fail on the code from before (7 of 7 runs).
+- The circle on Home animated every change of its place, not only its growth under a mouse. When the window went from
+  laptop to phone width it crossed the edge for a moment, and the new width test saw it. It now moves at once.
+
+The new tests fail on the code from before.
 
 **Checked:** 213 web tests, 54 end-to-end tests (86 runs), lint, types, Prettier, build. The API did not change.
 

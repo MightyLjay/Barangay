@@ -320,7 +320,7 @@ test.describe('resident', () => {
         await expect(page.locator('main h2').first()).toBeVisible();
         for (const width of [320, 375, 1280, 1536, 1920]) {
           await page.setViewportSize({ width, height: 800 });
-          await expectNoSidewaysScroll(page);
+          await expectNoSidewaysScroll(page, `${path} at ${width}, ${language},`);
         }
       }
     }
