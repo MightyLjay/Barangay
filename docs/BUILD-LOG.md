@@ -1309,6 +1309,26 @@ The new tests fail on the code from before.
 
 **Checked:** 214 web tests, 57 end-to-end tests (89 runs), lint, types, Prettier, build. The API did not change.
 
+## Words that ran off their buttons (2026-12-28)
+
+Going through the app by hand at phone size, staff screens included, showed what the width tests could not: words can
+run over each other inside a page that is exactly as wide as the phone.
+
+- **"Bukas" and "Sarado" lay on top of each other** above the list of requests, from 360 to 393 px in Tagalog; "Closed"
+  ran off its button at 360 px in English. The two lists shared a row with Options, and a column that may shrink to
+  nothing (`minmax(0, 1fr)`) gives way instead of wrapping. They now have the full width; Options sits under them, next
+  to the time of the last update.
+- **"Dashboard" was wider than its fifth of the staff's menu** on phones up to 375 px. Each word now gets the room it
+  needs.
+- **The barangay filter on Centers** read "Lahat ng b…". The filter is never narrower than its longest choice, and the
+  button beside it goes to a row of its own when both don't fit. Tagalog says "Lahat ng brgy." there.
+
+`e2e/phone-width.spec.ts` checks that every word stays inside its button or link and that a closed list shows its
+choice in full: the resident's and the staff's main screens, seven widths from 320 to 430 px, both languages, letters
+3% wider. It fails on the code from before.
+
+**Checked:** 214 web tests, 61 end-to-end tests (93 runs), lint, types, Prettier, build. The API did not change.
+
 ## Versions at setup (2026-12-05)
 
 Node 24.15 · npm 11.12 · TypeScript 7.0 · Vite 8.4 · React 19.3 · React Router 8.5 · Tailwind CSS 4.3 ·

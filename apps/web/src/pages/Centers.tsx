@@ -147,9 +147,9 @@ export function Centers() {
               })}
             </div>
 
-            <div className="flex items-end gap-2.5 lg:max-xl:flex-col lg:max-xl:items-stretch">
+            <div className="flex items-end gap-2.5 max-sm:flex-wrap lg:max-xl:flex-col lg:max-xl:items-stretch">
               <label
-                className={`flex min-w-0 flex-1 flex-col gap-1.5 ${labelClass} 2xl:w-56 2xl:flex-none`}
+                className={`flex min-w-0 flex-1 flex-col gap-1.5 max-sm:min-w-fit max-sm:flex-auto ${labelClass} 2xl:w-56 2xl:flex-none`}
               >
                 <span className="max-sm:sr-only">{t('centers.barangayLabel')}</span>
                 <select
@@ -172,9 +172,13 @@ export function Centers() {
                   type="button"
                   onClick={locate}
                   disabled={locating === 'busy'}
-                  className={`${BUTTON_OUTLINE} shrink-0 max-sm:px-4`}
+                  className={`${BUTTON_OUTLINE} shrink-0 max-sm:grow max-sm:px-3`}
                 >
-                  <LocateFixed aria-hidden="true" className="size-5 shrink-0" />
+                  {/* On a narrow phone the words need its room; while locating it is all there is. */}
+                  <LocateFixed
+                    aria-hidden="true"
+                    className={`size-5 shrink-0 ${locating === 'busy' ? '' : 'max-[399px]:hidden'}`}
+                  />
                   {locating === 'busy' ? (
                     <span className="max-sm:sr-only">{t('centers.locating')}</span>
                   ) : (

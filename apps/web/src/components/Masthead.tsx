@@ -33,7 +33,7 @@ export function Masthead({
         <img
           src="/logo.svg"
           alt=""
-          className={`size-9 shrink-0 lg:size-10 ${children ? '' : 'max-[359px]:hidden'}`}
+          className={`size-9 shrink-0 lg:size-10 ${children ? '' : 'max-[374px]:size-8 max-[359px]:hidden'}`}
         />
         <span
           className={`flex min-w-0 flex-col leading-tight ${children ? 'lg:max-xl:sr-only' : ''}`}

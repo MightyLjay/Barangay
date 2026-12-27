@@ -77,6 +77,43 @@ export async function expectNoSidewaysScroll(page: Page, where = 'the page') {
 }
 
 /**
+ * Every word stays inside the button or link it is written on, and the choice shown in a closed
+ * list is not cut short. Words can run over each other without making the page any wider.
+ */
+export async function expectWordsInside(page: Page, where = 'the page') {
+  const outside = await page.evaluate(() => {
+    const found: string[] = [];
+    for (const button of document.querySelectorAll('button, a')) {
+      const box = button.getBoundingClientRect();
+      const words = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      while (words.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(words.currentNode);
+        const { left, right, width } = range.getBoundingClientRect();
+        // Words only for screen readers sit in a box of one pixel.
+        let around = words.currentNode.parentElement!;
+        while (around !== button && around.offsetWidth !== 1) around = around.parentElement!;
+        const hidden = around.offsetWidth === 1;
+        if (!hidden && width > 0 && (left < box.left - 1 || right > box.right + 1)) {
+          found.push(words.currentNode.textContent!);
+        }
+      }
+    }
+    const pen = document.createElement('canvas').getContext('2d')!;
+    for (const list of document.querySelectorAll('select')) {
+      const style = getComputedStyle(list);
+      pen.font = style.font;
+      const chosen = list.selectedOptions[0]?.text ?? '';
+      const room =
+        list.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      if (list.clientWidth > 0 && pen.measureText(chosen).width > room) found.push(chosen);
+    }
+    return found;
+  });
+  expect(outside, `words that don't fit on ${where}`).toEqual([]);
+}
+
+/**
  * Picks what kind of help is needed on the responders' form for a walk-in or a call. The choices
  * are cards with a visually hidden radio button inside, so tap the card, as a person does.
  */

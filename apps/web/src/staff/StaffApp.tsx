@@ -132,8 +132,9 @@ function StaffNav({ isAdmin, requestScreen }: { isAdmin: boolean; requestScreen:
     >
       <CourtLines side="bottom" className="max-lg:hidden" />
       <ul className="relative flex h-18 px-1 lg:h-auto lg:flex-col lg:gap-1 lg:p-3 lg:pt-6">
+        {/* On phones each word gets the room it needs: in equal parts "Dashboard" doesn't fit. */}
         {items.map(({ to, icon: Icon, label, active }) => (
-          <li key={to} className="min-w-0 flex-1">
+          <li key={to} className="min-w-0 flex-auto">
             <Link
               to={to}
               aria-current={active ? 'page' : undefined}

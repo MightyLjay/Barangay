@@ -382,7 +382,7 @@ export function StaffRequests() {
       ))}
 
       <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-3 sm:gap-x-6">
-        <div role="tablist" className={`${choices} bg-white max-sm:flex-1`}>
+        <div role="tablist" className={`${choices} bg-white max-sm:w-full`}>
           {(['open', 'closed'] as const).map((value) => (
             <button
               key={value}
@@ -393,7 +393,7 @@ export function StaffRequests() {
                 setTab(value);
                 setLimit(PAGE);
               }}
-              className={`${choice(tab === value)} max-sm:px-2.5 max-sm:whitespace-nowrap sm:px-7`}
+              className={`${choice(tab === value)} max-sm:px-2.5 sm:px-7`}
             >
               {value === 'open'
                 ? t('staff.tabOpen', { count: openItems.length })
@@ -402,17 +402,21 @@ export function StaffRequests() {
           ))}
         </div>
         {phone ? (
-          <button
-            type="button"
-            aria-expanded={optionsOpen}
-            onClick={() => setOptionsOpen(!optionsOpen)}
-            className={`flex min-h-13 items-center gap-2 rounded-full border-2 border-ink px-3.5 text-base font-semibold ${
-              filtering ? 'bg-ink text-white' : 'bg-white'
-            }`}
-          >
-            <SlidersHorizontal aria-hidden="true" className="size-5 shrink-0" />
-            <span className="max-[359px]:sr-only">{t('staff.options')}</span>
-          </button>
+          // Under the two lists, not beside them: Tagalog words leave no room for all three.
+          <>
+            <div className="min-w-0 flex-1">{stamp}</div>
+            <button
+              type="button"
+              aria-expanded={optionsOpen}
+              onClick={() => setOptionsOpen(!optionsOpen)}
+              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-ink px-3.5 text-base font-semibold ${
+                filtering ? 'bg-ink text-white' : 'bg-white'
+              }`}
+            >
+              <SlidersHorizontal aria-hidden="true" className="size-5 shrink-0" />
+              {t('staff.options')}
+            </button>
+          </>
         ) : (
           filters
         )}
@@ -424,9 +428,7 @@ export function StaffRequests() {
           {account}
         </div>
       )}
-      {phone ? (
-        stamp
-      ) : (
+      {!phone && (
         <div className="-my-1 flex flex-wrap items-start justify-between gap-x-6">
           {stamp}
           <HearAboutNew />
