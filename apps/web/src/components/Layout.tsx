@@ -91,9 +91,12 @@ function StaffFrame() {
       <Masthead
         home="/staff"
         subtitle={t('staffFrame.label')}
-        className={signIn ? '' : 'max-lg:mb-0'}
+        // Over the zone only when there is one: without it (the screen did not download) the header
+        // would lie on top of "Try again".
+        className="max-lg:mb-0 max-lg:group-has-data-paint/frame:-mb-16"
       />
-      <main className="flex flex-1 flex-col">
+      {/* A notice instead of the whole staff area runs from edge to edge, like the strips above. */}
+      <main className="flex flex-1 flex-col *:rounded-none">
         <Outlet />
       </main>
     </div>

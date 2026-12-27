@@ -108,3 +108,15 @@ test('wrong passwords are refused', async ({ page }) => {
   await expect(page.getByText(/email or password/i)).toBeVisible();
   await expect(page).toHaveURL(/\/staff\/login$/);
 });
+
+test('a screen that did not download opens with "Try again", also on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  // In the seconds after a release a file may not be on the host yet: it answers "not found".
+  const file = /\/assets\/staff-StaffApp-.*\.js$/;
+  await page.route(file, (route) => route.fulfill({ status: 404, body: 'Not found' }));
+  await page.goto('/staff/login');
+  await expect(page.getByText(/^This part of the app did not download/)).toBeVisible();
+  await page.unroute(file);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByLabel('Email')).toBeVisible();
+});

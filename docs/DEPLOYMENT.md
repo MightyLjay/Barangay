@@ -187,9 +187,17 @@ hash of the address the API counted) must be the same both times, and different 
 The build writes `dist/_headers`, which Pages applies to every response: a strict
 Content-Security-Policy whose `connect-src` and `img-src` come from `VITE_API_URL` and the map
 tile address, plus `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options` and HSTS.
-Hashed files under `/assets/` are cached for a year; `sw.js` is always revalidated so updates
-arrive. There is no `404.html`, so Pages answers unknown paths with `index.html`, which is what a
-single-page app needs. (On Netlify instead, also add a `_redirects` file with `/* /index.html 200`.)
+There is no `404.html` at the top, so Pages answers unknown paths with `index.html`, which is what a
+single-page app needs. There is one in `/assets/`: a script that is not there yet, in the seconds after a
+release, must be answered with "not found", or phones keep the wrong file. For the same reason no rule
+caches `/assets/` for long (`apps/web/hosting.ts`). To check a deployment:
+
+```sh
+curl -sI https://<your-address>/assets/nothing-here.js   # 404, Cache-Control: no-store
+```
+
+(On Netlify instead, also add a `_redirects` file: `/assets/* /assets/404.html 404`, then
+`/* /index.html 200`.)
 
 To try the same headers locally before deploying: `npm run build`, then
 `npm run preview -w @barangay/web` → http://localhost:4173. Give the preview the same

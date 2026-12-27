@@ -1260,6 +1260,25 @@ laptop screen. The people it is for are ordinary, and in a hurry.
 **Checked:** 258 API tests, 211 web tests, 48 end-to-end tests (76 runs), lint, types, Prettier, build. The residents'
 JavaScript is still about 210 KB gzipped, and a first visit about 245 KB with the typeface.
 
+## The seconds after a release (2026-12-27)
+
+Checking the live site right after a release showed a script that would not load. A page can reach a phone before the
+files it asks for reach the host. Cloudflare Pages then answered with the app's own page and "200 OK", and our own
+rule told the browser to keep that for a year. The service worker kept it too.
+
+Recreated with a small server that behaves like the host: when the main file was the late one, the app **stayed blank**,
+after a reload and without signal, although the file was there by then.
+
+- `apps/web/hosting.ts` (new, out of `vite.config.ts`): the build writes `assets/404.html`, so Pages answers "not found"
+  with `no-store`, and the service worker keeps only real files. The year-long rule for `/assets/` is gone, because the
+  host adds a rule to every answer, also to "not found". Saving the app on a first visit takes a second or so longer, in
+  the background; after that the service worker answers.
+- Checked on a real Pages preview: 404 and `no-store` for a missing script, the app itself for `/centers`.
+- **Found on the way:** when the staff area does not download (also: opened with no signal), "Try again" lay under the
+  header on phones and could not be pressed. The header now floats only over a painted zone (`components/Layout.tsx`).
+
+**Checked:** 258 API tests, 213 web tests, 49 end-to-end tests (77 runs), lint, types, Prettier, build.
+
 ## Versions at setup (2026-12-05)
 
 Node 24.15 · npm 11.12 · TypeScript 7.0 · Vite 8.4 · React 19.3 · React Router 8.5 · Tailwind CSS 4.3 ·

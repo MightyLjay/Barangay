@@ -20,8 +20,9 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 25 December       | New requests announced with a band, a tab count and a sound; the most urgent first; a limit on floods   |
 | 25 December       | Notifications for responders, also with the app closed                                                  |
 | 26 December       | The "Covered court" look on every screen; help is asked one question at a time                          |
+| 27 December       | A phone that opens the app in the seconds after a release no longer stays blank                         |
 
-**Tests:** 258 API tests, 211 web tests, 48 end-to-end tests (76 runs).
+**Tests:** 258 API tests, 213 web tests, 49 end-to-end tests (77 runs).
 
 ## Phase 1 checklist
 
