@@ -21,6 +21,14 @@ import { forgetListView } from './listView';
  */
 const onlineScreen = lazyScreen;
 
+/** So the request list opens without a signal next time (public/staff-sw.js). */
+function keepStaffScreens() {
+  void navigator.serviceWorker?.ready.then(({ active }) =>
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker has no such argument
+    active?.postMessage({ type: 'keep-staff-screens' }),
+  );
+}
+
 const StaffDashboard = onlineScreen(() => import('./dashboard/StaffDashboard'));
 const StaffCenters = onlineScreen(() => import('./centers/StaffCenters'));
 const StaffCenterEdit = onlineScreen(() => import('./centers/StaffCenterEdit'));
@@ -80,6 +88,10 @@ function RequireStaff() {
   useEffect(() => {
     if (!listOrRequest) forgetListView();
   }, [listOrRequest]);
+  const signedIn = Boolean(session);
+  useEffect(() => {
+    if (signedIn) keepStaffScreens();
+  }, [signedIn]);
   if (!loaded) return null;
   if (!session) return <Navigate to="/staff/login" replace />;
   // Texts nobody could read become requests: they are read from the same place in the menu.

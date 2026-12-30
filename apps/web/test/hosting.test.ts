@@ -23,9 +23,8 @@ describe('a file that is not on the host yet', () => {
   it('is not remembered: no rule asks browsers to keep an answer without checking', () => {
     const rules = headersText({ 'X-Frame-Options': 'DENY' });
     expect(rules).toContain('/*\n  X-Frame-Options: DENY');
-    expect(rules.match(/Cache-Control: .*/g)).toEqual([
-      'Cache-Control: no-cache',
-      'Cache-Control: no-cache',
-    ]);
+    expect(new Set(rules.match(/Cache-Control: .*/g))).toEqual(
+      new Set(['Cache-Control: no-cache']),
+    );
   });
 });

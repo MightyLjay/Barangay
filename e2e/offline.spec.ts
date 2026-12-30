@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answerHelp, uniqueTag, waitUntilOfflineReady } from './helpers';
+import { answerHelp, signInStaff, uniqueTag, waitUntilOfflineReady } from './helpers';
 
 /**
  * The reason the project exists: a phone with no signal. The app must open, show what it
@@ -36,4 +36,24 @@ test('with no signal the app opens, keeps a help request, and sends it when sign
   await context.setOffline(false);
   await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/waiting for signal/)).toBeHidden();
+});
+
+test('a responder who loses the signal on the first day still opens the request list', async ({
+  page,
+  context,
+}) => {
+  await signInStaff(page, 'responder');
+  await expect(page.getByRole('heading', { name: 'Help requests' })).toBeVisible();
+  await waitUntilOfflineReady(page);
+  // Nobody opens it a second time while there is a signal.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => (await (await caches.open('staff-screens')).keys()).length),
+    )
+    .toBeGreaterThan(0);
+
+  await context.setOffline(true);
+  await page.goto('/staff');
+  await expect(page.getByRole('heading', { name: 'Help requests' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Open/ })).toBeVisible();
 });

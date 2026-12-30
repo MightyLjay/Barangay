@@ -102,6 +102,11 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   without the 911 button. Now the menu stays, the screen says what happened and offers "Try again" and the other
   screens; staff get a notice with 911 in it. _Tested:_ 3 new tests in `screen-crash.test.ts`; damaged the saved
   centers and requests in a real browser and looked at three sizes in both languages.
+- **A responder's request list opens without a signal from the first day** (31 Dec): the staff screens were kept on the
+  phone only on a second visit with internet, and after an update they were missing again, though the app said "Saved
+  on this phone". Now they are kept as soon as a responder has signed in, and a new version brings its own along.
+  Residents still never download them. _Tested:_ 1 new browser test in `offline.spec.ts`, 5 new web tests
+  (`staff-files.test.ts`); in a real browser: first visit, then no signal; and a new version arriving, then no signal.
 
 ## For you to decide
 

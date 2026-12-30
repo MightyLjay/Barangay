@@ -23,13 +23,13 @@ export function headersText(headers: Record<string, string>): string {
   return [
     '/*',
     ...lines({ ...headers, 'Strict-Transport-Security': 'max-age=31536000' }),
-    '/sw.js',
-    ...lines({ 'Cache-Control': 'no-cache' }),
-    '/push-sw.js',
-    ...lines({ 'Cache-Control': 'no-cache' }),
+    ...WORKER_FILES.flatMap((file) => [file, ...lines({ 'Cache-Control': 'no-cache' })]),
     '',
   ].join('\n');
 }
+
+/** The service worker and what it loads: an old copy would keep an old version of the app alive. */
+const WORKER_FILES = ['/sw.js', '/push-sw.js', '/staff-files.js', '/staff-sw.js'];
 
 export const MISSING_FILE = 'assets/404.html';
 

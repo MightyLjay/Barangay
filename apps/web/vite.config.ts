@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { isDemoBuild } from './demo-build';
 import { hostFiles, MISSING_FILE } from './hosting';
+import { staffFilesList } from './staff-files';
 
 // In development the web app calls /api on its own origin and Vite forwards it to the API.
 // That avoids CORS during development and mirrors how a reverse proxy would work.
@@ -65,6 +66,7 @@ export default defineConfig(({ mode }) => {
     define: { 'import.meta.env.VITE_DEMO_BUILD': JSON.stringify(String(isDemoBuild(env))) },
     plugins: [
       hostFiles(headers),
+      staffFilesList(),
       react(),
       tailwindcss(),
       VitePWA({
@@ -101,16 +103,22 @@ export default defineConfig(({ mode }) => {
           // src/fonts)...
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
           // ...except the responder screens: residents on 2G shouldn't download them. A responder
-          // gets them cached the first time they open /staff (runtime cache below). The demo's
-          // portfolio page is not part of the app at all.
+          // gets them cached the first time they open /staff (runtime cache below, and staff-sw.js).
+          // The demo's portfolio page is not part of the app at all.
           globIgnores: ['**/staff-*', '**/showcase-*', 'push-sw.js', MISSING_FILE],
-          // Notifications for responders. The browser keeps this file with the service worker.
-          importScripts: ['/push-sw.js'],
+          // Notifications for responders, and their screens without a signal. The browser keeps
+          // these files with the service worker.
+          importScripts: ['/push-sw.js', '/staff-files.js', '/staff-sw.js'],
           runtimeCaching: [
             {
               urlPattern: /\/assets\/staff-[\w.-]+\.(js|css)$/,
               handler: 'CacheFirst',
-              options: { cacheName: 'staff-screens', expiration: { maxEntries: 40 } },
+              options: {
+                cacheName: 'staff-screens',
+                expiration: { maxEntries: 40 },
+                // staff-sw.js saves them with a request of its own, which some hosts tell apart.
+                matchOptions: { ignoreVary: true },
+              },
             },
           ],
           // Any page URL opened offline falls back to the cached app shell...
