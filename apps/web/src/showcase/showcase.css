@@ -1378,8 +1378,18 @@ html:has(.sc) {
 
 /* A small phone set to large text: 360 px laid out as 280. */
 @media (max-width: 299px) {
-  .sc-masthead-row {
+  .sc-masthead-row,
+  .sc-brand {
     gap: 0.375rem;
+  }
+
+  .sc-masthead-tools {
+    gap: 0;
+  }
+
+  .sc-masthead-link {
+    min-width: 2.375rem;
+    padding-inline: 0;
   }
 
   .sc-logo {
