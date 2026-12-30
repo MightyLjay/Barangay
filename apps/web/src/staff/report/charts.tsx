@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { OPEN_HELP_STATUSES, type DashboardReport, type DashboardSummary } from '@barangay/shared';
 import { LABEL } from '../../components/formStyles';
 import { formatCount } from '../../lib/format';
-import { reportHour } from './time';
+import { reportDay, reportHour } from './time';
 
 export function Head({ id, title, note }: { id: string; title: string; note?: string }) {
   return (
@@ -80,19 +80,20 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
   const { hours, items } = periods;
   const count = items.length;
   const max = Math.max(1, ...items.map((b) => Math.max(b.received, b.open)));
-  const W = 720;
-  const H = 220;
-  const left = 28;
-  const bottom = 26;
-  const plotW = W - left - 8;
-  const plotH = H - bottom - 10;
-  const colW = plotW / count;
-  const y = (v: number) => 10 + plotH - (v / max) * plotH;
   const ticks = [0, Math.round(max / 2), max].filter((v, i, a) => a.indexOf(v) === i);
+  // Everything is placed in percent of the room there is, so the letters keep their size when the
+  // chart gets narrow: they are never part of a picture that shrinks.
+  const x = (column: number) => `${(column / count) * 100}%`;
+  const y = (v: number) => `${100 - (v / max) * 100}%`;
+  const line = items.map((b, i) => `${i === 0 ? 'M' : 'L'}${i + 0.5},${max - b.open}`).join(' ');
+  // Eight times fit under a wide chart and four under a narrow one, or two when each has its day.
   const labelEvery = Math.ceil(count / 8);
-  const line = items
-    .map((b, i) => `${i === 0 ? 'M' : 'L'}${left + i * colW + colW / 2},${y(b.open)}`)
-    .join(' ');
+  const shownFrom = (label: number) =>
+    label % 2 === 1
+      ? 'hidden @min-[560px]:block'
+      : hours > 1 && label % 4 === 2
+        ? 'hidden @min-[220px]:block'
+        : '';
 
   return (
     <section aria-labelledby="per-hour" className="flex flex-col gap-3">
@@ -100,80 +101,85 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
         id="per-hour"
         title={t(hours === 1 ? 'report.perHour' : 'report.perPeriod', { hours })}
       />
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full"
-        role="img"
-        aria-labelledby="per-hour-desc"
+      <div
+        className={`@container pt-2 pr-2 ${max < 1000 ? 'pl-10' : 'pl-14'} ${hours > 1 ? 'pb-13' : 'pb-8'}`}
       >
-        <desc id="per-hour-desc">
-          {t('report.perHourDesc', {
-            total: items.reduce((sum, b) => sum + b.received, 0),
-            peak: Math.max(...items.map((b) => b.received)),
-          })}
-        </desc>
-        {ticks.map((v) => (
-          <g key={v}>
-            <line
-              x1={left}
-              x2={W - 8}
-              y1={y(v)}
-              y2={y(v)}
-              className="stroke-rule"
-              strokeWidth="1"
+        <svg
+          className="h-44 w-full overflow-visible sm:h-52 print:h-40"
+          role="img"
+          aria-labelledby="per-hour-desc"
+        >
+          <desc id="per-hour-desc">
+            {t('report.perHourDesc', {
+              total: items.reduce((sum, b) => sum + b.received, 0),
+              peak: Math.max(...items.map((b) => b.received)),
+            })}
+          </desc>
+          {ticks.map((v) => (
+            <g key={v}>
+              <line x1="0" x2="100%" y1={y(v)} y2={y(v)} className="stroke-rule" />
+              <text
+                x="-8"
+                y={y(v)}
+                dy="0.35em"
+                textAnchor="end"
+                className="fill-ink-2 text-sm tabular-nums"
+              >
+                {formatCount(v, lang)}
+              </text>
+            </g>
+          ))}
+          {items.map((b, i) =>
+            b.received > 0 ? (
+              <rect
+                key={b.from}
+                x={x(i + 0.15)}
+                width={x(0.7)}
+                y={y(b.received)}
+                height={`${(b.received / max) * 100}%`}
+                rx="4"
+                className="fill-safe"
+              />
+            ) : null,
+          )}
+          <svg
+            viewBox={`0 0 ${count} ${max}`}
+            preserveAspectRatio="none"
+            className="overflow-visible"
+          >
+            <path
+              d={line}
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+              className="stroke-ink"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
             />
-            <text
-              x={left - 6}
-              y={y(v) + 4}
-              textAnchor="end"
-              className="fill-ink-2 text-[11px] tabular-nums"
-            >
-              {v}
-            </text>
-          </g>
-        ))}
-        {items.map((b, i) =>
-          b.received > 0 ? (
-            <rect
-              key={b.from}
-              x={left + i * colW + colW * 0.15}
-              width={colW * 0.7}
-              y={y(b.received)}
-              height={10 + plotH - y(b.received)}
-              rx="4"
-              className="fill-safe"
-            />
-          ) : null,
-        )}
-        <path
-          d={line}
-          fill="none"
-          className="stroke-ink"
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-        />
-        <line
-          x1={left}
-          x2={W - 8}
-          y1={10 + plotH}
-          y2={10 + plotH}
-          className="stroke-ink"
-          strokeWidth="2"
-        />
-        {items.map((b, i) =>
-          i % labelEvery === 0 ? (
-            <text
-              key={b.from}
-              x={left + i * colW + colW / 2}
-              y={H - 8}
-              textAnchor="middle"
-              className="fill-ink-2 text-[11px] tabular-nums"
-            >
-              {reportHour(b.from, lang, hours >= 12)}
-            </text>
-          ) : null,
-        )}
-      </svg>
+          </svg>
+          <line x1="0" x2="100%" y1="100%" y2="100%" className="stroke-ink" strokeWidth="2" />
+          {items.map((b, i) =>
+            i % labelEvery === 0 ? (
+              <text
+                key={b.from}
+                x={x(i + 0.5)}
+                y="100%"
+                textAnchor="middle"
+                className={`fill-ink-2 text-sm tabular-nums ${shownFrom(i / labelEvery)}`}
+              >
+                <tspan x={x(i + 0.5)} dy="1.7em">
+                  {reportHour(b.from, lang)}
+                </tspan>
+                {/* Longer periods: the chart covers several days. */}
+                {hours > 1 && (
+                  <tspan x={x(i + 0.5)} dy="1.3em">
+                    {reportDay(b.from, lang)}
+                  </tspan>
+                )}
+              </text>
+            ) : null,
+          )}
+        </svg>
+      </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <li className="flex items-center gap-2">
           <span aria-hidden="true" className="size-3 rounded-full bg-safe" />
