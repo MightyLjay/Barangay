@@ -387,10 +387,50 @@
     "auditTitle": "Activity log",
     "auditHint": "Sino ang nagbago ng ano, at kailan",
     "auditLongHint": "Bawat pagbabago sa mga account, center, hotline, barangay at emergency, pinakabago muna. Hindi maaaring i-edit o burahin ang mga entry.",
-    "auditWhen": "Kailan",
-    "auditWho": "Sino",
-    "auditWhat": "Ano ang binago",
     "auditOlder": "Ipakita ang mas luma",
+    "auditRecord": "Buong record",
+    "auditOpenRequest": "Buksan ang request",
+    "auditTo": "naging",
+    "auditEmpty": "blangko",
+    "auditYes": "Oo",
+    "auditNo": "Hindi",
+    "auditField": {
+      "psgc": "PSGC code",
+      "active": "Makakapag-sign in",
+      "password": "Password",
+      "passwordChanged": "pinalitan"
+    },
+    "auditDid": {
+      "auth": {
+        "login": "Nag-sign in",
+        "login_failed": "Hindi nakapag-sign in",
+        "logout": "Nag-sign out"
+      },
+      "barangay": { "create": "Nagdagdag ng barangay", "update": "Binago ang barangay" },
+      "broadcast": { "send": "Nagpadala ng abiso", "withdraw": "Binawi ang isang abiso" },
+      "facility": {
+        "create": "Nagdagdag ng center o relief point",
+        "headcount": "Binilang ang mga tao",
+        "update": "Binago ang center o relief point"
+      },
+      "help_request": {
+        "merge": "Pinagsama ang dalawang report ng iisang emergency",
+        "text": "Nag-text sa taong humingi ng tulong"
+      },
+      "hotline": { "create": "Nagdagdag ng hotline", "update": "Binago ang hotline" },
+      "incident": {
+        "close": "Isinara ang emergency",
+        "create": "Nagdeklara ng emergency",
+        "update": "Binago ang emergency"
+      },
+      "organization": {
+        "setup": "Inihanda ang organisasyon",
+        "update": "Binago ang organisasyon"
+      },
+      "resident": { "erase": "Inalis ng isang residente ang kanyang impormasyon" },
+      "sms": { "handled": "Tinapos ang isang text message" },
+      "user": { "create": "Nagdagdag ng account", "update": "Binago ang account" }
+    },
     "demoLocked": "Wala sa pampublikong demo: hindi binabago ang mga account ng staff at ang detalye ng organisasyon para sa susunod na bisita.",
     "windSignal": "Wind signal ng PAGASA",
     "windSignalHint": "Ayon sa pinakabagong bulletin ng PAGASA para sa inyong lugar. Makikita ito ng mga residente sa itaas ng Home; i-update sa bawat bulletin.",

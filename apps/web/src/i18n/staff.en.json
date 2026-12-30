@@ -387,10 +387,50 @@
     "auditTitle": "Activity log",
     "auditHint": "Who changed what, and when",
     "auditLongHint": "Every change to accounts, centers, hotlines, barangays and emergencies, newest first. Entries cannot be edited or deleted.",
-    "auditWhen": "When",
-    "auditWho": "Who",
-    "auditWhat": "What changed",
     "auditOlder": "Show older",
+    "auditRecord": "Full record",
+    "auditOpenRequest": "Open the request",
+    "auditTo": "changed to",
+    "auditEmpty": "empty",
+    "auditYes": "Yes",
+    "auditNo": "No",
+    "auditField": {
+      "psgc": "PSGC code",
+      "active": "Can sign in",
+      "password": "Password",
+      "passwordChanged": "changed"
+    },
+    "auditDid": {
+      "auth": {
+        "login": "Signed in",
+        "login_failed": "Sign-in failed",
+        "logout": "Signed out"
+      },
+      "barangay": { "create": "Added a barangay", "update": "Changed a barangay" },
+      "broadcast": { "send": "Sent an alert", "withdraw": "Withdrew an alert" },
+      "facility": {
+        "create": "Added a center or relief point",
+        "headcount": "Counted people",
+        "update": "Changed a center or relief point"
+      },
+      "help_request": {
+        "merge": "Merged two reports of one emergency",
+        "text": "Texted a person who asked for help"
+      },
+      "hotline": { "create": "Added a hotline", "update": "Changed a hotline" },
+      "incident": {
+        "close": "Closed an emergency",
+        "create": "Declared an emergency",
+        "update": "Changed the emergency"
+      },
+      "organization": {
+        "setup": "Set up the organization",
+        "update": "Changed the organization"
+      },
+      "resident": { "erase": "A resident removed their information" },
+      "sms": { "handled": "Finished with a text message" },
+      "user": { "create": "Added an account", "update": "Changed an account" }
+    },
     "demoLocked": "Not in the public demo: staff accounts and the organization’s details stay as they are for the next visitor.",
     "windSignal": "PAGASA wind signal",
     "windSignalHint": "As PAGASA's latest bulletin gives it for your area. Residents see it at the top of Home; update it with each bulletin.",

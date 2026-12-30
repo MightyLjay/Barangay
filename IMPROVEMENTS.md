@@ -42,6 +42,11 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
 - **Lists that cut off their words on laptops and tablets** (31 Dec): the center form cut both its lists at 1,280 and
   1,366 px ("Evacuation cen…"), and in Tagalog the filters above the requests and on the centers page were a few pixels short.
   _Tested:_ `laptop-width.spec.ts` now also looks for cut words, on 8 screens at 10 widths in both languages.
+- **The activity log in words** (31 Dec): it showed codes ("auth.login · user 938d9909-…") and, on a phone, what changed
+  was out of sight to the right. Each entry now says what was done, to what, and every value before and after ("Capacity:
+  200 → 250"), under its day; the full record is one tap away. Nothing about what is recorded changed. _Tested:_ 5 new
+  tests in `staff-log.test.ts`, one of which fails when the server records something the log has no words for; real
+  changes made in the local demo and read back at 320, 375, 768 and 1,366 wide, in both languages.
 
 ## For you to decide
 

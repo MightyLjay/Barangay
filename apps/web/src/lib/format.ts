@@ -104,6 +104,14 @@ export function formatDay(timestamp: number | string, language: string): string 
   }).format(typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp);
 }
 
+/** "Thursday, December 31, 2026" — a day as a heading. */
+export function formatLongDay(timestamp: number | string, language: string): string {
+  return new Intl.DateTimeFormat(intlLocale(language), {
+    dateStyle: 'full',
+    timeZone: TIME_ZONE,
+  }).format(typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp);
+}
+
 /** True when both times fall on the same calendar day here. */
 export function sameDay(a: number, b: number): boolean {
   const day = (time: number) => new Date(time).toLocaleDateString('en-CA', { timeZone: TIME_ZONE });

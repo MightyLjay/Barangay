@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router';
 import type { AuditLogEntry } from '@barangay/shared';
+import { useReference } from '../../hooks/useReference';
 import { AUDIT_PAGE_SIZE, fetchAuditLog } from '../../lib/admin';
-import { formatDateTime } from '../../lib/format';
+import { formatClock, formatLongDay, sameDay } from '../../lib/format';
 import { LoadProblem, LoadState, PageTitle, secondaryButton, useServerData } from '../ui';
+import { auditAction, auditChanges, auditSubject, type AuditNames } from './auditWords';
 
 /**
  * Who changed what, newest first (Data Privacy Act: accountability). Read-only — nobody, admins
@@ -11,12 +15,24 @@ import { LoadProblem, LoadState, PageTitle, secondaryButton, useServerData } fro
  */
 export default function ManageAudit() {
   const { t, i18n } = useTranslation();
+  const language = i18n.language;
+  const { barangays, facilities } = useReference();
   const first = useServerData(() => fetchAuditLog(), []);
   const [older, setOlder] = useState<AuditLogEntry[]>([]);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const entries = [...(first.data ?? []), ...older];
+  const names: AuditNames = {
+    barangays: new Map(barangays.map((b) => [b.id, b.name])),
+    centers: new Map(facilities.map((f) => [f.id, f.name])),
+  };
+  const days: AuditLogEntry[][] = [];
+  for (const entry of entries) {
+    const day = days.at(-1);
+    if (day && sameDay(Date.parse(day[0]!.createdAt), Date.parse(entry.createdAt))) day.push(entry);
+    else days.push([entry]);
+  }
 
   async function loadOlder() {
     const last = entries.at(-1);
@@ -44,46 +60,16 @@ export default function ManageAudit() {
       />
       <LoadState from={first} />
       {error != null && <LoadProblem error={error} onRetry={() => void loadOlder()} />}
-      <div hidden={!first.data} className="overflow-x-auto rounded-md bg-white px-1">
-        <table className="w-full min-w-[44rem] border-collapse text-base">
-          <thead>
-            <tr className="border-b-2 border-ink text-left">
-              <th scope="col" className="px-4 py-3 font-semibold text-ink-2">
-                {t('manage.auditWhen')}
-              </th>
-              <th scope="col" className="px-4 py-3 font-semibold text-ink-2">
-                {t('manage.auditWho')}
-              </th>
-              <th scope="col" className="px-4 py-3 font-semibold text-ink-2">
-                {t('manage.auditWhat')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry) => (
-              <tr key={entry.id} className="border-b border-rule align-top last:border-0">
-                <td className="px-4 py-3 whitespace-nowrap text-ink tabular-nums">
-                  {formatDateTime(entry.createdAt, i18n.language)}
-                </td>
-                <td className="px-4 py-3 text-ink">{entry.actorName ?? t('staff.actorSystem')}</td>
-                <td className="px-4 py-3">
-                  <details>
-                    {/* The summary's text is the action name below (the rule can't see it). */}
-                    {/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
-                    <summary className="cursor-pointer font-mono text-sm text-ink">
-                      {entry.action}
-                      {entry.entityId ? ` · ${entry.entityType} ${entry.entityId}` : ''}
-                    </summary>
-                    <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-wash p-3 text-xs text-ink">
-                      {JSON.stringify({ before: entry.before, after: entry.after }, null, 2)}
-                    </pre>
-                  </details>
-                </td>
-              </tr>
+      {days.map((day) => (
+        <section key={day[0]!.id} className="flex flex-col gap-2">
+          <h3 className="text-lg font-semibold">{formatLongDay(day[0]!.createdAt, language)}</h3>
+          <ol className="divide-y divide-rule rounded-md bg-white">
+            {day.map((entry) => (
+              <Entry key={entry.id} entry={entry} names={names} />
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ol>
+        </section>
+      ))}
       {more && (
         <button
           type="button"
@@ -95,5 +81,74 @@ export default function ManageAudit() {
         </button>
       )}
     </div>
+  );
+}
+
+function Entry({ entry, names }: { entry: AuditLogEntry; names: AuditNames }) {
+  const { t, i18n } = useTranslation();
+  const subject = auditSubject(entry, names);
+  const changes = auditChanges(entry, names, t, i18n.language);
+  const hasRecord = entry.before != null || entry.after != null;
+  return (
+    <li className="grid gap-x-6 gap-y-0.5 px-5 py-3.5 lg:grid-cols-[5.5rem_12rem_minmax(0,1fr)]">
+      {/* One small line over the entry on a phone, two columns of their own on a laptop. */}
+      <p className="flex flex-wrap gap-x-2 text-sm text-ink-2 lg:contents lg:text-base">
+        <span className="tabular-nums">{formatClock(entry.createdAt, i18n.language)}</span>
+        <span className="min-w-0 break-words">{entry.actorName ?? t('staff.actorSystem')}</span>
+      </p>
+      <div className="flex min-w-0 flex-col gap-1 break-words">
+        <p>
+          <strong className="font-semibold">{auditAction(entry, t)}</strong>
+          {subject && <span>: {subject}</span>}
+        </p>
+        {changes.length > 0 && (
+          <ul className="flex flex-col gap-0.5 text-sm">
+            {changes.map(({ field, before, after }) => (
+              <li key={field}>
+                <span className="text-ink-2">{field}: </span>
+                {before !== null && (
+                  <>
+                    {before}{' '}
+                    <ArrowRight
+                      role="img"
+                      aria-label={t('manage.auditTo')}
+                      className="inline size-4 align-[-0.15em] text-ink-2"
+                    />{' '}
+                  </>
+                )}
+                <span className="font-semibold">{after}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {entry.entityType === 'help_request' && entry.entityId && (
+          <Link
+            to={`/staff/requests/${entry.entityId}`}
+            className="self-start text-sm font-semibold text-court underline"
+          >
+            {t('manage.auditOpenRequest')}
+          </Link>
+        )}
+        {hasRecord && (
+          <details className="text-sm">
+            <summary className="w-fit cursor-pointer py-1 text-ink-2">
+              {t('manage.auditRecord')}
+            </summary>
+            <pre className="mt-1 max-h-80 overflow-auto rounded-md bg-wash p-3 text-xs text-ink">
+              {JSON.stringify(
+                {
+                  action: entry.action,
+                  id: entry.entityId,
+                  before: entry.before,
+                  after: entry.after,
+                },
+                null,
+                2,
+              )}
+            </pre>
+          </details>
+        )}
+      </div>
+    </li>
   );
 }

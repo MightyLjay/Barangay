@@ -20,6 +20,7 @@ const SCREENS = {
     '/staff/alerts',
     '/staff/manage',
     '/staff/manage/texts',
+    '/staff/manage/audit',
   ],
 };
 
