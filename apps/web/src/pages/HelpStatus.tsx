@@ -32,7 +32,7 @@ import { usePhotoUrl } from '../components/Photo';
 import { WaysOn } from '../components/WaysOn';
 import { db, type LocalHelpRequest, type LocalPhoto } from '../lib/db';
 import { askForUpdates, cancelHelpRequest, isActive, pullUpdates } from '../lib/help';
-import { formatClock, formatRelativeTime } from '../lib/format';
+import { formatClock, formatPhone, formatRelativeTime } from '../lib/format';
 
 const WAIT = [
   { key: 'wait1', icon: MapPin },
@@ -149,7 +149,9 @@ export function HelpStatus() {
     ],
     [
       t('help.detailContact'),
-      [request.reporterName, request.reporterPhone].filter(Boolean).join(' · ') || '—',
+      [request.reporterName, formatPhone(request.reporterPhone ?? '')]
+        .filter(Boolean)
+        .join(' · ') || '—',
     ],
     ...(request.notes ? [[t('help.notes'), request.notes] as [string, string]] : []),
     [

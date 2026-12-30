@@ -22,7 +22,7 @@ import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
 import { createFacility, fetchFacilities, updateFacility } from '../../lib/admin';
 import { ApiError } from '../../lib/api';
-import { formatCount } from '../../lib/format';
+import { formatCount, formatPhone } from '../../lib/format';
 import { getPosition } from '../../lib/location';
 import { useStaffSession } from '../hooks';
 import {
@@ -107,7 +107,7 @@ function toForm(f: Facility): Form {
     scheduleText: f.scheduleText ?? '',
     availableItemsText: f.availableItemsText ?? '',
     supplies: suppliesToForm(f.supplies),
-    contactPhone: f.contactPhone ?? '',
+    contactPhone: formatPhone(f.contactPhone ?? ''),
     archived: f.archived,
   };
 }

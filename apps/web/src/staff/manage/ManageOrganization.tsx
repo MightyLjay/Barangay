@@ -7,6 +7,7 @@ import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
 import { onlyChanges, updateOrganization } from '../../lib/admin';
+import { formatPhone } from '../../lib/format';
 import { refreshReference } from '../../lib/sync';
 import {
   Field,
@@ -33,7 +34,7 @@ export default function ManageOrganization() {
   const org = meta?.org;
   const { form, edit, clear } = useEdits({
     name: org?.name ?? '',
-    smsNumber: org?.smsNumber ?? '',
+    smsNumber: formatPhone(org?.smsNumber ?? ''),
     privacyContact: org?.privacyContact ?? '',
   });
   const [errors, setErrors] = useState<Partial<Record<'name' | 'sms', string>>>({});
@@ -56,7 +57,7 @@ export default function ManageOrganization() {
     try {
       const input = {
         name: form.name.trim(),
-        smsNumber: form.smsNumber.trim() || null,
+        smsNumber: normalizePhMobile(form.smsNumber),
         privacyContact: form.privacyContact.trim() || null,
       };
       const changes = onlyChanges(input, { ...org, privacyContact: org.privacyContact ?? null });

@@ -25,6 +25,7 @@ import {
   directionsUrl,
   formatClock,
   formatDateTime,
+  formatPhone,
   formatRelativeTime,
   telHref,
 } from '../lib/format';
@@ -212,7 +213,7 @@ export function StaffRequestDetail() {
         {request.reporterPhone ? (
           <a href={telHref(request.reporterPhone)} className={`${primaryButton} min-h-11 px-4`}>
             <Phone aria-hidden="true" className="size-5" />
-            {t('staff.call', { phone: request.reporterPhone })}
+            {t('staff.call', { phone: formatPhone(request.reporterPhone) })}
           </a>
         ) : (
           <span className="text-ink-2">{t('staff.noPhone')}</span>

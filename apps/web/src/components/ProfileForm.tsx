@@ -9,6 +9,7 @@ import {
   type HouseholdMember,
   type UiLanguage,
 } from '@barangay/shared';
+import { formatPhone } from '../lib/format';
 import type { ProfileForm as ProfileValues } from '../lib/resident';
 import { BUTTON_MAIN, FieldError } from './Field';
 import { hintClass, inputClass, labelClass, legendClass } from './formStyles';
@@ -36,7 +37,7 @@ export function ProfileForm({
   const ids = useId();
   const [displayName, setDisplayName] = useState(initial?.displayName ?? '');
   const [chosen, setChosen] = useState<number | ''>(initial?.barangayId ?? '');
-  const [phone, setPhone] = useState(initial?.phone ?? '');
+  const [phone, setPhone] = useState(formatPhone(initial?.phone ?? ''));
   const [smsAlerts, setSmsAlerts] = useState(initial?.smsAlerts ?? true);
   const [household, setHousehold] = useState<HouseholdMember[]>(initial?.household ?? []);
   const [errors, setErrors] = useState<Errors>({});

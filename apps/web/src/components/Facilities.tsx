@@ -5,6 +5,7 @@ import {
   directionsUrl,
   formatCount,
   formatDistance,
+  formatPhone,
   formatRelativeTime,
   telHref,
 } from '../lib/format';
@@ -182,7 +183,7 @@ export function FacilityRows({
                   href={telHref(facility.contactPhone)}
                   aria-label={t('hotlines.callAria', {
                     label: facility.name,
-                    number: facility.contactPhone,
+                    number: formatPhone(facility.contactPhone),
                   })}
                   className={`${actionClass} border-2 border-ink hover:bg-wash`}
                 >

@@ -28,6 +28,7 @@ import { StorageProblem } from '../components/StorageProblem';
 import { useOpenHelpRequests } from '../hooks/useHelpRequests';
 import { useProfile } from '../hooks/useProfile';
 import { useReference } from '../hooks/useReference';
+import { formatPhone } from '../lib/format';
 import { createHelpRequest, type HelpForm } from '../lib/help';
 import { getPosition, type Position } from '../lib/location';
 import type { PreparedPhoto } from '../lib/photos';
@@ -129,7 +130,7 @@ export function RequestHelp() {
   const ownBarangayId = listed || barangays.length === 0 ? profile?.barangayId : undefined;
   const brgy = barangayId ?? ownBarangayId ?? '';
   const reporterName = name ?? profile?.displayName ?? '';
-  const reporterPhone = phone ?? profile?.phone ?? '';
+  const reporterPhone = phone ?? formatPhone(profile?.phone ?? '');
   const sameType = type ? open.find((r) => r.type === type) : undefined;
 
   function goTo(next: number) {

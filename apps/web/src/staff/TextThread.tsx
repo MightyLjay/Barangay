@@ -10,7 +10,7 @@ import {
 import { inputClass } from '../components/formStyles';
 import { FieldError } from '../components/Field';
 import { ApiError, NetworkError } from '../lib/api';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime, formatPhone } from '../lib/format';
 import { fetchTexts, sendText } from '../lib/staff';
 import { LoadFailed, Loading, primaryButton, useErrorMessage, useNoAnswer } from './ui';
 
@@ -105,7 +105,7 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
               {t('thread.replyLabel')}
             </label>
             <p id={`${ids}-hint`} className="text-sm text-ink-2">
-              {t('thread.replyHint', { phone: data.phone })}
+              {t('thread.replyHint', { phone: formatPhone(data.phone) })}
             </p>
             <textarea
               id={`${ids}-reply`}
@@ -146,9 +146,7 @@ function Bubble({ message, time }: { message: SmsMessage; time: string }) {
   return (
     <li className={`flex flex-col gap-1 ${incoming ? 'items-start' : 'items-end'}`}>
       <span className="sr-only">
-        {incoming
-          ? t('thread.from', { phone: message.phone })
-          : t('thread.to', { phone: message.phone })}
+        {t(incoming ? 'thread.from' : 'thread.to', { phone: formatPhone(message.phone) })}
       </span>
       <p
         className={`max-w-[85%] rounded-md px-4 py-2.5 text-base break-words whitespace-pre-line ${

@@ -147,6 +147,9 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
 - **"I'm safe" no longer asks again who you are after a request for help** (31 Dec): the first-time form starts with the
   name, barangay and number typed in the newest request on that phone, and each can still be changed. _Tested:_ 2 new web
   tests, and by hand on the demo at 375 and 240 px wide, in Tagalog and English.
+- **Mobile numbers as people write them** (31 Dec): "0917 123 4567" instead of "+639171234567" on the responder's Call
+  button, in the text conversation, in a request's details, and in every form that fills a number in. It is still dialled
+  and saved in full. _Tested:_ 1 new web test, more checks in `resident-screens.test.ts` and `staff-manage.test.ts`.
 
 ## For you to decide
 

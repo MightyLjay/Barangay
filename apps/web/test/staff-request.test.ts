@@ -268,6 +268,18 @@ describe('a request’s page', () => {
     await until(() => expect(pageText()).not.toContain('#1002'));
   });
 
+  it('writes a mobile number the way people do, and dials it in full', async () => {
+    stubServer((path) =>
+      path.endsWith('/texts') ? { body: { items: [], phone: '+639175550123' } } : busy(),
+    );
+    const help = request({ reporterPhone: '+639175550123' });
+    await db.staffRequests.put(help);
+    openScreens(screens, `/staff/requests/${help.id}`);
+    await until(() => expect(pageText()).toContain('Goes to 0917 555 0123 as a plain text'));
+    expect(button('Call 0917 555 0123').getAttribute('href')).toBe('tel:+639175550123');
+    expect(pageText()).not.toContain('+63');
+  });
+
   it('says to sign in again, not to look for a signal, when the session ended', async () => {
     stubServer(busy);
     await db.staffSession.update('me', { expired: true });

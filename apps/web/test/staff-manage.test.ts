@@ -209,7 +209,7 @@ describe('two admins editing at once', () => {
     fill(field(/^Data Protection/), 'Room 2');
     server = { ...org, smsNumber: '+639170000009' };
     await db.meta.put({ ...copy, org: server });
-    await until(() => expect(field(/SMS number/).value).toBe('+639170000009'));
+    await until(() => expect(field(/SMS number/).value).toBe('0917 000 0009'));
     expect(field(/^Data Protection/).value).toBe('Room 2');
 
     button('Save').click();

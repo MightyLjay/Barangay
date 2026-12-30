@@ -164,8 +164,10 @@ describe('saying who you are, after asking for help', () => {
     await createHelpRequest({ ...FORM, reporterName: 'Lola Ising' });
     await new Promise((resolve) => setTimeout(resolve, 5)); // a later moment
     const nena = { barangayId: 2, reporterName: 'Nena Cruz', reporterPhone: '+639171234567' };
-    await createHelpRequest({ ...FORM, ...nena });
-    expect(await toTheForm()).toEqual(['Nena Cruz', '2', '+639171234567']);
+    const id = await createHelpRequest({ ...FORM, ...nena });
+    openScreens({ '/help/:id': createElement(HelpStatus) }, `/help/${id}`);
+    await until(() => expect(pageText()).toContain('Nena Cruz · 0917 123 4567'));
+    expect(await toTheForm()).toEqual(['Nena Cruz', '2', '0917 123 4567']);
 
     fill(field('Your name'), 'Maria');
     await until(() => expect(field('Your name').value).toBe('Maria'));
