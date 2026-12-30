@@ -121,7 +121,13 @@ export function StaffRequestDetail() {
         ) : problem == null ? (
           <Loading />
         ) : (
-          <LoadProblem error={problem} onRetry={load} />
+          <LoadProblem
+            error={problem}
+            onRetry={() => {
+              setFailed(null);
+              load();
+            }}
+          />
         )}
       </div>
     );

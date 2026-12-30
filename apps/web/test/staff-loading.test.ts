@@ -112,6 +112,19 @@ describe('while the server has not answered yet', () => {
     await until(() => expect(all('[role=status]', 'Loading…')).toHaveLength(1));
     expect(pageText()).not.toContain('not on this phone');
   });
+
+  it('a request says it is loading again after "Try again"', async () => {
+    let asked = 0;
+    stubServer((path) => {
+      if (!path.startsWith('/help-requests/')) return {};
+      asked += 1;
+      return asked === 1 ? { status: 500 } : new Promise(() => {});
+    });
+    openScreens({ '/:id': createElement(StaffRequestDetail) }, `/${request().id}`);
+    await until(() => button('Try again').click());
+    await until(() => expect(all('[role=status]', 'Loading…')).toHaveLength(1));
+    expect(pageText()).not.toContain('Could not load this.');
+  });
 });
 
 describe('the dashboard', () => {

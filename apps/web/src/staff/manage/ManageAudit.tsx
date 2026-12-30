@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import type { AuditLogEntry } from '@barangay/shared';
 import { useReference } from '../../hooks/useReference';
-import { AUDIT_PAGE_SIZE, fetchAuditLog } from '../../lib/admin';
+import { AUDIT_PAGE_SIZE, fetchAuditLog, fetchBarangays, fetchFacilities } from '../../lib/admin';
 import { formatClock, formatLongDay, sameDay } from '../../lib/format';
 import { LoadProblem, LoadState, PageTitle, secondaryButton, useServerData } from '../ui';
 import { auditAction, auditChanges, auditSubject, type AuditNames } from './auditWords';
@@ -17,6 +17,9 @@ export default function ManageAudit() {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const { barangays, facilities } = useReference();
+  // The lists on this device leave archived places out; the log still names them.
+  const allBarangays = useServerData(fetchBarangays, []).data ?? [];
+  const allCenters = useServerData(fetchFacilities, []).data ?? [];
   const first = useServerData(() => fetchAuditLog(), []);
   const [older, setOlder] = useState<AuditLogEntry[]>([]);
   const [done, setDone] = useState(false);
@@ -24,8 +27,8 @@ export default function ManageAudit() {
   const [error, setError] = useState<unknown>(null);
   const entries = [...(first.data ?? []), ...older];
   const names: AuditNames = {
-    barangays: new Map(barangays.map((b) => [b.id, b.name])),
-    centers: new Map(facilities.map((f) => [f.id, f.name])),
+    barangays: new Map([...barangays, ...allBarangays].map((b) => [b.id, b.name])),
+    centers: new Map([...facilities, ...allCenters].map((f) => [f.id, f.name])),
   };
   const days: AuditLogEntry[][] = [];
   for (const entry of entries) {
@@ -88,7 +91,9 @@ function Entry({ entry, names }: { entry: AuditLogEntry; names: AuditNames }) {
   const { t, i18n } = useTranslation();
   const subject = auditSubject(entry, names);
   const changes = auditChanges(entry, names, t, i18n.language);
-  const hasRecord = entry.before != null || entry.after != null;
+  // Who removed their information is known only by number, and only the record says it.
+  const about = entry.entityId !== null && entry.entityId !== entry.actorUserId;
+  const hasRecord = about || entry.before != null || entry.after != null;
   return (
     <li className="grid gap-x-6 gap-y-0.5 px-5 py-3.5 lg:grid-cols-[5.5rem_12rem_minmax(0,1fr)]">
       {/* One small line over the entry on a phone, two columns of their own on a laptop. */}

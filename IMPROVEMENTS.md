@@ -86,6 +86,10 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   no longer titled "Add a center", and the front page's name keeps clear of the EN/TL switch on the smallest phones.
   _Tested:_ 2 new tests (`resident-screens.test.ts`, `staff-centers.test.ts`); opened nine wrong or old links and the
   front page at three sizes: no errors.
+- **Four mistakes found by reading all of the changes above again** (31 Dec): the activity log names barangays and
+  centers that were archived since, and keeps the number of a resident who removed their information; a screen reader
+  says the name of a screen that loads slowly; "Try again" on a request shows that it is trying. _Tested:_ 4 new tests
+  (`staff-log.test.ts`, `staff-loading.test.ts`, `screen-name.test.ts`).
 
 ## For you to decide
 

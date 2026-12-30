@@ -119,6 +119,51 @@ describe('the activity log', () => {
     expect(pageText()).toContain('"size": 3');
   });
 
+  it('names a barangay and a center that were archived since', async () => {
+    const archived = { psgcCode: null, centerLat: null, centerLng: null, archived: true };
+    const account = { ...ADMIN_USER, name: 'Ben Cruz' };
+    const entries = [
+      entry({
+        action: 'user.update',
+        before: { ...account, barangayIds: [9] },
+        after: { ...account, barangayIds: [1] },
+      }),
+      entry({
+        action: 'facility.headcount',
+        entityType: 'facility',
+        entityId: '8',
+        before: { headcount: 1 },
+        after: { headcount: 2, delta: 1 },
+      }),
+    ];
+    stubServer((path) => {
+      if (path.startsWith('/audit-logs')) return { body: entries };
+      if (path === '/barangays') return { body: [{ id: 9, name: 'Old Town', ...archived }] };
+      if (path === '/facilities') {
+        return { body: [{ ...center, id: 8, name: 'Old Gym', archived: true }] };
+      }
+      return noSignal();
+    });
+    openScreens({ '/': createElement(ManageAudit) }, '/');
+    await until(() => expect(pageText()).toContain('Counted people: Old Gym'));
+    await until(() => expect(pageText()).toContain('Old Town'));
+  });
+
+  it('keeps the number of a resident who removed their information', async () => {
+    await openLog([
+      entry({
+        action: 'resident.erase',
+        entityType: 'resident',
+        entityId: 'resident-77',
+        actorUserId: null,
+        actorName: null,
+      }),
+      entry({}),
+    ]);
+    expect(pageText()).toContain('"id": "resident-77"');
+    expect(all('details', /./)).toHaveLength(1); // none for a plain sign-in
+  });
+
   it('has words for everything the server records', () => {
     const server = join(__dirname, '../../api/src');
     const files = readdirSync(server, { recursive: true, encoding: 'utf8' });

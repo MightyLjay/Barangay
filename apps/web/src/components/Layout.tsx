@@ -35,20 +35,35 @@ export function Layout() {
   );
 }
 
-const TITLE_AFTER_MS = 300; // the new screen has put its name on the browser's tab by then
+const TITLE_AFTER_MS = 300; // most screens have put their name on the browser's tab by then
 
-/** The page isn't loaded again for a new screen, so a screen reader would say nothing: this does. */
-function ScreenName() {
+/**
+ * The page isn't loaded again for a new screen, so a screen reader would say nothing: this does. A
+ * screen that is still loading gets its name later, and is said then.
+ */
+export function ScreenName() {
   const { pathname } = useLocation();
-  const last = useRef(pathname);
+  const first = useRef(pathname);
   const [name, setName] = useState('');
   useEffect(() => {
-    if (last.current === pathname) return;
-    const timer = window.setTimeout(() => {
-      last.current = pathname;
-      setName(document.title);
-    }, TITLE_AFTER_MS);
-    return () => window.clearTimeout(timer);
+    if (first.current === pathname) return;
+    first.current = '';
+    let timer: number | undefined;
+    const say = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(
+        // Without the number of new requests: that changes while the screen stays the same.
+        () => setName(document.title.replace(/^\(\d+\) /, '')),
+        TITLE_AFTER_MS,
+      );
+    };
+    say();
+    const titles = new MutationObserver(say);
+    titles.observe(document.head, { childList: true, characterData: true, subtree: true });
+    return () => {
+      titles.disconnect();
+      window.clearTimeout(timer);
+    };
   }, [pathname]);
   return (
     <p aria-live="polite" className="sr-only">
