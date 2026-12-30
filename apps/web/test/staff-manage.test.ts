@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Incident } from '@barangay/shared';
+import i18n from '../src/i18n';
 import { db } from '../src/lib/db';
 import ManageBarangays from '../src/staff/manage/ManageBarangays';
 import ManageHotlines from '../src/staff/manage/ManageHotlines';
@@ -106,6 +107,28 @@ it('a hotline number without digits is not saved', async () => {
   button('Save').click();
   await until(() => expect(document.activeElement).toBe(field('Number')));
   expect(calls.filter((call) => call.body)).toEqual([]);
+});
+
+it('what is wrong with a field is said until it changes, and again if it is still wrong', async () => {
+  stubServer((path) => (path === '/hotlines' ? { body: [] } : noSignal()));
+  openScreens({ '/': createElement(ManageHotlines) }, '/');
+  await until(() => button('Add hotline'));
+  button('Add hotline').click();
+  await until(() => field('Number'));
+  const marked = () => [field('Name'), field('Number')].map((f) => f.getAttribute('aria-invalid'));
+  const says = (text: string) => pageText().split(text).length - 1;
+  button('Save').click();
+  await until(() => expect(marked()).toEqual(['true', 'true']));
+  const [name, number] = [i18n.t('manage.required'), i18n.t('manage.hotlineNumberInvalid')];
+  expect([says(name), says(number)]).toEqual([1, 1]);
+
+  fill(field('Number'), '---');
+  await until(() => expect(marked()).toEqual(['true', 'false']));
+  expect([says(name), says(number)]).toEqual([1, 0]);
+
+  button('Save').click();
+  await until(() => expect(marked()).toEqual(['true', 'true']));
+  expect([says(name), says(number)]).toEqual([1, 1]);
 });
 
 describe('two admins editing at once', () => {

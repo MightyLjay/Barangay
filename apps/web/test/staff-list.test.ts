@@ -265,6 +265,15 @@ describe('the request list', () => {
     await until(() => expect(rows()).toBe(100));
   });
 
+  it('says without signal how old the list on this phone is', async () => {
+    stubServer(noSignal);
+    await db.staffSession.update('me', { listFetchedAt: Date.now() - 45 * 60_000 });
+    reportReachable(false);
+    openScreens(screens, '/staff');
+    await until(() => expect(pageText()).toContain('No connection'));
+    expect(pageText()).toContain('List updated 45 min');
+  });
+
   it('names a barangay that was archived while its requests are open', async () => {
     reportReachable(true);
     const old = { id: 9, name: 'San Roque', psgcCode: null, centerLat: null, centerLng: null };

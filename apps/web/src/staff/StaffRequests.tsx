@@ -204,13 +204,11 @@ export function StaffRequests() {
     <p className="flex items-center gap-2 text-sm text-ink-2 sm:min-h-11 lg:flex-1 lg:basis-96">
       {!online && <WifiOff aria-hidden="true" className="size-4 shrink-0" />}
       <span>
-        {!online
-          ? t('staff.offlineList')
-          : session.listFetchedAt
-            ? t('staff.updated', {
-                time: formatRelativeTime(session.listFetchedAt, i18n.language),
-              })
-            : t('staff.notUpdated')}
+        {/* A phone has the strip that says so at the top, and no room for it here. */}
+        {!online && !phone && <>{t('staff.offlineList')} </>}
+        {session.listFetchedAt
+          ? t('staff.updated', { time: formatRelativeTime(session.listFetchedAt, i18n.language) })
+          : t('staff.notUpdated')}
         {!phone && tab === 'open' && shown.length > 0 && <> · {t('staff.orderHint')}</>}
         {/* On a phone the filters are folded away, so say what they leave out. */}
         {phone && filtering && (
@@ -402,9 +400,10 @@ export function StaffRequests() {
           ))}
         </div>
         {phone ? (
-          // Under the two lists, not beside them: Tagalog words leave no room for all three.
+          // Under the two lists, not beside them: Tagalog words leave no room for all three. On the
+          // smallest phones the button goes below the note too.
           <>
-            <div className="min-w-0 flex-1">{stamp}</div>
+            <div className="min-w-32 flex-1">{stamp}</div>
             <button
               type="button"
               aria-expanded={optionsOpen}

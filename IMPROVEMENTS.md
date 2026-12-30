@@ -67,6 +67,11 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   A map link pasted as the landmark, or a very long name or note, also pushed the whole page of a request off the side of
   a phone; it now wraps. _Tested:_ 2 new tests (`push.test.ts`, `help.test.ts`) that fail on the old way; the pasted
   link test in `resident.spec.ts` now also opens the request as a responder, at four widths.
+- **Staff forms stop saying "Fill this in" about a field that is filled in** (31 Dec): the message now goes when the field
+  changes, and comes back on Save if it is still wrong. Without signal, the request list says how old it is ("List
+  updated 45 min ago"); before, that was missing just when it matters, and on a phone the note was a strip six lines
+  tall. _Tested:_ 2 new tests (`staff-manage.test.ts`, `staff-list.test.ts`); walked the demo with the signal off, as a
+  resident and as an admin, on a phone in Tagalog and on a desktop in English: nothing sent was lost, no errors.
 
 ## For you to decide
 

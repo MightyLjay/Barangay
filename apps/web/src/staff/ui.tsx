@@ -8,6 +8,7 @@ import {
   useState,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -73,20 +74,27 @@ export function PageTitle({
 export function Field({
   label,
   hint,
-  error,
+  error: found,
   children,
 }: {
   label: string;
   hint?: string;
   error?: string;
-  children: ReactElement<{ id?: string; 'aria-describedby'?: string }>;
+  children: ReactElement<{
+    id?: string;
+    value?: unknown;
+    'aria-describedby'?: string;
+    'aria-invalid'?: boolean;
+  }>;
 }) {
   const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const error = useUntilChanged(found, children.props.value, box);
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div ref={box} className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-base font-semibold">
         {label}
       </label>
@@ -95,10 +103,31 @@ export function Field({
           {hint}
         </p>
       )}
-      {cloneElement(children, { id, 'aria-describedby': describedBy })}
+      {cloneElement(children, {
+        id,
+        'aria-describedby': describedBy,
+        ...(found && { 'aria-invalid': Boolean(error) }),
+      })}
       {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   );
+}
+
+/** A message is about what was in the field: it goes when that changes, until the form is sent again. */
+function useUntilChanged(
+  error: string | undefined,
+  value: unknown,
+  field: RefObject<HTMLElement | null>,
+) {
+  const [about, setAbout] = useState<{ error?: string; value: unknown } | null>({ error, value });
+  if (!about || about.error !== error) setAbout({ error, value });
+  useEffect(() => {
+    const form = field.current?.closest('form');
+    const onSubmit = () => setAbout(null);
+    form?.addEventListener('submit', onSubmit);
+    return () => form?.removeEventListener('submit', onSubmit);
+  }, [field]);
+  return !about || about.value === value ? error : undefined;
 }
 
 /**

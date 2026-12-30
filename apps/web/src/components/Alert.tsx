@@ -29,7 +29,7 @@ export function Alert({ tone, icon: Icon, children, actions }: Props) {
         strokeWidth={2.25}
       />
       {/* A minimum, so a wide button goes below instead of squeezing the text to a word per line. */}
-      <p className="min-w-32 flex-1 text-base leading-snug font-medium">{children}</p>
+      <p className="min-w-32 flex-1 text-base leading-snug font-medium break-words">{children}</p>
       {actions && <div className="flex gap-2">{actions}</div>}
     </div>
   );
