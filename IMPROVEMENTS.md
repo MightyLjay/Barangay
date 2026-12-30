@@ -126,6 +126,12 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   answers, Home shows both halves of the court next to each other, and the bars are lower. _Tested:_ 3 new tests in
   `phone-width.spec.ts` (three phone sizes, in Tagalog); looked at every main screen sideways. The width tests now also
   catch words cut by the part they stand in.
+- **High contrast mode shows what is chosen** (31 Dec): Windows' high contrast takes every background away, and that was
+  all that told EN from TL, Open from Closed, or where you are in the menu. These now use the color the person set for
+  it. _Tested:_ 1 new test in `e2e/high-contrast.spec.ts`; looked at the main screens in that mode. The same round
+  found nothing wrong with: the language switched halfway through every form, the printed report, asking for help with
+  the keyboard alone, about 3,000 random taps (some with the signal coming and going) and 2,000 odd requests to the
+  server.
 
 ## For you to decide
 
@@ -139,6 +145,8 @@ Ideas that are bigger, change what the product promises, or need a setting. Noth
   tap it if the app made a link of map addresses only (a link to anywhere else, typed by a stranger, should stay text).
 - **An accessibility check in the tests** (`axe-core`, free): this round's scan used a copy from another project. Adding
   it to this one is one more development tool to download.
+- **Test in Safari and Firefox too** (free): the browser tests run in Chrome only, and iPhones use Safari. It needs a
+  download of their test versions (`npx playwright install webkit firefox`, a few hundred MB), so that is your call.
 
 ## Stuck or left
 

@@ -221,6 +221,24 @@ select {
   }
 }
 
+/*
+ * Windows' high contrast takes every background away, and here the background is what marks a choice:
+ * the language, a tab, the place in the menu. These keep one, in the colors the person chose for it.
+ */
+@media (forced-colors: active) {
+  :is([aria-pressed='true'], [aria-selected='true'], [aria-current='page']),
+  label:has(> input.sr-only:checked),
+  [aria-checked='true'] > span:last-child {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    * {
+      background: none;
+      color: inherit;
+    }
+  }
+}
+
 /* Printing (the staff situation report): white paper, A4, the app's frame hidden by print:hidden. */
 @media print {
   @page {
