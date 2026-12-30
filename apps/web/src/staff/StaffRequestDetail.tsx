@@ -53,6 +53,7 @@ import {
   secondaryButton,
   usePause,
   useSaveOnPhone,
+  useNoAnswer,
 } from './ui';
 
 const POLL_MS = 30_000;
@@ -88,6 +89,7 @@ export function StaffRequestDetail() {
   const outbox = useStaffOutbox();
   const barangayName = useBarangayName(request ? [request.barangayId] : []);
   const online = useConnectivity();
+  const noAnswer = useNoAnswer();
   useNow(30_000);
 
   const [failed, setFailed] = useState<{ id: string; error: unknown } | null>(null);
@@ -336,9 +338,7 @@ export function StaffRequestDetail() {
                 key={`duplicate-${request.id}`}
                 requestId={request.id}
                 other={{ id: request.possibleDuplicateOf, ref: request.possibleDuplicateRef }}
-                blocked={
-                  !online ? t('staff.needsInternet') : session?.expired ? t('staff.expired') : null
-                }
+                blocked={!online ? noAnswer : session?.expired ? t('staff.expired') : null}
               />
             )}
 

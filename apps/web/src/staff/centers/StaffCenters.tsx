@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '../../components/Field';
-import { Minus, Pencil, Plus, WifiOff } from 'lucide-react';
+import { Minus, Pencil, Plus } from 'lucide-react';
 import {
   FACILITY_KINDS,
   FACILITY_STATUSES,
@@ -11,7 +11,6 @@ import {
   type FacilityKind,
   type FacilityStatus,
 } from '@barangay/shared';
-import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
@@ -21,6 +20,7 @@ import { formatCount, formatRelativeTime } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import {
   LoadState,
+  NotConnected,
   PageTitle,
   card,
   choice,
@@ -77,11 +77,7 @@ export default function StaffCenters() {
         }
       />
 
-      {!online && (
-        <Alert tone="warning" icon={WifiOff}>
-          {t('staff.needsInternet')}
-        </Alert>
-      )}
+      {!online && <NotConnected stale={list.data !== undefined} />}
       {online && <LoadState from={list} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -11,6 +11,7 @@ import { refreshReference } from '../../lib/sync';
 import {
   Field,
   Loading,
+  NotConnected,
   PageTitle,
   card,
   focusFirstError,
@@ -79,8 +80,7 @@ export default function ManageOrganization() {
       />
       {notice}
       {/* Empty fields would read as details nobody has filled in. */}
-      {!org &&
-        (online ? <Loading /> : <p className="text-base text-ink-2">{t('staff.needsInternet')}</p>)}
+      {!org && (online ? <Loading /> : <NotConnected />)}
       <form
         onSubmit={submit}
         noValidate

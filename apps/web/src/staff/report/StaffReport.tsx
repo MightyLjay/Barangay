@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Printer, WifiOff } from 'lucide-react';
-import { Alert } from '../../components/Alert';
+import { Printer } from 'lucide-react';
 import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime } from '../../lib/format';
 import { useBarangayName, useMyCenters, useStaffSession } from '../hooks';
-import { LoadState, PageTitle, card, primaryButton, useServerData } from '../ui';
+import { LoadState, NotConnected, PageTitle, card, primaryButton, useServerData } from '../ui';
 import { Figures, PerHour, AckTimes } from './charts';
 import { ByBarangay, ByNeed, Centers } from './tables';
 
@@ -76,11 +75,7 @@ export default function StaffReport() {
         </label>
       )}
 
-      {!online && !data && (
-        <Alert tone="warning" icon={WifiOff}>
-          {t('staff.needsInternet')}
-        </Alert>
-      )}
+      {!online && !data && <NotConnected />}
       {online && <LoadState from={summary} onRetry={loadAll} />}
 
       {data && (

@@ -12,12 +12,12 @@ import {
 } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, CircleCheck, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, CircleCheck, CloudOff, TriangleAlert, WifiOff } from 'lucide-react';
 import { ApiError, NetworkError } from '../lib/api';
 import { Alert } from '../components/Alert';
 import { FieldError } from '../components/Field';
 import { LABEL } from '../components/formStyles';
-import { useConnectivity } from '../hooks/useConnectivity';
+import { useConnectivity, useDeviceOnline } from '../hooks/useConnectivity';
 import { useNameScreen } from './screenName';
 
 /** Shared pieces for the staff screens, in the same look as the residents' (apps/web/DESIGN.md). */
@@ -172,11 +172,36 @@ export function useFocusOnOpen() {
   return form;
 }
 
+/**
+ * Why the server gave no answer. A phone with internet and a server that is still starting (a free
+ * host sleeps) is not "no internet": someone would go looking for a signal they already have.
+ */
+export function useNoAnswer(): string {
+  const { t } = useTranslation();
+  return useDeviceOnline() ? t('staff.serverSilent') : t('staff.needsInternet');
+}
+
+/** In the place of what only the server knows. It loads by itself when there is an answer. */
+export function NotConnected({ stale = false }: { stale?: boolean }) {
+  const { t } = useTranslation();
+  const phoneOnline = useDeviceOnline();
+  return (
+    <Alert tone="warning" icon={phoneOnline ? CloudOff : WifiOff}>
+      {stale
+        ? t('dashboard.offlineStale')
+        : phoneOnline
+          ? t('staff.serverWaiting')
+          : t('staff.needsInternet')}
+    </Alert>
+  );
+}
+
 /** Turns an API failure into one sentence the person can act on. `other` is for unknown ones. */
 export function useErrorMessage(other?: string) {
   const { t } = useTranslation();
+  const noAnswer = useNoAnswer();
   return (error: unknown): string => {
-    if (error instanceof NetworkError) return t('staff.needsInternet');
+    if (error instanceof NetworkError) return noAnswer;
     if (error instanceof ApiError) {
       switch (error.code) {
         case 'unauthorized':

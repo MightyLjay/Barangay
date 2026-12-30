@@ -9,6 +9,7 @@ import { inputClass, labelClass } from '../components/formStyles';
 import { useDeviceOnline } from '../hooks/useConnectivity';
 import { useReference } from '../hooks/useReference';
 import { ApiError, NetworkError } from '../lib/api';
+import { deviceOnline } from '../lib/connectivity';
 import { signIn, signInDemo } from '../lib/staff';
 import { useStaffOutbox, useStaffSession } from './hooks';
 import { primaryButton } from './ui';
@@ -46,7 +47,8 @@ function DemoSignIn() {
       if (signedIn && here.current)
         navigate(role === 'admin' ? '/staff/dashboard' : '/staff', { replace: true });
     } catch (err) {
-      if (err instanceof NetworkError) setError(t('staff.loginOffline'));
+      if (err instanceof NetworkError)
+        setError(t(deviceOnline() ? 'staff.serverSilent' : 'staff.loginOffline'));
       else if (err instanceof ApiError && err.status === 429) setError(t('staff.tooManyAttempts'));
       else setError(t('staff.loginFailed'));
     } finally {
@@ -136,7 +138,7 @@ export function StaffLogin() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { loaded, meta } = useReference();
-  const deviceOnline = useDeviceOnline();
+  const phoneOnline = useDeviceOnline();
   const { session } = useStaffSession();
   const { events, logs } = useStaffOutbox();
   const waiting = [...events, ...logs].filter((op) => op.state === 'pending').length;
@@ -156,7 +158,8 @@ export function StaffLogin() {
       await signIn(emailValue.trim(), password);
       navigate('/staff', { replace: true });
     } catch (err) {
-      if (err instanceof NetworkError) setError(t('staff.loginOffline'));
+      if (err instanceof NetworkError)
+        setError(t(deviceOnline() ? 'staff.serverSilent' : 'staff.loginOffline'));
       else if (err instanceof ApiError && err.status === 401)
         setError(t('staff.invalidCredentials'));
       else if (err instanceof ApiError && err.status === 429) setError(t('staff.tooManyAttempts'));
@@ -176,7 +179,7 @@ export function StaffLogin() {
           </p>
         )}
 
-        {loaded && !meta && deviceOnline && <ServerStarting />}
+        {loaded && !meta && phoneOnline && <ServerStarting />}
 
         {meta?.demo && (
           <>

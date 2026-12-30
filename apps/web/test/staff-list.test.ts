@@ -271,7 +271,7 @@ describe('the request list', () => {
     await db.staffSession.update('me', { listFetchedAt: Date.now() - 45 * 60_000 });
     reportReachable(false);
     openScreens(screens, '/staff');
-    await until(() => expect(pageText()).toContain('No connection'));
+    await until(() => expect(pageText()).toContain('Showing the list saved on this phone.'));
     expect(pageText()).toContain('List updated 45 min');
   });
 

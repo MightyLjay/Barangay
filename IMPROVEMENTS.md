@@ -107,6 +107,11 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   on this phone". Now they are kept as soon as a responder has signed in, and a new version brings its own along.
   Residents still never download them. _Tested:_ 1 new browser test in `offline.spec.ts`, 5 new web tests
   (`staff-files.test.ts`); in a real browser: first visit, then no signal; and a new version arriving, then no signal.
+- **Staff screens no longer blame the internet when it is the server that sleeps** (31 Dec): with good Wi-Fi and the free
+  server still waking up, they said "Needs internet." Now: "The server is not answering yet. When it does, this screen
+  fills in by itself." Without internet the old words stay. _Tested:_ 1 new test and 3 updated ones in
+  `staff-loading.test.ts` and `staff-list.test.ts`; opened every staff screen with a server that hangs, answers with
+  an error page, or answers with a Wi-Fi sign-in page.
 
 ## For you to decide
 

@@ -1,19 +1,26 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { FileBarChart, RefreshCw, WifiOff } from 'lucide-react';
+import { FileBarChart, RefreshCw } from 'lucide-react';
 import { WindSignalTag } from './WindSignalTag';
 import { OPEN_HELP_STATUSES, effectiveFacilityStatus } from '@barangay/shared';
-import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
-import { useConnectivity } from '../../hooks/useConnectivity';
+import { useConnectivity, useDeviceOnline } from '../../hooks/useConnectivity';
 import { useNow, useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime, formatElapsed, formatRelativeTime } from '../../lib/format';
 import { refreshStaffList } from '../../lib/staff';
 import { useBarangayName, useMyCenters, useStaffRequests } from '../hooks';
 import { useNameScreen } from '../screenName';
-import { LoadState, card, primaryButton, secondaryButton, usePolling, useServerData } from '../ui';
+import {
+  LoadState,
+  NotConnected,
+  card,
+  primaryButton,
+  secondaryButton,
+  usePolling,
+  useServerData,
+} from '../ui';
 import type { MapPin } from './DashboardMap';
 import { SectionHead, KpiRow, Attention } from './figures';
 import { StatusSplit, ByNeed, MapLegend, BarangayTable, CenterList } from './tables';
@@ -33,6 +40,7 @@ export default function StaffDashboard() {
   const lang = i18n.language;
   const navigate = useNavigate();
   const online = useConnectivity();
+  const phoneOnline = useDeviceOnline(); // the map's pictures come from another server
   const { barangays } = useReference();
   const requests = useStaffRequests();
   useNow(POLL_MS);
@@ -172,11 +180,7 @@ export default function StaffDashboard() {
           </label>
         )}
 
-        {!online && (
-          <Alert tone="warning" icon={WifiOff}>
-            {data ? t('dashboard.offlineStale') : t('staff.needsInternet')}
-          </Alert>
-        )}
+        {!online && <NotConnected stale={data !== undefined} />}
         {online && <LoadState from={summary} onRetry={refreshAll} />}
 
         {data && (
@@ -194,7 +198,7 @@ export default function StaffDashboard() {
                     )
                   }
                 />
-                {online ? (
+                {phoneOnline ? (
                   <Suspense
                     fallback={<div className="h-[26rem] rounded-md bg-wash lg:h-[34rem]" />}
                   >

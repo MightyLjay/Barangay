@@ -31,11 +31,20 @@ describe('a staff screen that could not load', () => {
     let signal = false;
     stubServer((path) => (signal && path === '/facilities' ? { body: [] } : noSignal()));
     openScreens(centers, '/');
-    await until(() => expect(pageText()).toContain('Needs internet.'));
+    await until(() => expect(pageText()).toContain('The server is not answering yet.'));
     signal = true;
     reportReachable(true);
     await until(() => expect(pageText()).toContain('None listed here yet.'));
-    expect(pageText()).not.toContain('Needs internet.');
+    expect(pageText()).not.toContain('The server is not answering yet.');
+  });
+
+  it('says "internet" only when it is the phone that has none', async () => {
+    const phone = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    stubServer(noSignal);
+    openScreens(centers, '/');
+    await until(() => expect(pageText()).toContain('Needs internet.'));
+    expect(pageText()).not.toContain('The server is not answering');
+    phone.mockRestore();
   });
 
   it('can be tried again after a server error', async () => {
@@ -131,7 +140,7 @@ describe('the dashboard', () => {
   it('does not say there is no emergency before it knows', async () => {
     stubServer(noSignal);
     openScreens({ '/': createElement(StaffDashboard) }, '/');
-    await until(() => expect(pageText()).toContain('Needs internet.'));
+    await until(() => expect(pageText()).toContain('The server is not answering yet.'));
     expect(document.querySelector('h2')!.textContent).toBe('Dashboard');
     expect(pageText()).not.toContain('No emergency declared');
   });

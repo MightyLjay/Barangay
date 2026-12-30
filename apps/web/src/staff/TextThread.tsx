@@ -12,7 +12,7 @@ import { FieldError } from '../components/Field';
 import { ApiError, NetworkError } from '../lib/api';
 import { formatDateTime } from '../lib/format';
 import { fetchTexts, sendText } from '../lib/staff';
-import { LoadFailed, Loading, primaryButton, useErrorMessage } from './ui';
+import { LoadFailed, Loading, primaryButton, useErrorMessage, useNoAnswer } from './ui';
 
 const POLL_MS = 30_000;
 
@@ -24,6 +24,7 @@ const POLL_MS = 30_000;
 export function TextThread({ requestId, online }: { requestId: string; online: boolean }) {
   const { t, i18n } = useTranslation();
   const errorMessage = useErrorMessage();
+  const noAnswer = useNoAnswer();
   const ids = useId();
   const [data, setData] = useState<HelpRequestTextsResponse | null>(null);
   const [problem, setProblem] = useState<unknown>(null);
@@ -81,7 +82,7 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
 
       {!data ? (
         !online ? (
-          <p className="text-base text-ink-2">{t('thread.offline')}</p>
+          <p className="text-base text-ink-2">{noAnswer}</p>
         ) : problem == null ? (
           <Loading />
         ) : (
@@ -129,7 +130,7 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
                 {busy ? t('thread.sending') : t('thread.send')}
               </button>
             </div>
-            {!online && <p className="text-sm text-ink-2">{t('thread.offline')}</p>}
+            {!online && <p className="text-sm text-ink-2">{noAnswer}</p>}
             {error && <FieldError>{error}</FieldError>}
           </div>
         ) : (
