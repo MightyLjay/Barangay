@@ -6,7 +6,9 @@ import { ADMIN, RESPONDER } from './accounts';
 
 /** A short unique tag, so every test's data can be told apart in the shared database. */
 export function uniqueTag(prefix: string): string {
-  return `${prefix} ${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+  const code = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+  // In short pieces: a "word" of 12 letters doesn't fit on the narrowest screens.
+  return `${prefix} ${code.match(/.{1,4}/g)!.join(' ')}`;
 }
 
 /** Registers this browser as a resident: privacy notice, then name and barangay. */

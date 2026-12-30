@@ -84,8 +84,8 @@ export function HelpScreen({
             id="question"
             ref={heading}
             tabIndex={-1}
-            // "nangangailangan" fits on one line of a small phone.
-            className="max-w-[9em] text-title outline-none max-sm:text-[clamp(1.25rem,9vw,2.5rem)] low:text-[4.4vw] focus-visible:shadow-none lg:text-[clamp(3rem,5.4vw,5rem)]"
+            // "nangangailangan" fits on one line: of a small phone, and of this half on a laptop.
+            className="max-w-[9em] text-title outline-none max-sm:text-[clamp(1.25rem,9vw,2.5rem)] low:text-[4.4vw] focus-visible:shadow-none lg:text-[clamp(3rem,5.4vw,5rem)] lg:[&:lang(tl)]:text-[min(4.7vw-0.75rem,5rem)]"
           >
             {question}
           </h2>

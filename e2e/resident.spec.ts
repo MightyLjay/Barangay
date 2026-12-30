@@ -294,7 +294,9 @@ test.describe('resident', () => {
       for (const [width, height] of [
         [375, 812],
         [320, 568],
+        [1024, 768],
         [1280, 720],
+        [1920, 1080],
       ] as const) {
         await page.setViewportSize({ width, height });
         await page.goto('/help');

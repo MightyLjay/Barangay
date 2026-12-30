@@ -150,6 +150,12 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
 - **Mobile numbers as people write them** (31 Dec): "0917 123 4567" instead of "+639171234567" on the responder's Call
   button, in the text conversation, in a request's details, and in every form that fills a number in. It is still dialled
   and saved in full. _Tested:_ 1 new web test, more checks in `resident-screens.test.ts` and `staff-manage.test.ts`.
+- **Two Tagalog questions cut off on laptops** (31 Dec, also on the live site): in Request Help,
+  "nangangailangan" ran past the red half on screens from 1,024 to 1,920 px wide, and "matatawagan?" up to 1,536 px. The
+  letters now follow the width of that half. Found by running every browser test again: a check from the round on large
+  text caught it. The same run showed that made-up codes from one test could fail another; they are shorter now.
+  _Tested:_ the test of every question also runs at 1,024 and 1,920 px; every other screen checked by hand-written script
+  at four laptop widths, in both languages, with nothing else cut.
 
 ## For you to decide
 
