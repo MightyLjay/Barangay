@@ -25,7 +25,7 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 28 December       | Words stay on their buttons on every phone width, checked by tests in both languages                    |
 | 28 December       | A file missing in the seconds after a release is asked for again: nobody has to reload                  |
 
-**Tests:** 258 API tests, 230 web tests, 69 end-to-end tests (101 runs).
+**Tests:** 258 API tests, 230 web tests, 72 end-to-end tests (105 runs).
 
 ## Phase 1 checklist
 

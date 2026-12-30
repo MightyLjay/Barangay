@@ -227,7 +227,7 @@ export function StaffRequests() {
     </p>
   );
   const filters = (
-    <div className="flex w-full gap-2.5 max-sm:flex-col sm:w-auto sm:[&>label]:w-52">
+    <div className="flex w-full gap-2.5 max-sm:flex-col sm:w-auto sm:[&>label]:w-56">
       <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">
         <span className="sr-only">{t('staff.filterType')}</span>
         <select

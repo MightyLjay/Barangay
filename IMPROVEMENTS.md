@@ -25,6 +25,23 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   forwards and backwards; 10 screens walked by hand at 2 sizes.
 - **Tests that failed only because the computer was busy** (31 Dec): the longest lists and the test servers get more
   time. What they check is the same.
+- **The report's chart of requests per hour** (31 Dec): its numbers shrank with the picture, to about 5 px on a phone.
+  They now keep the size of the text around them, on phones and on paper; there are fewer times under a narrow chart; an
+  emergency of several days shows the day too. _Tested:_ new `report-chart.spec.ts` (four lengths of emergency, 8 widths
+  and paper, both languages: none too small, over another or cut off).
+- **Cancelling, and putting a mistake right** (31 Dec): after "Yes, cancel the request" the question only disappeared;
+  "Cancelled" stood at the top, out of sight. The page now goes there. An error under a field goes away as soon as it is
+  corrected, not only at the next press of the button, and the reason for a wrong mobile number no longer hides behind
+  Send on a phone. _Tested:_ 1 new and 2 longer tests in `resident.spec.ts`, on desktop and phone.
+- **Icons squeezed beside long words, and two staff screens on a phone** (31 Dec): on phones, mostly in Tagalog, 31 icons
+  on 9 screens were pressed thin or, on "+ Dumating", gone. Icons now keep their shape and the words wrap. "Log a request"
+  without a kind of help jumped to the top without a word, because the message stood below the list; it is on top now.
+  The headcount's Arrived and Left stand side by side, and each relief supply has its list under its name instead of
+  sometimes beside it. _Tested:_ `phone-width.spec.ts` now also looks at icons, on 13
+  screens at 7 widths in both languages; 1 new test in `staff-work.spec.ts`.
+- **Lists that cut off their words on laptops and tablets** (31 Dec): the center form cut both its lists at 1,280 and
+  1,366 px ("Evacuation cen…"), and in Tagalog the filters above the requests and on the centers page were a few pixels short.
+  _Tested:_ `laptop-width.spec.ts` now also looks for cut words, on 8 screens at 10 widths in both languages.
 
 ## For you to decide
 
@@ -32,9 +49,13 @@ Ideas that are bigger, change what the product promises, or need a setting. Noth
 
 - The open questions in [AUDIT.md](AUDIT.md#questions-for-you) still stand. The ones people would notice first: keep a
   draft of the help form when the phone closes the browser (13), and "Undo" for a wrong status (5).
+- **"Another center, not in this list"** under I'm safe: someone in a church or school that is not on the list yet has to
+  pick a wrong center or "another safe place". The server already takes it; it needs one new line of Tagalog from you.
 - **An accessibility check in the tests** (`axe-core`, free): this round's scan used a copy from another project. Adding
   it to this one is one more development tool to download.
 
 ## Stuck or left
 
-- Nothing yet.
+- The browser tests' own page server stopped twice partway through a run ("connection refused"). Windows logged "low on
+  virtual memory" the second time, with a game and other work running. Run them with little else open; the runs in GitHub
+  are not affected.
