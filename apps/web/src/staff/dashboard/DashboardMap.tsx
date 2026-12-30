@@ -115,7 +115,7 @@ export default function DashboardMap(props: Props) {
       const color = FACILITY_COLORS[effectiveFacilityStatus(facility)];
       const icon = L.divIcon({
         className: '',
-        iconSize: [18, 18],
+        iconSize: [32, 32], // room for a thumb around the 18 px square
         // Square = place; circle = request. Shape, not only color, tells them apart.
         html: facilityMarker(color),
       });
@@ -128,7 +128,7 @@ export default function DashboardMap(props: Props) {
     for (const pin of pins) {
       L.circleMarker([pin.lat, pin.lng], {
         pane: 'requests',
-        radius: 9,
+        radius: 11,
         color: '#13211c', // an ink ring: the yellow and the light green would be lost on the map
         weight: 2.5,
         fillColor: STATUS_COLORS[pin.status],
@@ -159,7 +159,7 @@ export default function DashboardMap(props: Props) {
   return (
     <div
       ref={container}
-      role="region"
+      role="group"
       aria-label={props.label}
       // Someone is looking around: the view is theirs from now on.
       onPointerDown={() => {
@@ -180,6 +180,7 @@ function facilityMarker(color: string): HTMLElement {
     display: 'block',
     width: '18px',
     height: '18px',
+    margin: '7px', // in the middle of its 32 px
     borderRadius: '3px',
     background: color,
     border: '2px solid #fff',

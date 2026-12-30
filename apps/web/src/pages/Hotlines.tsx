@@ -96,10 +96,7 @@ export function Hotlines() {
       band={
         <a
           href="tel:911"
-          aria-label={t('hotlines.callAria', {
-            label: t('emergency.hotlineLabel'),
-            number: '911',
-          })}
+          aria-label={t('emergency.callAria')}
           className="group flex items-center justify-between gap-4 rounded-md bg-white px-5 py-3 text-help xl:px-7 xl:py-6"
         >
           <span className="flex min-w-0 flex-col">

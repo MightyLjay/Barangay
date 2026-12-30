@@ -4,7 +4,8 @@ import { setLanguage } from '../i18n';
 
 /**
  * EN | TL. It takes its color from the header, which is ink on white and white on paint. The
- * accessible name is always the full language name, in that language.
+ * accessible name is the letters on the button, for who says them aloud to press it, and then the
+ * full name of the language, in that language.
  */
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
@@ -21,7 +22,7 @@ export function LanguageSwitcher() {
             key={lang}
             type="button"
             aria-pressed={active}
-            aria-label={t(`language.${lang}`)}
+            aria-label={`${t(`language.${lang}Short`)}, ${t(`language.${lang}`)}`}
             lang={lang}
             onClick={() => setLanguage(lang)}
             // The pill is 36 px tall; the touch area around each half is 44.

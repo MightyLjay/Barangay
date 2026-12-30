@@ -13,7 +13,8 @@ export function DemoBanner() {
   if (!meta?.demo) return null;
 
   return (
-    <div
+    <aside
+      aria-label={t('demo.label')}
       data-dark
       className="flex items-center justify-between gap-3 bg-ink py-0.5 pr-1 pl-4 text-white sm:pr-3 sm:pl-6 lg:pr-5 lg:pl-8 print:hidden"
     >
@@ -27,6 +28,6 @@ export function DemoBanner() {
         <span className="hidden sm:inline">{t('demo.banner')}</span>
       </p>
       <SignalSwitch />
-    </div>
+    </aside>
   );
 }

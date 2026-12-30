@@ -63,8 +63,19 @@ it('shows requests that arrive after the centers, unless someone is already look
 it('stays where someone moved it', async () => {
   await draw([], [center]);
   page
-    .querySelector('[role=region]')!
+    .querySelector('[role=group]')!
     .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   await draw([pin('a', 15)], [center]);
   expect(fit).toHaveBeenCalledTimes(1);
+});
+
+it('gives a thumb room around a center’s small square', async () => {
+  // A map draws its markers once it looks somewhere.
+  fit.mockImplementation(function (this: L.Map) {
+    return this.setView([14, 121], 14);
+  });
+  await draw([], [center]);
+  const marker = page.querySelector<HTMLElement>('.leaflet-marker-icon')!;
+  expect(marker.title).toBe('Gym');
+  expect([marker.style.width, marker.style.height]).toEqual(['32px', '32px']);
 });

@@ -514,7 +514,7 @@ function SentAlert({
   }
 
   return (
-    <li className={`${card} flex flex-col gap-2 ${withdrawn ? 'opacity-80' : ''}`}>
+    <li className={`${card} flex flex-col gap-2`}>
       <div ref={top} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-sm text-ink-2">
           {formatDateTime(alert.createdAt, lang)}

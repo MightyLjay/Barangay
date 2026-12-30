@@ -45,6 +45,7 @@ function Notices() {
 }
 
 function ResidentFrame() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const asking = pathname === '/help';
   const home = pathname === HOME_PATH;
@@ -56,6 +57,11 @@ function ResidentFrame() {
         <DemoBanner />
         <Notices />
         {/* The questions of Request Help bring their own way back on phones. */}
+        {asking && (
+          <header className="sr-only lg:hidden">
+            <h1>{t('app.name')}</h1>
+          </header>
+        )}
         <Masthead home={HOME_PATH} className={asking ? 'max-lg:hidden' : ''}>
           <HeaderNav />
         </Masthead>
@@ -65,9 +71,12 @@ function ResidentFrame() {
       </div>
       {home && <HomeBelow />}
       {asking ? (
-        <div className="sticky bottom-0 z-30 border-t border-rule bg-white py-1.5 lg:hidden">
+        <aside
+          aria-label={t('emergency.hotlineLabel')}
+          className="sticky bottom-0 z-30 border-t border-rule bg-white py-1.5 lg:hidden"
+        >
           <DangerBar />
-        </div>
+        </aside>
       ) : (
         <>
           <SiteFooter />

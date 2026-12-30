@@ -247,7 +247,7 @@ function Masthead() {
                 type="button"
                 lang={lang}
                 aria-pressed={i18n.resolvedLanguage === lang}
-                aria-label={tApp(`language.${lang}`)}
+                aria-label={`${tApp(`language.${lang}Short`)}, ${tApp(`language.${lang}`)}`}
                 onClick={() => setLanguage(lang)}
               >
                 {tApp(`language.${lang}Short`)}

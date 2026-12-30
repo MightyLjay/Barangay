@@ -113,6 +113,34 @@ export async function expectWordsInside(page: Page, where = 'the page') {
   expect(outside, `words that don't fit on ${where}`).toEqual([]);
 }
 
+/**
+ * A link or button with a name of its own has the words on it in that name: who controls the phone
+ * by voice says what they see.
+ */
+export async function expectNamesSayWhatIsSeen(page: Page, where = 'the page') {
+  const different = await page.evaluate(() => {
+    // Whole words: "EN" is not in "English".
+    const plain = (text: string) =>
+      ` ${(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')} `;
+    return [...document.querySelectorAll('a[aria-label], button[aria-label]')].flatMap(
+      (control) => {
+        const name = plain(control.getAttribute('aria-label')!);
+        const texts = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+        const seen: string[] = [];
+        while (texts.nextNode()) {
+          const box = texts.currentNode.parentElement!;
+          const hidden = box.closest('[aria-hidden=true], .sr-only') || !box.checkVisibility();
+          if (!hidden) seen.push(plain(texts.currentNode.textContent!));
+        }
+        return seen
+          .filter((text) => text.trim() && !name.includes(text))
+          .map((text) => `"${text.trim()}" in "${name.trim()}"`);
+      },
+    );
+  });
+  expect(different, `words that are not in the name on ${where}`).toEqual([]);
+}
+
 /** No word goes on in the middle on the next line. Addresses like ana@example.ph may. */
 export async function expectWordsUnbroken(page: Page, where = 'the page') {
   const broken = await page.evaluate(() => {
