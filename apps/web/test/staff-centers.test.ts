@@ -42,6 +42,13 @@ describe('editing a center', () => {
     button('Save').click();
     await until(() => expect(document.activeElement).toBe(field('Capacity')));
   });
+
+  it('that is gone is not taken for adding a new one', async () => {
+    stubServer((path) => (path === '/facilities' ? { body: [gym] } : noSignal()));
+    openScreens({ '/staff/centers/:id': createElement(StaffCenterEdit) }, '/staff/centers/99');
+    await until(() => expect(pageText()).toContain('This center no longer exists.'));
+    expect(pageText()).not.toContain('Add a center');
+  });
 });
 
 it('a slow save does not pull someone back who already went on', async () => {

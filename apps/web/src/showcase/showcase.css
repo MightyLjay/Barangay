@@ -1376,6 +1376,22 @@ html:has(.sc) {
   }
 }
 
+/* A small phone set to large text: 360 px laid out as 280. */
+@media (max-width: 299px) {
+  .sc-masthead-row {
+    gap: 0.375rem;
+  }
+
+  .sc-logo {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .sc-brand-name {
+    font-size: 0.9375rem;
+  }
+}
+
 /* Phones: the readout on the chart already says which moment this is; the panel's own heading stays
    for screen readers only (the readout is hidden from them). */
 @media (max-width: 47.99rem) {

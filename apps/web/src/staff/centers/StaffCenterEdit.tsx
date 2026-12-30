@@ -277,7 +277,7 @@ export default function StaffCenterEdit() {
     <div className="flex flex-col gap-5">
       <PageTitle
         back={{ to: '/staff/centers', label: t('centersAdmin.title') }}
-        title={facility ? facility.name : t('centersAdmin.addTitle')}
+        title={facility?.name ?? t(id ? 'centersAdmin.title' : 'centersAdmin.addTitle')}
         hint={readOnly ? t('centersAdmin.responderFields') : undefined}
       />
       {failure && !facility && id && (

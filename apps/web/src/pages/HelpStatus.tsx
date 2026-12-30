@@ -29,6 +29,7 @@ import { useConnectivity } from '../hooks/useConnectivity';
 import { useHelpRequest } from '../hooks/useHelpRequests';
 import { useNow, useReference } from '../hooks/useReference';
 import { usePhotoUrl } from '../components/Photo';
+import { WaysOn } from '../components/WaysOn';
 import { db, type LocalHelpRequest, type LocalPhoto } from '../lib/db';
 import { askForUpdates, cancelHelpRequest, isActive, pullUpdates } from '../lib/help';
 import { formatClock, formatRelativeTime } from '../lib/format';
@@ -81,7 +82,14 @@ export function HelpStatus() {
   if (!request) {
     return (
       <ResidentPage title={t('help.statusTitle')}>
-        {noStorage ? <StorageProblem /> : <p className="text-base">{t('help.notFound')}</p>}
+        {noStorage ? (
+          <StorageProblem />
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p className="text-lg">{t('help.notFound')}</p>
+            <WaysOn />
+          </div>
+        )}
       </ResidentPage>
     );
   }

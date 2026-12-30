@@ -72,6 +72,16 @@ describe('My information', () => {
 });
 
 describe('the screen of a request for help', () => {
+  it('offers to ask for help when the request is not on this phone', async () => {
+    const { router } = openScreens(
+      { '/help/:id': createElement(HelpStatus), '/help': createElement('p', null, 'the form') },
+      `/help/${crypto.randomUUID()}`,
+    );
+    await until(() => expect(pageText()).toContain('This request is not on this phone.'));
+    button('Request help').click();
+    await until(() => expect(router.state.location.pathname).toBe('/help'));
+  });
+
   it('says so when a cancellation cannot be saved, and works once there is room', async () => {
     const server = phoneServer();
     server.connect();

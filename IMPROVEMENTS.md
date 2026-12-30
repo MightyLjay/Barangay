@@ -81,6 +81,11 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   them said "Responders", so the list behind the Back button showed the same words over and over. On every screen, a
   screen reader now says the name of a new one when it opens; before, it said nothing. _Tested:_ 1 new test in
   `new-requests.test.ts`; the tab test in `resident.spec.ts` now also checks what is said aloud.
+- **A link to a request this phone doesn't have is no longer a dead end** (31 Dec): it said one sentence and offered
+  nothing to press; it now offers to ask for help, say "I'm safe", and see centers and hotlines. A center that is gone is
+  no longer titled "Add a center", and the front page's name keeps clear of the EN/TL switch on the smallest phones.
+  _Tested:_ 2 new tests (`resident-screens.test.ts`, `staff-centers.test.ts`); opened nine wrong or old links and the
+  front page at three sizes: no errors.
 
 ## For you to decide
 
