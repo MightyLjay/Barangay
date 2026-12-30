@@ -9,6 +9,7 @@ import { ResidentPage } from '../components/ResidentPage';
 import { StorageProblem } from '../components/StorageProblem';
 import { useReference } from '../hooks/useReference';
 import { useProfile } from '../hooks/useProfile';
+import { db, type LocalHelpRequest } from '../lib/db';
 import { saveProfile } from '../lib/resident';
 import { HOME_PATH } from '../lib/showcase';
 
@@ -38,6 +39,8 @@ export function Setup() {
   const { barangays } = useReference();
   const [consentAt, setConsentAt] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
+  /** The last request for help from this phone: who asked does not type who they are twice. */
+  const [asked, setAsked] = useState<LocalHelpRequest>();
 
   if (loaded && profile) return <Navigate to={next} replace />;
   if (noStorage) {
@@ -121,8 +124,11 @@ export function Setup() {
             <button
               type="button"
               disabled={!agreed}
-              onClick={() => {
-                setConsentAt(new Date().toISOString());
+              onClick={async () => {
+                const agreedAt = new Date().toISOString();
+                const newest = db.helpRequests.orderBy('createdAt').last();
+                setAsked(await newest.catch(() => undefined));
+                setConsentAt(agreedAt);
                 // The notice may be open and long: the next step starts at the top of the screen.
                 window.scrollTo(0, 0);
               }}
@@ -135,6 +141,11 @@ export function Setup() {
       ) : (
         <ProfileForm
           barangays={barangays}
+          initial={{
+            displayName: asked?.reporterName ?? '',
+            barangayId: asked?.barangayId,
+            phone: asked?.reporterPhone,
+          }}
           submitLabel={t('privacy.continue')}
           withHousehold={false}
           onSubmit={async (values) => {

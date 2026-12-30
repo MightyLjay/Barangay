@@ -144,6 +144,9 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   that was merged into another. On the responder's side a late press by a second responder no longer changes that time.
   _Tested:_ 1 new web test, more checks in `staff-help.test.ts`, `staff-request.test.ts` and the browser test of the
   whole loop.
+- **"I'm safe" no longer asks again who you are after a request for help** (31 Dec): the first-time form starts with the
+  name, barangay and number typed in the newest request on that phone, and each can still be changed. _Tested:_ 2 new web
+  tests, and by hand on the demo at 375 and 240 px wide, in Tagalog and English.
 
 ## For you to decide
 

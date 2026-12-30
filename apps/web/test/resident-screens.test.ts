@@ -9,7 +9,8 @@ import { saveProfile } from '../src/lib/resident';
 import { HelpStatus } from '../src/pages/HelpStatus';
 import { MyInfo } from '../src/pages/MyInfo';
 import { Safe } from '../src/pages/Safe';
-import { button, field, fill, openScreens, pageText, until } from './screen';
+import { Setup } from '../src/pages/Setup';
+import { button, field, fill, openScreens, pageText, signedIn, until } from './screen';
 import { phoneServer } from './server';
 
 const FORM: HelpForm = {
@@ -145,6 +146,38 @@ describe('the screen of a request for help', () => {
 
     await answer({ enRouteAt: '2026-12-31T01:47:00.000Z' });
     await until(() => expect(step('On the way')).toContain('9:47 AM'));
+  });
+});
+
+describe('saying who you are, after asking for help', () => {
+  const toTheForm = async () => {
+    openScreens({ '/setup': createElement(Setup) }, '/setup?next=/safe');
+    await until(() => field('I have read this and I agree').click());
+    await until(() => button('Continue').click());
+    await until(() => field('Your name'));
+    return ['Your name', 'Barangay', /^Mobile number/].map((name) => field(name).value);
+  };
+
+  it('has what was typed then, from the newest request, and it can be changed', async () => {
+    phoneServer().connect();
+    await signedIn();
+    await createHelpRequest({ ...FORM, reporterName: 'Lola Ising' });
+    await new Promise((resolve) => setTimeout(resolve, 5)); // a later moment
+    const nena = { barangayId: 2, reporterName: 'Nena Cruz', reporterPhone: '+639171234567' };
+    await createHelpRequest({ ...FORM, ...nena });
+    expect(await toTheForm()).toEqual(['Nena Cruz', '2', '+639171234567']);
+
+    fill(field('Your name'), 'Maria');
+    await until(() => expect(field('Your name').value).toBe('Maria'));
+    button('Continue').click();
+    await until(async () =>
+      expect(await db.profile.get('me')).toMatchObject({ displayName: 'Maria', barangayId: 2 }),
+    );
+  });
+
+  it('is empty for someone who has not asked for anything', async () => {
+    await signedIn();
+    expect(await toTheForm()).toEqual(['', '', '']);
   });
 });
 
