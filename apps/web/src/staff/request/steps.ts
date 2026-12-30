@@ -5,6 +5,8 @@ import type { TrackStep } from '../../components/RequestTrack';
 export function staffSteps(
   request: StaffHelpRequest,
   status: HelpRequestStatus,
+  /** When someone left for it, from its history: the request itself does not keep that time. */
+  leftAt: string | undefined,
   clock: (iso: string) => string,
   label: Record<'received' | 'acknowledged' | 'en_route' | 'resolved' | 'cancelled', string>,
 ): TrackStep[] {
@@ -42,7 +44,12 @@ export function staffSteps(
       state: state(rank >= 1, rank === 0),
       time: request.acknowledgedAt ? clock(request.acknowledgedAt) : undefined,
     },
-    { key: 'en_route', label: label.en_route, state: state(rank >= 2, rank === 1) },
+    {
+      key: 'en_route',
+      label: label.en_route,
+      state: state(rank >= 2, rank === 1),
+      time: leftAt ? clock(leftAt) : undefined,
+    },
     {
       key: 'resolved',
       label: label.resolved,

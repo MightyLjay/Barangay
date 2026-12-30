@@ -123,7 +123,9 @@ describe('a phoned-in request the server refuses', () => {
     button('Yes, delete it').click(); // the second half of a double tap
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(await db.outbox.count()).toBe(1);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await until(() =>
+      expect(button('Yes, delete it').getAttribute('aria-disabled')).not.toBe('true'),
+    );
     button('Yes, delete it').click();
     await until(async () => expect(await db.outbox.count()).toBe(0));
   });

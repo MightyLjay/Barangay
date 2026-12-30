@@ -32,6 +32,7 @@ export const RequestRow = memo(function RequestRow({
   const { t } = useTranslation();
   const Icon = HELP_TYPE_ICONS[request.type];
   const cancelRequested = request.cancelRequested && open;
+  const maybeDouble = open && request.possibleDuplicateRef;
   return (
     <li>
       <Link
@@ -64,14 +65,10 @@ export const RequestRow = memo(function RequestRow({
               ? ` · ${t('staff.assigned', { name: request.assignedToName })}`
               : ''}
           </span>
-          {(pending ||
-            request.possibleDuplicateRef ||
-            cancelRequested ||
-            !request.verified ||
-            request.hasPhoto) && (
+          {(pending || maybeDouble || cancelRequested || !request.verified || request.hasPhoto) && (
             <span className="mt-0.5 flex flex-wrap gap-1.5">
               {pending && <Flag tone="yellow">{t('staff.pendingUpdate')}</Flag>}
-              {request.possibleDuplicateRef && (
+              {maybeDouble && (
                 <Flag tone="yellow" icon={CopyPlus}>
                   {t('staff.flagDuplicate', { ref: request.possibleDuplicateRef })}
                 </Flag>

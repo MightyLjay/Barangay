@@ -136,6 +136,7 @@ export function StaffRequestDetail() {
   const Icon = HELP_TYPE_ICONS[request.type];
   const time = (iso: string) => formatDateTime(iso, i18n.language);
   const clock = (iso: string) => formatClock(iso, i18n.language);
+  const leftAt = timeline?.events.findLast((e) => e.toStatus === 'en_route')?.at;
   const mergedRef = timeline?.events.findLast((e) => e.kind === 'merged')?.note ?? '…';
 
   /** The next step takes this one's place, so hold the buttons until a double tap is over. */
@@ -249,7 +250,7 @@ export function StaffRequestDetail() {
           <div className="relative">
             <RequestTrack
               paint={paint}
-              steps={staffSteps(request, status, clock, {
+              steps={staffSteps(request, status, leftAt, clock, {
                 received: t('staff.track.received'),
                 acknowledged: t('staff.track.acknowledged'),
                 en_route: t('staff.track.en_route'),
@@ -318,16 +319,19 @@ export function StaffRequestDetail() {
             </Alert>
           )}
 
-          {request.possibleDuplicateOf && request.possibleDuplicateRef && !request.duplicateOf && (
-            <PossibleDuplicate
-              key={`duplicate-${request.id}`}
-              requestId={request.id}
-              other={{ id: request.possibleDuplicateOf, ref: request.possibleDuplicateRef }}
-              blocked={
-                !online ? t('staff.needsInternet') : session?.expired ? t('staff.expired') : null
-              }
-            />
-          )}
+          {open &&
+            request.possibleDuplicateOf &&
+            request.possibleDuplicateRef &&
+            !request.duplicateOf && (
+              <PossibleDuplicate
+                key={`duplicate-${request.id}`}
+                requestId={request.id}
+                other={{ id: request.possibleDuplicateOf, ref: request.possibleDuplicateRef }}
+                blocked={
+                  !online ? t('staff.needsInternet') : session?.expired ? t('staff.expired') : null
+                }
+              />
+            )}
 
           <section aria-labelledby="who-where" className="flex flex-col gap-1">
             <h3 id="who-where" className="text-heading">

@@ -222,6 +222,41 @@ describe('a request’s page', () => {
     await until(() => expect(pageText()).toContain(text));
   });
 
+  it('says when someone left, and asks about doubles only while there is something to do', async () => {
+    const help = request({
+      status: 'en_route',
+      possibleDuplicateOf: crypto.randomUUID(),
+      possibleDuplicateRef: 1002,
+    });
+    await db.staffRequests.put(help);
+    await db.staffTimelines.put({
+      id: help.id,
+      events: [
+        {
+          id: crypto.randomUUID(),
+          kind: 'status',
+          fromStatus: 'acknowledged',
+          toStatus: 'en_route',
+          note: null,
+          actor: 'staff',
+          actorName: 'Ana Reyes',
+          at: '2026-12-31T01:47:00.000Z',
+        },
+      ],
+      duplicates: [],
+      fetchedAt: Date.now(),
+    });
+    openScreens(screens, `/staff/requests/${help.id}`);
+    await until(() => button('Merge into #1002'));
+    const step = [...document.querySelectorAll('ol li')].find((li) =>
+      li.textContent!.startsWith('On the way'),
+    );
+    expect(step!.textContent!.replace(/\s+/g, ' ')).toContain('9:47 AM');
+
+    await db.staffRequests.update(help.id, { status: 'resolved' });
+    await until(() => expect(pageText()).not.toContain('#1002'));
+  });
+
   it('says to sign in again, not to look for a signal, when the session ended', async () => {
     stubServer(busy);
     await db.staffSession.update('me', { expired: true });

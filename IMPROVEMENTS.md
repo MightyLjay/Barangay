@@ -51,6 +51,11 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   with the message out of sight at the top; it was easy to send twice. "Saved." did the same under the emergency and the
   organization. Six screens now share one notice that the page goes to, and a withdrawn alert shows its stamp. _Tested:_
   1 new test in `staff-work.spec.ts` on a small phone; the alert, emergency and hotline forms used by hand at 375 px.
+- **Small things on a responder's screens** (31 Dec): "On the way" was the only step of a request without its time; a
+  closed request still asked whether it was a double; a dot hung at the end of a line on the dashboard; one Tagalog word
+  broke in the middle at 320 px. _Tested:_ 1 new test in `staff-request.test.ts`; `phone-width.spec.ts` now also looks for
+  words broken in the middle, on 14 screens at 7 widths in both languages. A test that failed on a busy computer because
+  it waited a fixed second now waits for the button itself.
 
 ## For you to decide
 

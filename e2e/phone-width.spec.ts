@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   drawLettersWider,
   expectIconsWhole,
+  expectWordsUnbroken,
   expectNoSidewaysScroll,
   expectWordsInside,
   signInStaff,
@@ -39,6 +40,7 @@ for (const lang of ['en', 'tl']) {
           await expectNoSidewaysScroll(page, `${path} at ${width}, ${lang},`);
           await expectWordsInside(page, `${path} at ${width}, ${lang}`);
           await expectIconsWhole(page, `${path} at ${width}, ${lang}`);
+          await expectWordsUnbroken(page, `${path} at ${width}, ${lang}`);
         }
       }
     });

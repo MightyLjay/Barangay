@@ -113,6 +113,31 @@ export async function expectWordsInside(page: Page, where = 'the page') {
   expect(outside, `words that don't fit on ${where}`).toEqual([]);
 }
 
+/** No word goes on in the middle on the next line. Addresses like ana@example.ph may. */
+export async function expectWordsUnbroken(page: Page, where = 'the page') {
+  const broken = await page.evaluate(() => {
+    const found = new Set<string>();
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (texts.nextNode()) {
+      const node = texts.currentNode as Text;
+      const box = node.parentElement;
+      if (!box || box.closest('script, style, pre, select, .sr-only') || !box.checkVisibility()) {
+        continue;
+      }
+      if (node.data.includes('@')) continue;
+      for (const word of node.data.matchAll(/[\p{L}\p{N}]{4,}/gu)) {
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const lines = [...range.getClientRects()].filter((part) => part.width > 0);
+        if (new Set(lines.map((part) => Math.round(part.top))).size > 1) found.add(word[0]);
+      }
+    }
+    return [...found];
+  });
+  expect(broken, `words broken in the middle on ${where}`).toEqual([]);
+}
+
 /** No icon is squeezed narrower than it is high to make room for the words beside it. */
 export async function expectIconsWhole(page: Page, where = 'the page') {
   const squeezed = await page.evaluate(() =>
