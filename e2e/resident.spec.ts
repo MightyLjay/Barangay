@@ -584,8 +584,12 @@ test.describe('resident', () => {
     await expect(page).toHaveTitle('Hotlines · Project Barangay');
     await page.goto('/help');
     await expect(page).toHaveTitle('Request help · Project Barangay');
+    // The page itself isn't loaded again, so a screen reader has to be told.
+    const said = page.locator('[aria-live="polite"].sr-only').first();
+    await expect(said).toBeEmpty();
     await page.getByRole('link', { name: 'Back' }).click();
     await expect(page).toHaveTitle('Project Barangay');
+    await expect(said).toHaveText('Project Barangay');
   });
 
   test("the phone's Back button goes one question back, and the answers are still there", async ({

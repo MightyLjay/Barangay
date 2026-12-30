@@ -18,6 +18,7 @@ import { Alert } from '../components/Alert';
 import { FieldError } from '../components/Field';
 import { LABEL } from '../components/formStyles';
 import { useConnectivity } from '../hooks/useConnectivity';
+import { useNameScreen } from './screenName';
 
 /** Shared pieces for the staff screens, in the same look as the residents' (apps/web/DESIGN.md). */
 
@@ -50,6 +51,7 @@ export function PageTitle({
   hint?: ReactNode;
   actions?: ReactNode;
 }) {
+  useNameScreen(title);
   return (
     <div className="flex flex-col gap-2">
       {back && (

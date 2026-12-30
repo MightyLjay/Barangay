@@ -78,7 +78,7 @@ test('a responder on another screen is told about a new request without touching
 
   const news = responder.getByRole('alert');
   await expect(news).toHaveText('New request: Medical · Poblacion', { timeout: 45_000 });
-  await expect(responder).toHaveTitle(/^\(\d+\) Responders · Project Barangay$/);
+  await expect(responder).toHaveTitle(/^\(\d+\) Dashboard · Project Barangay$/);
   await responder.getByRole('link', { name: /^Open #\d+$/ }).click();
   await expect(responder.getByText(landmark)).toBeVisible();
   await expect(news).toHaveCount(0);

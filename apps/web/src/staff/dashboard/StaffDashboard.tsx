@@ -12,6 +12,7 @@ import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime, formatElapsed, formatRelativeTime } from '../../lib/format';
 import { refreshStaffList } from '../../lib/staff';
 import { useBarangayName, useMyCenters, useStaffRequests } from '../hooks';
+import { useNameScreen } from '../screenName';
 import { LoadState, card, primaryButton, secondaryButton, usePolling, useServerData } from '../ui';
 import type { MapPin } from './DashboardMap';
 import { SectionHead, KpiRow, Attention } from './figures';
@@ -35,6 +36,7 @@ export default function StaffDashboard() {
   const { barangays } = useReference();
   const requests = useStaffRequests();
   useNow(POLL_MS);
+  useNameScreen(t('dashboard.title'));
 
   const [incidentId, setIncidentId] = useState<number | ''>('');
   const incidents = useServerData(fetchIncidents, []);

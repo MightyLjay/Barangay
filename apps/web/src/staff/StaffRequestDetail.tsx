@@ -42,6 +42,7 @@ import { PossibleDuplicate } from './request/PossibleDuplicate';
 import { RefusedUpdate } from './request/RefusedUpdate';
 import { staffSteps } from './request/steps';
 import { Timeline } from './request/Timeline';
+import { useNameScreen } from './screenName';
 import { StaffPhoto } from './StaffPhoto';
 import { effectiveStatus } from './StatusBadge';
 import { TextThread } from './TextThread';
@@ -107,6 +108,7 @@ export function StaffRequestDetail() {
     const timer = window.setInterval(load, POLL_MS);
     return () => window.clearInterval(timer);
   }, [canFetch, load]);
+  useNameScreen(request ? `${t(`help.type.${request.type}`)} #${request.refCode}` : '');
   const problem = session?.expired ? SIGNED_OUT : failed?.id === id ? failed?.error : null;
 
   if (!loaded) return null;

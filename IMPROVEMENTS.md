@@ -77,6 +77,10 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   name in the header ran into the EN/TL switch, "Edit" covered "Administrator", two staff screens slid sideways, and
   words were cut in the barangay list. _Tested:_ measured overlapping words on 26 screens in both languages at 277 px;
   `phone-width.spec.ts` now starts at 280 px and also covers the staff accounts.
+- **Every staff screen has its own name in the browser tab** (31 Dec): "(2) Dashboard" or "Medical #1042", where all of
+  them said "Responders", so the list behind the Back button showed the same words over and over. On every screen, a
+  screen reader now says the name of a new one when it opens; before, it said nothing. _Tested:_ 1 new test in
+  `new-requests.test.ts`; the tab test in `resident.spec.ts` now also checks what is said aloud.
 
 ## For you to decide
 

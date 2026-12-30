@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BottomNav, DangerBar, HeaderNav } from './BottomNav';
@@ -27,7 +27,34 @@ export function Layout() {
     // eslint-disable-next-line react/exhaustive-effect-dependencies -- the path is the trigger
   }, [pathname, navigationType]);
 
-  return pathname.startsWith('/staff') ? <StaffFrame /> : <ResidentFrame />;
+  return (
+    <>
+      <ScreenName />
+      {pathname.startsWith('/staff') ? <StaffFrame /> : <ResidentFrame />}
+    </>
+  );
+}
+
+const TITLE_AFTER_MS = 300; // the new screen has put its name on the browser's tab by then
+
+/** The page isn't loaded again for a new screen, so a screen reader would say nothing: this does. */
+function ScreenName() {
+  const { pathname } = useLocation();
+  const last = useRef(pathname);
+  const [name, setName] = useState('');
+  useEffect(() => {
+    if (last.current === pathname) return;
+    const timer = window.setTimeout(() => {
+      last.current = pathname;
+      setName(document.title);
+    }, TITLE_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
+  return (
+    <p aria-live="polite" className="sr-only">
+      {name}
+    </p>
+  );
 }
 
 /**

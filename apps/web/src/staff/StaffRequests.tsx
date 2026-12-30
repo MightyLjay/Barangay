@@ -33,6 +33,7 @@ import { RefusedUpdate } from './request/RefusedUpdate';
 import { RequestRow } from './request/RequestRow';
 import { HearAboutNew } from './request/HearAboutNew';
 import { byLastChange, byUrgency } from './order';
+import { useNameScreen } from './screenName';
 import { STATUS_PAINT, effectiveStatus } from './StatusBadge';
 import { card, choice, choices, primaryButton, secondaryButton } from './ui';
 
@@ -75,6 +76,7 @@ export function StaffRequests() {
   const { barangays } = useReference();
   const online = useConnectivity();
   useNow(30_000); // keeps "waiting 12 min" current
+  useNameScreen(t('staff.listTitle'));
   const navigate = useNavigate();
   const arrival = (useLocation().state as { logged?: string } | null)?.logged;
   const [logged] = useState(arrival);

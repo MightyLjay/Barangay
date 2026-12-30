@@ -6,6 +6,7 @@ import { HELP_TYPE_ICONS } from '../../components/HelpFields';
 import { useReference } from '../../hooks/useReference';
 import { prepareSound } from '../../lib/sound';
 import { useBarangayName, useStaffSession } from '../hooks';
+import { useScreenName } from '../screenName';
 import { SoundButton } from './SoundButton';
 import { useNewRequests } from './newRequests';
 import { usePushMessages } from './push';
@@ -33,10 +34,10 @@ export function NewRequestAlert() {
   // Signed out by the server: the list stands still, so a count would be a guess.
   const count = signedIn ? waiting.length : 0;
   const appName = t('app.name');
-  // The report's title becomes the file name when it is saved as a PDF.
-  const title = useMatch('/staff/report')
-    ? `${t('report.title')} · ${appName}`
-    : `${count > 0 ? `(${count}) ` : ''}${t('staff.area')} · ${appName}`;
+  const screen = useScreenName() || t('staff.area');
+  // The report's title becomes the file name when it is saved as a PDF: no count in it.
+  const counted = !useMatch('/staff/report') && count > 0;
+  const title = `${counted ? `(${count}) ` : ''}${screen} · ${appName}`;
   useEffect(() => {
     document.title = title;
     return () => {

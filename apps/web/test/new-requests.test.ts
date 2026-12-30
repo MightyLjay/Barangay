@@ -133,12 +133,30 @@ describe('the browser tab', () => {
     const taken = request();
     server = [taken, request(), request({ status: 'en_route' })];
     await open('/staff/new');
-    await until(() => expect(document.title).toBe('(2) Responders · Project Barangay'));
+    await until(() => expect(document.title).toBe('(2) Log a request · Project Barangay'));
     signal = false;
     await sendStaffEvent(taken.id, { toStatus: 'acknowledged' }); // counts before it is sent
-    await until(() => expect(document.title).toBe('(1) Responders · Project Barangay'));
+    await until(() => expect(document.title).toBe('(1) Log a request · Project Barangay'));
     await sendStaffEvent(server[1]!.id, { toStatus: 'acknowledged' });
-    await until(() => expect(document.title).toBe('Responders · Project Barangay'));
+    await until(() => expect(document.title).toBe('Log a request · Project Barangay'));
+  });
+
+  it('names the open screen, so the list behind Back tells them apart', async () => {
+    const one = request({ type: 'medical', refCode: 1042 });
+    server = [one];
+    const { router } = await open();
+    for (const [path, name] of [
+      ['/staff', 'Help requests'],
+      ['/staff/dashboard', 'Dashboard'],
+      [`/staff/requests/${one.id}`, 'Medical #1042'],
+      ['/staff/centers', 'Centers and relief points'],
+    ] as const) {
+      await router.navigate(path);
+      await until(() => expect(document.title).toBe(`(1) ${name} · Project Barangay`));
+    }
+    // It becomes the name of the saved PDF.
+    await router.navigate('/staff/report');
+    await until(() => expect(document.title).toBe('Situation report · Project Barangay'));
   });
 });
 
