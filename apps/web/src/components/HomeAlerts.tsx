@@ -5,6 +5,7 @@ import { ALERTS_IN_BOOTSTRAP, ALERT_VISIBLE_HOURS, type Alert } from '@barangay/
 import { useDeviceOnline } from '../hooks/useConnectivity';
 import { useProfile } from '../hooks/useProfile';
 import { useNow, useReference } from '../hooks/useReference';
+import { serverNow } from '../lib/clock';
 import { formatClock, formatDay, formatRelativeTime, sameDay } from '../lib/format';
 import { useFreshness } from './DataFreshness';
 
@@ -18,7 +19,8 @@ export const ALERTS_ID = 'alerts';
 export function useHomeAlerts(): Alert[] {
   const { meta } = useReference();
   const { profile } = useProfile();
-  const oldest = useNow() - ALERT_VISIBLE_HOURS * 3_600_000;
+  useNow();
+  const oldest = serverNow() - ALERT_VISIBLE_HOURS * 3_600_000;
   return (
     (meta?.alerts ?? [])
       .filter(
@@ -107,7 +109,8 @@ export function AlertList() {
   const { loaded, meta, barangays } = useReference();
   const deviceOnline = useDeviceOnline();
   const alerts = useHomeAlerts();
-  const now = useNow();
+  useNow();
+  const now = serverNow();
   const { stamp, button } = useFreshness(meta);
   if (!loaded) return null;
 
@@ -170,8 +173,10 @@ export function AlertList() {
                 </p>
                 <p className="text-base text-ink-2">
                   {when(time)} ·{' '}
-                  {now - time < 60_000 ? t('bulletin.justNow') : formatRelativeTime(time, lang)} ·{' '}
-                  {places ? t('alerts.for', { who: places }) : t('bulletin.forEveryone', { org })}
+                  {now - time < 60_000
+                    ? t('bulletin.justNow')
+                    : formatRelativeTime(time, lang, now)}{' '}
+                  · {places ? t('alerts.for', { who: places }) : t('bulletin.forEveryone', { org })}
                 </p>
               </li>
             );

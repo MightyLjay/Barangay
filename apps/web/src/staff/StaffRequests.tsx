@@ -25,6 +25,7 @@ import { inputClass } from '../components/formStyles';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { useNow, useReference } from '../hooks/useReference';
+import { serverNow } from '../lib/clock';
 import { formatElapsed, formatRelativeTime } from '../lib/format';
 import { refreshAfterChange, refreshStaffList, signOut } from '../lib/staff';
 import { useBarangayName, useStaffOutbox, useStaffRequests, useStaffSession } from './hooks';
@@ -158,7 +159,7 @@ export function StaffRequests() {
         tab === 'open'
           ? t('staff.waiting', { time: formatElapsed(item.request.receivedAt, i18n.language) })
           : t('staff.received', {
-              time: formatRelativeTime(item.request.receivedAt, i18n.language),
+              time: formatRelativeTime(item.request.receivedAt, i18n.language, serverNow()),
             })
       }
     />

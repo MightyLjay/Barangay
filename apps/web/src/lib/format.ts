@@ -1,3 +1,5 @@
+import { serverNow } from './clock';
+
 /**
  * Locale-aware formatting. Browsers know Filipino as "fil"; our UI code is "tl".
  */
@@ -17,10 +19,17 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 60_000],
 ];
 
-/** "5 minutes ago" / "5 minuto ang nakalipas". Under a minute reads as "now". */
-export function formatRelativeTime(timestamp: number | string, language: string): string {
+/**
+ * "5 minutes ago" / "5 minuto ang nakalipas". Under a minute reads as "now". For a time that the
+ * server stamped, `now` is serverNow().
+ */
+export function formatRelativeTime(
+  timestamp: number | string,
+  language: string,
+  now = Date.now(),
+): string {
   const time = typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp;
-  const diff = time - Date.now();
+  const diff = time - now;
   const rtf = new Intl.RelativeTimeFormat(intlLocale(language), { numeric: 'auto' });
   for (const [unit, ms] of UNITS) {
     if (Math.abs(diff) >= ms) return rtf.format(Math.round(diff / ms), unit);
@@ -28,10 +37,10 @@ export function formatRelativeTime(timestamp: number | string, language: string)
   return rtf.format(0, 'second');
 }
 
-/** How long since `timestamp`, as a duration: "28 min", "2 hr", "3 days". At least 1 minute. */
+/** How long since the server stamped `timestamp`: "28 min", "2 hr", "3 days". At least 1 minute. */
 export function formatElapsed(timestamp: number | string, language: string): string {
   const time = typeof timestamp === 'string' ? Date.parse(timestamp) : timestamp;
-  const elapsed = Math.max(0, Date.now() - time);
+  const elapsed = Math.max(0, serverNow() - time);
   const [unit, ms] = UNITS.find(([, size]) => elapsed >= size) ?? ['minute', 60_000];
   const value = Math.max(1, Math.floor(elapsed / ms));
   return new Intl.NumberFormat(intlLocale(language), {

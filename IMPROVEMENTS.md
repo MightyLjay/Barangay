@@ -165,6 +165,13 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
 - **Two small things on phones** (31 Dec): on a 360 px phone the Tagalog demo strip broke after its dot on every screen,
   and "Texts to read" stacked two wide buttons where the other screens have a round refresh button. _Tested:_ a check of
   the strip in `demo.spec.ts`; the first look of twenty screens by eye on a 1366 x 650 laptop window and a 360 x 600 phone.
+- **Waiting times are right on a phone or computer whose clock is wrong** (31 Dec, also on the live site; L34 in the
+  audit): with the clock two days ahead every request said "Waiting 2 days", with one a day behind all said "1 min" and a
+  new one "Received in 24 hours", so a responder could not see who had waited longest; and a family's phone four days ahead
+  hid the LGU's alerts as too old. The app now takes the time from the server's answers. _Tested:_ 5 new web tests, and
+  the real app with three wrong clocks side by side: all show the same.
+- **Looked at and found fine** (31 Dec): every state of a request on a small laptop and a phone, about 1,100 random taps
+  with and without signal, the accessibility scan, the order of the keyboard's stops, and what the first download holds.
 
 ## For you to decide
 

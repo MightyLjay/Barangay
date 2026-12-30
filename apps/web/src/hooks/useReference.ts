@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { clockOffset, subscribeClock } from '../lib/clock';
 import { db, type MetaRecord } from '../lib/db';
 import { refreshReference } from '../lib/sync';
 
@@ -45,8 +46,12 @@ export function useRefresh(meta: MetaRecord | undefined) {
   return { refresh, busy, failed: failedOn === fetchedAt };
 }
 
-/** The current time, updated every `intervalMs` — keeps "5 minutes ago" labels honest. */
+/**
+ * The current time, updated every `intervalMs` — keeps "5 minutes ago" labels honest. Also draws
+ * the screen again when the server's answer shows that this phone's clock is wrong (serverNow).
+ */
 export function useNow(intervalMs = 60_000): number {
+  useSyncExternalStore(subscribeClock, clockOffset);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), intervalMs);

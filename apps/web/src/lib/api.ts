@@ -1,6 +1,7 @@
 import { API_PREFIX, HealthResponseSchema } from '@barangay/shared';
 // connectivity.ts also imports from this file; that's fine because neither uses the other
 // while loading, only inside functions.
+import { noteServerTime } from './clock';
 import { isNoSignal, reportReachable } from './connectivity';
 
 /**
@@ -51,6 +52,7 @@ export async function apiFetch<T>(
     if (!rest.signal?.aborted) reportReachable(false);
     return new NetworkError(error instanceof Error ? error.message : 'Network error');
   };
+  const askedAt = Date.now();
   let res: Response;
   try {
     res = await fetch(apiUrl(path), {
@@ -100,6 +102,7 @@ export async function apiFetch<T>(
     const err = (body ?? {}) as { error?: string; message?: string };
     throw new ApiError(res.status, err.error ?? 'http_error', err.message ?? res.statusText, body);
   }
+  noteServerTime((body as { serverTime?: unknown } | null)?.serverTime, askedAt);
   return body as T;
 }
 
@@ -109,13 +112,16 @@ export async function apiFetch<T>(
  */
 export async function pingServer(timeoutMs = 8000): Promise<boolean> {
   if (isNoSignal()) return false;
+  const askedAt = Date.now();
   try {
     const res = await fetch(apiUrl('/health'), {
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return false;
-    return HealthResponseSchema.safeParse(await res.json()).success;
+    const answer = HealthResponseSchema.safeParse(await res.json());
+    noteServerTime(answer.data?.serverTime, askedAt);
+    return answer.success;
   } catch {
     return false;
   }

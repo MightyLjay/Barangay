@@ -30,6 +30,7 @@ import {
   telHref,
 } from '../lib/format';
 import { ApiError } from '../lib/api';
+import { serverNow } from '../lib/clock';
 import { fetchDetail, sendStaffEvent } from '../lib/staff';
 import {
   useBarangayName,
@@ -254,7 +255,7 @@ export function StaffRequestDetail() {
               </span>
               <span>
                 {t('staff.received', {
-                  time: formatRelativeTime(Date.parse(request.receivedAt), i18n.language),
+                  time: formatRelativeTime(request.receivedAt, i18n.language, serverNow()),
                 })}{' '}
                 ({time(request.receivedAt)})
                 {request.assignedToName

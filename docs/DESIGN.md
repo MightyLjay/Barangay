@@ -414,7 +414,8 @@ Two kinds of data, opposite strategies:
 - **Facility headcount:** last-write-wins guarded by `version`; stale edit rejected with
   "Updated to 140 by Maria at 3:02 — re-enter?"
 - **Clock skew:** store `client_created_at` + `received_at`; `client_created_at` is never later than the server's
-  clock; waiting times and dashboards use `received_at`.
+  clock; waiting times and dashboards use `received_at`. Every answer with `serverTime` tells the app how far off its
+  own clock is: how long a request has waited and how old an alert is are counted by the server's clock (`lib/clock.ts`).
 
 ### Payload budget
 

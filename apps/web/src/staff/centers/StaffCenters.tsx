@@ -13,9 +13,10 @@ import {
 } from '@barangay/shared';
 import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
-import { useReference } from '../../hooks/useReference';
+import { useNow, useReference } from '../../hooks/useReference';
 import { changeHeadcount, fetchFacilities, updateFacility } from '../../lib/admin';
 import { ApiError, NetworkError } from '../../lib/api';
+import { serverNow } from '../../lib/clock';
 import { formatCount, formatRelativeTime } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import {
@@ -43,6 +44,7 @@ export default function StaffCenters() {
   const online = useConnectivity();
   const { session } = useStaffSession();
   const { barangays } = useReference();
+  useNow(); // keeps "updated 5 minutes ago" current
   const list = useServerData(fetchFacilities, []);
   const [kind, setKind] = useState<FacilityKind>('evacuation_center');
   const [showArchived, setShowArchived] = useState(false);
@@ -294,7 +296,7 @@ function CenterCard({
       )}
       {error && <FieldError>{error}</FieldError>}
       <p className="mt-auto text-sm text-ink-2">
-        {t('centers.updated', { time: formatRelativeTime(facility.updatedAt, lang) })}
+        {t('centers.updated', { time: formatRelativeTime(facility.updatedAt, lang, serverNow()) })}
       </p>
     </article>
   );

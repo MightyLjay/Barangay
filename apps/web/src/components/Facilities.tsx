@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Navigation, Phone } from 'lucide-react';
 import { effectiveFacilityStatus, type Facility, type FacilityStatus } from '@barangay/shared';
+import { serverNow } from '../lib/clock';
 import {
   directionsUrl,
   formatCount,
@@ -193,7 +194,7 @@ export function FacilityRows({
               )}
               <p className="basis-full text-sm text-ink-2 xl:basis-auto xl:pl-2">
                 {t('centers.updated', {
-                  time: formatRelativeTime(facility.updatedAt, i18n.language),
+                  time: formatRelativeTime(facility.updatedAt, i18n.language, serverNow()),
                 })}
               </p>
             </div>
