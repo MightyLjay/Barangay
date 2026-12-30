@@ -305,7 +305,7 @@ export default function StaffCenterEdit() {
                     className={inputClass}
                   />
                 </Field>
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid gap-5 sm:max-xl:grid-cols-2 2xl:grid-cols-2">
                   <Field label={t('centersAdmin.kind')}>
                     <select
                       value={form.kind}
@@ -445,7 +445,7 @@ export default function StaffCenterEdit() {
                     return (
                       <li
                         key={item}
-                        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2"
+                        className="flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-2"
                       >
                         <label
                           htmlFor={`supply-${item}`}
@@ -454,7 +454,7 @@ export default function StaffCenterEdit() {
                           <Icon aria-hidden="true" className="size-5 text-ink-2" />
                           {t(`supplies.item.${item}`)}
                         </label>
-                        <div className="w-44 shrink-0 max-[359px]:w-36">
+                        <div className="sm:w-44 sm:shrink-0">
                           <select
                             id={`supply-${item}`}
                             value={levels[i] ?? ''}

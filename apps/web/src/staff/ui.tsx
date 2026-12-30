@@ -27,7 +27,7 @@ export const secondaryButton = `${button} border-2 border-ink bg-white text-ink 
 export const linkButton =
   'flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-safe underline-offset-4 hover:underline disabled:opacity-60';
 /** A white panel on the pale floor. */
-export const card = 'rounded-md bg-white p-5 lg:p-6';
+export const card = 'rounded-md bg-white p-5 max-[359px]:p-4 lg:p-6';
 /** Data labels and stamps. */
 export const label = `${LABEL} text-ink-2`;
 

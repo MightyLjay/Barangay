@@ -66,6 +66,10 @@ body {
   h3 {
     text-wrap: balance;
   }
+  /* Beside long words the words wrap; the icon is never squeezed to make room. */
+  .lucide {
+    flex-shrink: 0;
+  }
   /*
    * What the page scrolls to (a field with a mistake, the next control with the keyboard) stops
    * clear of the bars that stay in view, with its label in sight: the menu at the bottom on phones,

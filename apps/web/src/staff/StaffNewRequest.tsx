@@ -159,7 +159,14 @@ export function StaffNewRequest() {
         className={`${card} grid gap-x-14 gap-y-7 [&>*]:min-w-0 xl:grid-cols-2 xl:p-9`}
       >
         <div className="flex flex-col gap-8">
-          <HelpTypePicker value={type} onChange={setType} error={errors.type} />
+          <HelpTypePicker
+            value={type}
+            onChange={(chosen) => {
+              setType(chosen);
+              setErrors({ ...errors, type: undefined });
+            }}
+            error={errors.type}
+          />
           <PeopleStepper value={people} onChange={setPeople} />
         </div>
         <div className="flex flex-col gap-5">
@@ -170,8 +177,12 @@ export function StaffNewRequest() {
             <select
               id={`${ids}-brgy`}
               value={brgy}
-              onChange={(e) => setBarangayId(e.target.value ? Number(e.target.value) : '')}
+              onChange={(e) => {
+                setBarangayId(e.target.value ? Number(e.target.value) : '');
+                setErrors({ ...errors, barangayId: undefined });
+              }}
               aria-invalid={Boolean(errors.barangayId)}
+              aria-describedby={errors.barangayId ? `${ids}-brgy-error` : undefined}
               className={inputClass}
             >
               <option value="">{t('staff.chooseBarangay')}</option>
@@ -181,7 +192,9 @@ export function StaffNewRequest() {
                 </option>
               ))}
             </select>
-            {errors.barangayId && <FieldError>{errors.barangayId}</FieldError>}
+            {errors.barangayId && (
+              <FieldError id={`${ids}-brgy-error`}>{errors.barangayId}</FieldError>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -219,11 +232,15 @@ export function StaffNewRequest() {
               type="tel"
               inputMode="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                setErrors({ ...errors, phone: undefined });
+              }}
               aria-invalid={Boolean(errors.phone)}
+              aria-describedby={errors.phone ? `${ids}-phone-error` : undefined}
               className={inputClass}
             />
-            {errors.phone && <FieldError>{errors.phone}</FieldError>}
+            {errors.phone && <FieldError id={`${ids}-phone-error`}>{errors.phone}</FieldError>}
           </div>
 
           <div className="flex flex-col gap-1.5">

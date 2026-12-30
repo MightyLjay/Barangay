@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   drawLettersWider,
+  expectIconsWhole,
   expectNoSidewaysScroll,
   expectWordsInside,
   signInStaff,
@@ -9,8 +10,17 @@ import {
 const WIDTHS = [320, 344, 360, 375, 393, 412, 430];
 
 const SCREENS = {
-  resident: ['/', '/centers', '/hotlines', '/me'],
-  staff: ['/staff', '/staff/dashboard', '/staff/centers', '/staff/alerts', '/staff/manage'],
+  resident: ['/', '/centers', '/hotlines', '/me', '/about'],
+  staff: [
+    '/staff',
+    '/staff/new',
+    '/staff/dashboard',
+    '/staff/centers',
+    '/staff/centers/new',
+    '/staff/alerts',
+    '/staff/manage',
+    '/staff/manage/texts',
+  ],
 };
 
 for (const lang of ['en', 'tl']) {
@@ -27,6 +37,7 @@ for (const lang of ['en', 'tl']) {
           await page.setViewportSize({ width, height: 800 });
           await expectNoSidewaysScroll(page, `${path} at ${width}, ${lang},`);
           await expectWordsInside(page, `${path} at ${width}, ${lang}`);
+          await expectIconsWhole(page, `${path} at ${width}, ${lang}`);
         }
       }
     });

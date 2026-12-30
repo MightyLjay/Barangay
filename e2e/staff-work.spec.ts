@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseNeed, signInStaff, uniqueTag } from './helpers';
+import { chooseNeed, expectInSight, signInStaff, uniqueTag } from './helpers';
 
 /** The rest of a responder's and an admin's day: calls, doubles, centers and accounts. */
 
@@ -40,6 +40,19 @@ test('a phone call is logged, noted and closed with a reason', async ({ page }) 
   await page.getByRole('button', { name: 'Close request' }).click();
   await expect(page.getByText('The family found it was a false alarm').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Close without help' })).toBeHidden();
+});
+
+test('a call logged without saying what is needed: the page goes there and says so', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await signInStaff(page, 'responder');
+  await page.goto('/staff/new');
+  await page.getByRole('button', { name: 'Save request' }).click();
+  const reason = page.getByText('Choose what kind of help you need.');
+  await expectInSight(reason);
+  await chooseNeed(page, 'Medical');
+  await expect(reason).toBeHidden();
 });
 
 test('two reports of one emergency are merged into one', async ({ page }) => {

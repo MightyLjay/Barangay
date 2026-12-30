@@ -225,37 +225,42 @@ function CenterCard({
       {editable && !facility.archived && (
         <>
           {isCenter && (
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="flex w-24 flex-col gap-1">
-                <span className="text-sm font-semibold text-ink">{t('centersAdmin.howMany')}</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={10000}
-                  value={people}
-                  onChange={(e) => setPeople(e.target.value)}
-                  className={inputClass}
-                />
-              </label>
-              <button
-                type="button"
-                disabled={busy || !validAmount}
-                onClick={() => count(amount)}
-                className={`${primaryButton} min-h-13`}
-              >
-                <Plus aria-hidden="true" className="size-5" />
-                {t('centersAdmin.arrived')}
-              </button>
-              <button
-                type="button"
-                disabled={busy || !validAmount}
-                onClick={() => count(-amount)}
-                className={`${secondaryButton} min-h-13`}
-              >
-                <Minus aria-hidden="true" className="size-5" />
-                {t('centersAdmin.left')}
-              </button>
+            // Side by side where the card has the room; else the number above its two buttons.
+            <div className="@container">
+              <div className="grid items-end gap-2 min-[360px]:grid-cols-2 @min-[390px]:flex">
+                <label className="flex flex-col gap-1 min-[360px]:col-span-2 @min-[390px]:w-24">
+                  <span className="text-sm font-semibold text-ink">
+                    {t('centersAdmin.howMany')}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={10000}
+                    value={people}
+                    onChange={(e) => setPeople(e.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={busy || !validAmount}
+                  onClick={() => count(amount)}
+                  className={`${primaryButton} min-h-13 @max-[389px]:px-2`}
+                >
+                  <Plus aria-hidden="true" className="size-5" />
+                  {t('centersAdmin.arrived')}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || !validAmount}
+                  onClick={() => count(-amount)}
+                  className={`${secondaryButton} min-h-13 @max-[389px]:px-2`}
+                >
+                  <Minus aria-hidden="true" className="size-5" />
+                  {t('centersAdmin.left')}
+                </button>
+              </div>
             </div>
           )}
 

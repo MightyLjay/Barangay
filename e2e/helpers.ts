@@ -113,6 +113,19 @@ export async function expectWordsInside(page: Page, where = 'the page') {
   expect(outside, `words that don't fit on ${where}`).toEqual([]);
 }
 
+/** No icon is squeezed narrower than it is high to make room for the words beside it. */
+export async function expectIconsWhole(page: Page, where = 'the page') {
+  const squeezed = await page.evaluate(() =>
+    [...document.querySelectorAll('svg[viewBox="0 0 24 24"]')]
+      .filter((icon) => {
+        const { width, height } = icon.getBoundingClientRect();
+        return height > 0 && width < height * 0.95;
+      })
+      .map((icon) => (icon.closest('button, a, li, p, label') ?? icon.parentElement)?.textContent),
+  );
+  expect(squeezed, `squeezed icons on ${where}`).toEqual([]);
+}
+
 /**
  * Picks what kind of help is needed on the responders' form for a walk-in or a call. The choices
  * are cards with a visually hidden radio button inside, so tap the card, as a person does.

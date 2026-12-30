@@ -38,9 +38,12 @@ export function HelpTypePicker({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const ids = useId();
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset aria-describedby={error ? `${ids}-error` : undefined} className="flex flex-col gap-2">
       <legend className={legendClass}>{t('staff.needHeading')}</legend>
+      {/* Above the rows: that is where the page goes, and on a phone their end is out of sight. */}
+      {error && <FieldError id={`${ids}-error`}>{error}</FieldError>}
       <div className="flex flex-col divide-y divide-rule border-y border-rule">
         {HELP_REQUEST_TYPES.map((option) => {
           const Icon = HELP_TYPE_ICONS[option];
@@ -75,7 +78,6 @@ export function HelpTypePicker({
           );
         })}
       </div>
-      {error && <FieldError>{error}</FieldError>}
       {children}
     </fieldset>
   );
