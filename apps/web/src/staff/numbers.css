@@ -1,0 +1,98 @@
+/*
+ * NumbersTable.tsx where its columns don't fit: each row is its name, with the numbers and what they
+ * count written under it. Asked of the table's own place, not of the screen: a laptop can hold a
+ * narrow card. The widths leave room for the longer Tagalog heads.
+ */
+.numbers-label {
+  display: none;
+}
+
+@media screen {
+  @container (width < 650px) {
+    .numbers-many {
+      &,
+      tbody,
+      th[scope='row'] {
+        display: block;
+      }
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
+        align-items: baseline;
+        column-gap: 1rem;
+        padding-block: 0.75rem;
+      }
+      th[scope='row'] {
+        grid-column: 1 / -1;
+        padding: 0 0 0.125rem;
+      }
+      td {
+        padding: 0;
+        text-align: left;
+      }
+      .numbers-value {
+        font-weight: 600;
+      }
+      .numbers-label {
+        display: inline;
+        margin-left: 0.125rem;
+        font-size: 0.875rem;
+        color: var(--color-ink-2);
+      }
+    }
+  }
+
+  @container (420px <= width < 650px) {
+    .numbers-many tbody tr {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @container (width < 440px) {
+    .numbers-few {
+      &,
+      tbody,
+      th[scope='row'] {
+        display: block;
+      }
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+        align-items: baseline;
+        column-gap: 0.5rem;
+        padding-block: 0.75rem;
+      }
+      th[scope='row'] {
+        grid-column: 1 / -1;
+        padding: 0 0 0.125rem;
+      }
+      td {
+        padding: 0;
+        text-align: left;
+      }
+      .numbers-value {
+        font-weight: 600;
+      }
+      .numbers-label {
+        display: inline;
+        margin-left: 0.125rem;
+        font-size: 0.875rem;
+        color: var(--color-ink-2);
+      }
+    }
+  }
+}

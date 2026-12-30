@@ -251,7 +251,8 @@ export default function StaffDashboard() {
               </div>
             </div>
 
-            <div className="grid items-start gap-4 [&>*]:min-w-0 lg:gap-5 xl:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
+            {/* The table needs the whole width of a laptop to show its six columns. */}
+            <div className="grid items-start gap-4 [&>*]:min-w-0 lg:gap-5 2xl:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
               <BarangayTable data={data} barangayName={barangayName} />
               <CenterList centers={centers} />
             </div>

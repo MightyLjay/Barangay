@@ -123,7 +123,7 @@ export default function StaffReport() {
             </div>
           )}
 
-          <div className="grid gap-8 [&>*]:min-w-0 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 print:grid-cols-[3fr_2fr] print:gap-6">
+          <div className="grid gap-8 [&>*]:min-w-0 min-[102rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 print:grid-cols-[3fr_2fr] print:gap-6">
             <ByBarangay data={data} barangayName={barangayName} />
             {data.report && <ByNeed needs={data.report.needs} />}
           </div>

@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { TABLE_HEAD } from '../../components/formStyles';
 import { FacilityStatusFlag } from '../../components/Facilities';
 import {
   FACILITY_STATUSES,
@@ -13,6 +12,7 @@ import {
 import { formatCount } from '../../lib/format';
 import { FACILITY_COLORS, STATUS_COLORS } from './colors';
 import { SectionHead, Meter } from './figures';
+import { NumbersTable } from '../NumbersTable';
 import { card } from '../ui';
 
 // ── Status split and needs ───────────────────────────────────────────────────────────────────
@@ -146,8 +146,7 @@ export function BarangayTable({
   data: DashboardSummary;
   barangayName: (id: number | null) => string;
 }) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language;
+  const { t } = useTranslation();
   const rows = [...data.barangays].sort(
     (a, b) =>
       b.waiting - a.waiting ||
@@ -165,41 +164,17 @@ export function BarangayTable({
   return (
     <section className={`${card} flex flex-col gap-4`} aria-labelledby="brgy-heading">
       <SectionHead id="brgy-heading" title={t('dashboard.byBarangay')} />
-      <div className="-mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
-        <table className="w-full min-w-[30rem] border-collapse text-base">
-          <thead>
-            <tr className={TABLE_HEAD}>
-              <th scope="col" className="py-2 pr-3 font-normal">
-                {t('profile.barangay')}
-              </th>
-              {columns.map(([key, label]) => (
-                <th key={key} scope="col" className="px-2 py-2 text-right font-normal">
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.barangayId ?? 'none'} className="border-b border-rule last:border-0">
-                <th scope="row" className="py-3 pr-3 text-left font-semibold">
-                  {barangayName(row.barangayId)}
-                </th>
-                {columns.map(([key]) => (
-                  <td
-                    key={key}
-                    className={`px-2 py-3 text-right tabular-nums ${
-                      key === 'waiting' && row.waiting > 0 ? 'font-bold text-xl leading-none' : ''
-                    }`}
-                  >
-                    {formatCount(row[key], lang)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <NumbersTable
+        labelledBy="brgy-heading"
+        rowHead={t('profile.barangay')}
+        columns={columns}
+        rows={rows.map((row) => ({
+          id: row.barangayId ?? 'none',
+          name: barangayName(row.barangayId),
+          values: row,
+          strong: row.waiting > 0 ? ('waiting' as const) : undefined,
+        }))}
+      />
     </section>
   );
 }

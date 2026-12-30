@@ -217,7 +217,7 @@ export function AckTimes({
         {rows.map((row) => (
           <li
             key={row.label}
-            className="grid min-h-10 print:min-h-8 grid-cols-[7.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 border-b border-rule"
+            className="grid min-h-10 print:min-h-8 grid-cols-[7.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 print:grid-cols-[10rem_minmax(0,1fr)_1.5rem] border-b border-rule"
           >
             <span className="text-base">{row.label}</span>
             <svg aria-hidden="true" className="h-4 w-full">
