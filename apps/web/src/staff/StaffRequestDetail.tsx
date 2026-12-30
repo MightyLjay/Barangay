@@ -146,7 +146,9 @@ export function StaffRequestDetail() {
   const Icon = HELP_TYPE_ICONS[request.type];
   const time = (iso: string) => formatDateTime(iso, i18n.language);
   const clock = (iso: string) => formatClock(iso, i18n.language);
-  const leftAt = timeline?.events.findLast((e) => e.toStatus === 'en_route')?.at;
+  const leftAt = timeline?.events.findLast(
+    (e) => e.kind === 'status' && e.toStatus === 'en_route',
+  )?.at;
   const mergedRef = timeline?.events.findLast((e) => e.kind === 'merged')?.note ?? '…';
 
   /** The next step takes this one's place, so hold the buttons until a double tap is over. */

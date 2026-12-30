@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Facility } from '@barangay/shared';
 import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
-import { createHelpRequest, type HelpForm } from '../src/lib/help';
+import { createHelpRequest, pullUpdates, type HelpForm } from '../src/lib/help';
 import { flushOutbox } from '../src/lib/outbox';
 import { saveProfile } from '../src/lib/resident';
 import { HelpStatus } from '../src/pages/HelpStatus';
@@ -112,6 +112,39 @@ describe('the screen of a request for help', () => {
     await cancel();
     await until(() => expect(server.requests.get(id)).toMatchObject({ status: 'cancelled' }));
     await until(() => expect(document.querySelector('[role="alert"]')).toBeNull());
+  });
+
+  it('says since when responders are on the way, once the server tells it', async () => {
+    const server = phoneServer();
+    server.connect();
+    const id = await createHelpRequest(FORM);
+    await flushOutbox();
+    const answer = async (times: { enRouteAt?: string }) => {
+      server.connect(async (path, handle) => {
+        const updatedAt = new Date(Date.now() + 60_000).toISOString();
+        const seen = { acknowledgedAt: '2026-12-31T01:40:00.000Z', resolvedAt: null };
+        const news = { id, refCode: 1042, type: 'rescue', status: 'en_route', updatedAt };
+        const helpRequests = [{ ...news, ...seen, ...times }];
+        const time = new Date().toISOString();
+        return path.startsWith('/sync/pull')
+          ? { body: { helpRequests, cursor: time, serverTime: time } }
+          : handle();
+      });
+      await pullUpdates();
+    };
+    const step = (name: string) =>
+      [...document.querySelectorAll('ol li')]
+        .find((li) => li.textContent!.startsWith(name))!
+        .textContent!.replace(/\s+/g, ' ');
+
+    // A server from before it said so.
+    await answer({});
+    openScreens({ '/help/:id': createElement(HelpStatus) }, `/help/${id}`);
+    await until(() => expect(step('Seen')).toContain('9:40 AM'));
+    expect(step('On the way')).not.toMatch(/\d/);
+
+    await answer({ enRouteAt: '2026-12-31T01:47:00.000Z' });
+    await until(() => expect(step('On the way')).toContain('9:47 AM'));
   });
 });
 

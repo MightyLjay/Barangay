@@ -455,6 +455,7 @@ function buildSteps(
       label: t('help.trackShort.en_route'),
       waiting: t('help.trackWaiting.en_route'),
       state: state(sent && rank >= 2, sent && rank === 1),
+      time: request.enRouteAt ? time(request.enRouteAt) : undefined,
     },
     {
       key: 'resolved',

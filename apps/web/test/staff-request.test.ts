@@ -242,6 +242,17 @@ describe('a request’s page', () => {
           actorName: 'Ana Reyes',
           at: '2026-12-31T01:47:00.000Z',
         },
+        // Someone else pressed it too, without signal: that came too late to count.
+        {
+          id: crypto.randomUUID(),
+          kind: 'status_superseded',
+          fromStatus: 'en_route',
+          toStatus: 'en_route',
+          note: null,
+          actor: 'staff',
+          actorName: 'Ben Cruz',
+          at: '2026-12-31T01:55:00.000Z',
+        },
       ],
       duplicates: [],
       fetchedAt: Date.now(),

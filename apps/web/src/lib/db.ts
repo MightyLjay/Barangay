@@ -133,6 +133,8 @@ export type LocalHelpRequest = {
   refusedAt?: number;
   status: HelpRequestStatus;
   acknowledgedAt: string | null;
+  /** When a responder set out, once the server has said so. */
+  enRouteAt?: string | null;
   resolvedAt: string | null;
   /** Server time of the last change we know about. */
   updatedAt: string | null;

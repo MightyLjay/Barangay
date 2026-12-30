@@ -53,6 +53,8 @@ export const ResidentHelpRequestSchema = z.object({
   type: z.enum(HELP_REQUEST_TYPES),
   status: z.enum(HELP_REQUEST_STATUSES),
   acknowledgedAt: z.iso.datetime().nullable(),
+  /** When a responder set out. An older server leaves it out. */
+  enRouteAt: z.iso.datetime().nullable().optional(),
   resolvedAt: z.iso.datetime().nullable(),
   updatedAt: z.iso.datetime(),
 });

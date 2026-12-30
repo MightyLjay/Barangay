@@ -11,6 +11,7 @@ import {
 import type { AppContext } from '../context';
 import { describeError, isBadValue } from '../db/errors';
 import { helpRequests } from '../db/schema';
+import { departures } from '../help/departures';
 import { HttpError, isUuid, parseInput } from '../http';
 import { toResidentHelpRequest } from '../mappers';
 import { helpRequestCancel, helpRequestCreate } from '../sync/help-ops';
@@ -131,8 +132,9 @@ export function syncRouter(ctx: AppContext): Router {
       .orderBy(desc(helpRequests.updatedAt))
       .limit(PULL_LIMIT);
 
+    const leftAt = await departures(ctx.db, rows);
     const body: SyncPullResponse = {
-      helpRequests: rows.map(toResidentHelpRequest),
+      helpRequests: rows.map((row) => toResidentHelpRequest(row, leftAt(row))),
       cursor: new Date(startedAt - PULL_OVERLAP_MS).toISOString(),
       serverTime: new Date(startedAt).toISOString(),
     };

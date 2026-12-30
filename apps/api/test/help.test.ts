@@ -253,7 +253,16 @@ describe('GET /sync/pull', () => {
     expect(first.body.helpRequests[0]).toMatchObject({ id: request.id, status: 'new' });
     // Nothing internal leaks to the phone.
     expect(Object.keys(first.body.helpRequests[0]).sort()).toEqual(
-      ['acknowledgedAt', 'id', 'refCode', 'resolvedAt', 'status', 'type', 'updatedAt'].sort(),
+      [
+        'acknowledgedAt',
+        'enRouteAt',
+        'id',
+        'refCode',
+        'resolvedAt',
+        'status',
+        'type',
+        'updatedAt',
+      ].sort(),
     );
 
     await setStatus(request.id, 'acknowledged');

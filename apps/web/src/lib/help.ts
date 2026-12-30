@@ -260,6 +260,7 @@ export function pullUpdates(): Promise<void> {
             delivery: 'sent',
             status: remote.status,
             acknowledgedAt: remote.acknowledgedAt,
+            enRouteAt: remote.enRouteAt ?? null,
             resolvedAt: remote.resolvedAt,
             updatedAt: remote.updatedAt,
           });

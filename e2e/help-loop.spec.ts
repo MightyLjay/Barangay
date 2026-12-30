@@ -41,6 +41,10 @@ test('a help request goes from a resident to a responder and the progress comes 
     await resident.getByRole('button', { name: 'Check for updates' }).click();
     await expect(resident.getByText('Responders are on the way')).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
+  // Since when, too: that is what a waiting family wants to know.
+  await expect(resident.getByRole('listitem').filter({ hasText: 'On the way' })).toHaveText(
+    /\d:\d\d/,
+  );
 
   // ── Responder resolves it; the resident's request closes ──
   await staff.getByRole('button', { name: 'Mark resolved' }).click();

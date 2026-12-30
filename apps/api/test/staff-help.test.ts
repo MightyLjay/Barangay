@@ -319,8 +319,15 @@ describe('status changes', () => {
 
     const pull = await app.call('GET', '/sync/pull', { device: device.token });
     expect(pull.body.helpRequests[0]).toMatchObject({ id, status: 'en_route' });
+    // The family sees since when: not before it was seen, whatever the responder's phone says.
+    const { acknowledgedAt, enRouteAt } = pull.body.helpRequests[0];
+    expect(Date.parse(enRouteAt)).toBeGreaterThanOrEqual(Date.parse(acknowledgedAt));
 
     await staffPush(responder, op('help_request.event', event(id, 'status', 'resolved')));
+    // A late "on the way" from a phone without signal does not change it.
+    await staffPush(responder, op('help_request.event', event(id, 'status', 'en_route')));
+    const after = await app.call('GET', '/sync/pull', { device: device.token });
+    expect(after.body.helpRequests[0]).toMatchObject({ status: 'resolved', enRouteAt });
     const [row] = await app.db.select().from(helpRequests).where(eq(helpRequests.id, id));
     expect(row!.status).toBe('resolved');
     expect(row!.resolvedAt).not.toBeNull();
@@ -455,7 +462,11 @@ describe('duplicates', () => {
 
     await staffPush(responder, op('help_request.event', event(main.id, 'status', 'en_route')));
     const pull = await app.call('GET', '/sync/pull', { device: dup.device.token });
-    expect(pull.body.helpRequests[0]).toMatchObject({ id: dup.id, status: 'en_route' });
+    expect(pull.body.helpRequests[0]).toMatchObject({
+      id: dup.id,
+      status: 'en_route',
+      enRouteAt: expect.any(String),
+    });
   });
 
   it('lets a responder say "not the same emergency"', async () => {

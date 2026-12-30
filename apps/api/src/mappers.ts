@@ -73,13 +73,17 @@ export function archivedAtFrom(
 }
 
 /** What the requester's own phone may see: status and timing only, no responder names or notes. */
-export function toResidentHelpRequest(row: typeof helpRequests.$inferSelect): ResidentHelpRequest {
+export function toResidentHelpRequest(
+  row: typeof helpRequests.$inferSelect,
+  leftAt: Date | null,
+): ResidentHelpRequest {
   return {
     id: row.id,
     refCode: row.refCode,
     type: row.type,
     status: row.status,
     acknowledgedAt: row.acknowledgedAt?.toISOString() ?? null,
+    enRouteAt: leftAt?.toISOString() ?? null,
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
     updatedAt: row.updatedAt.toISOString(),
   };

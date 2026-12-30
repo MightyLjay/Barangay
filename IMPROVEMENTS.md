@@ -139,6 +139,11 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   It now says only what the numbers cover. _Tested:_ 1 new test in `staff-loading.test.ts`. The same round found nothing
   wrong with a barangay that has no data yet (every main screen), the links in the docs, unused texts, or the packages
   the live app uses (0 known holes; 8 moderate ones in development tools, the same as before).
+- **A family sees since when responders are on the way** (31 Dec): the screen of a request showed when it was sent, seen
+  and finished, but not when somebody left, though responders saw that time. The server now sends it, also for a report
+  that was merged into another. On the responder's side a late press by a second responder no longer changes that time.
+  _Tested:_ 1 new web test, more checks in `staff-help.test.ts`, `staff-request.test.ts` and the browser test of the
+  whole loop.
 
 ## For you to decide
 
