@@ -20,11 +20,14 @@ export function DemoBanner() {
     >
       <p className="min-w-0 text-xs leading-tight sm:text-sm">
         <span className="font-semibold text-signal">{t('demo.label')}</span>
-        <span aria-hidden="true" className="max-[22.4rem]:hidden">
+        {/* What doesn't fit beside the switch on one line is only read aloud; Tagalog is longer. */}
+        <span aria-hidden="true" className="max-[22.4rem]:hidden [&:lang(tl)]:max-[23.4rem]:hidden">
           {' '}
           ·{' '}
         </span>
-        <span className="max-[22.4rem]:sr-only sm:hidden low:inline">{t('demo.bannerShort')}</span>
+        <span className="max-[22.4rem]:sr-only sm:hidden low:inline [&:lang(tl)]:max-[23.4rem]:sr-only">
+          {t('demo.bannerShort')}
+        </span>
         <span className="hidden sm:inline low:hidden">{t('demo.banner')}</span>
       </p>
       <SignalSwitch />

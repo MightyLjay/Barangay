@@ -77,6 +77,8 @@ for (const lang of ['en', 'tl']) {
     ] as const) {
       await page.setViewportSize({ width, height });
       await page.goto('/help');
+      const words = page.getByRole('complementary', { name: 'Demo' }).locator('p');
+      expect((await words.boundingBox())!.height, 'the demo strip has one line').toBeLessThan(24);
       await page.locator('main button').first().click();
       for (const step of [2, 3, 4]) {
         await expect(page).toHaveURL(`/help?step=${step}`);

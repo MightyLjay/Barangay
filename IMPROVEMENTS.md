@@ -162,6 +162,9 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   every step and partly left the screen. Now the button shows at once, the steps after a short scroll, and the question
   keeps its place. _Tested:_ 1 new browser test and two more window sizes in another, which fail on the old layout; every
   main screen also swept at tablet sizes and at laptops set to 125% and 150%, where nothing is cut or overlaps.
+- **Two small things on phones** (31 Dec): on a 360 px phone the Tagalog demo strip broke after its dot on every screen,
+  and "Texts to read" stacked two wide buttons where the other screens have a round refresh button. _Tested:_ a check of
+  the strip in `demo.spec.ts`; the first look of twenty screens by eye on a 1366 x 650 laptop window and a 360 x 600 phone.
 
 ## For you to decide
 

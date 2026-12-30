@@ -64,21 +64,25 @@ export default function StaffTexts() {
         hint={t('texts.hint')}
         actions={
           <>
-            <button
-              type="button"
-              onClick={() => void inbox.reload()}
-              disabled={inbox.loading}
-              className={secondaryButton}
-            >
-              <RefreshCw aria-hidden="true" className="size-5" />
-              {t('texts.refresh')}
-            </button>
             {isAdmin && (
               <Link to="/staff/manage/texts" className={secondaryButton}>
                 <ScrollText aria-hidden="true" className="size-5" />
                 {t('texts.allTexts')}
               </Link>
             )}
+            <button
+              type="button"
+              onClick={() => void inbox.reload()}
+              disabled={inbox.loading}
+              aria-label={t('texts.refresh')}
+              className={`${secondaryButton} max-sm:w-13 max-sm:px-0`}
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={`size-5 ${inbox.loading ? 'motion-safe:animate-spin' : ''}`}
+              />
+              <span className="max-sm:hidden">{t('texts.refresh')}</span>
+            </button>
           </>
         }
       />
