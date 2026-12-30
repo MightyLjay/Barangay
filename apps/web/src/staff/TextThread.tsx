@@ -12,7 +12,7 @@ import { FieldError } from '../components/Field';
 import { ApiError, NetworkError } from '../lib/api';
 import { formatDateTime } from '../lib/format';
 import { fetchTexts, sendText } from '../lib/staff';
-import { primaryButton, useErrorMessage } from './ui';
+import { LoadFailed, Loading, primaryButton, useErrorMessage } from './ui';
 
 const POLL_MS = 30_000;
 
@@ -26,15 +26,15 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
   const errorMessage = useErrorMessage();
   const ids = useId();
   const [data, setData] = useState<HelpRequestTextsResponse | null>(null);
+  const [problem, setProblem] = useState<unknown>(null);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     if (document.visibilityState !== 'visible') return;
-    fetchTexts(requestId).then(setData, () => {
-      // Offline or out of scope: keep what is on screen.
-    });
+    // It matters only while there is nothing to show: later, what is on screen stays.
+    fetchTexts(requestId).then(setData, setProblem);
   }, [requestId]);
 
   useEffect(() => {
@@ -80,9 +80,13 @@ export function TextThread({ requestId, online }: { requestId: string; online: b
       </h3>
 
       {!data ? (
-        <p className="text-base text-ink-2">
-          {online ? t('dashboard.loading') : t('thread.offline')}
-        </p>
+        !online ? (
+          <p className="text-base text-ink-2">{t('thread.offline')}</p>
+        ) : problem == null ? (
+          <Loading />
+        ) : (
+          <LoadFailed error={problem} />
+        )
       ) : data.items.length === 0 ? (
         <p className="text-base text-ink-2">{t('thread.none')}</p>
       ) : (

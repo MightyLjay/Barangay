@@ -17,7 +17,7 @@ import { refreshStaffList } from '../../lib/staff';
 import { formatDateTime, formatPhone, formatRelativeTime, telHref } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import {
-  LoadProblem,
+  LoadState,
   PageTitle,
   card,
   linkButton,
@@ -92,9 +92,7 @@ export default function StaffTexts() {
           {notice ?? done}
         </Alert>
       )}
-      {inbox.error != null && (
-        <LoadProblem error={inbox.error} onRetry={() => void inbox.reload()} />
-      )}
+      <LoadState from={inbox} />
 
       {inbox.data && items.length === 0 && (
         <p className="flex items-center gap-3 rounded-md bg-white p-5 text-base">

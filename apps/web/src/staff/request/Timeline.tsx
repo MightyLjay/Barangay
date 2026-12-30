@@ -2,15 +2,19 @@ import { useTranslation } from 'react-i18next';
 import type { HelpRequestEvent } from '@barangay/shared';
 import type { StaffTimeline } from '../../lib/db';
 import { formatRelativeTime } from '../../lib/format';
+import { LoadFailed, Loading } from '../ui';
 
 /** Everything that happened to a request, who did it and when; the last copy seen when offline. */
 export function Timeline({
   timeline,
   online,
+  problem,
   time,
 }: {
   timeline: StaffTimeline | undefined;
   online: boolean;
+  /** Why it could not load, when it could not. */
+  problem: unknown;
   time: (iso: string) => string;
 }) {
   const { t, i18n } = useTranslation();
@@ -47,8 +51,12 @@ export function Timeline({
             ))}
           </ol>
         </>
-      ) : (
+      ) : !online ? (
         <p className="text-base text-ink-2">{t('staff.timelineNone')}</p>
+      ) : problem == null ? (
+        <Loading />
+      ) : (
+        <LoadFailed error={problem} />
       )}
     </section>
   );

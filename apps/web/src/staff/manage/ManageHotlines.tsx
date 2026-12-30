@@ -9,7 +9,7 @@ import { useReference } from '../../hooks/useReference';
 import { createHotline, fetchHotlines, onlyChanges, updateHotline } from '../../lib/admin';
 import {
   Field,
-  LoadProblem,
+  LoadState,
   PageTitle,
   card,
   focusFirstError,
@@ -51,7 +51,7 @@ export default function ManageHotlines() {
           {notice}
         </Alert>
       )}
-      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
+      <LoadState from={list} />
 
       {editing !== null && (
         <HotlineForm

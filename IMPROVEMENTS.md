@@ -10,6 +10,11 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   at the paper's edge and ran onto a second page. Tables now get the width they need, and on a phone each barangay is
   listed with every number under it. _Tested:_ `e2e/tables.spec.ts` (12 widths, both languages, print), which finds 5 to
   15 hidden numbers per table in the old version; looked at on both sizes and as a PDF.
+- **Staff screens that looked empty while loading** (31 Dec): with a slow server (the free one sleeps, and takes up to a
+  minute to wake) nine screens showed nothing at all, as if there were no centers, texts or accounts, and a request said
+  "History is shown when you are online" to someone online. They now say "Loading…", also while trying again, and why when
+  it fails. _Tested:_ 14 new tests in `staff-loading.test.ts`; every staff screen read with a server that takes 6 seconds
+  and with one that fails.
 
 ## For you to decide
 

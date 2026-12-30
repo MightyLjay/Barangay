@@ -8,7 +8,7 @@ import { inputClass } from '../../components/formStyles';
 import { createBarangay, fetchBarangays, onlyChanges, updateBarangay } from '../../lib/admin';
 import {
   Field,
-  LoadProblem,
+  LoadState,
   PageTitle,
   card,
   focusFirstError,
@@ -47,7 +47,7 @@ export default function ManageBarangays() {
           {notice}
         </Alert>
       )}
-      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
+      <LoadState from={list} />
 
       {editing !== null && (
         <BarangayForm

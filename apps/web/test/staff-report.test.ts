@@ -95,7 +95,7 @@ describe('the situation report', () => {
   it('takes every figure from the server, also when the requests are long off this phone', async () => {
     await openReport();
     expect(pageText()).toContain('23 people helped');
-    expect(section('by-need')).toContain('Rescue256'); // open, people in need, resolved
+    expect(section('by-need')).toContain('Rescue2 Open5 People in need6 Resolved');
     expect(section('ack-times')).toContain('Under 15 min4');
     expect(section('ack-times')).toContain('Over 2 hours1');
     expect(section('ack-times')).toContain('Not yet seen1');

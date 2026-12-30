@@ -8,7 +8,7 @@ import { useReference } from '../../hooks/useReference';
 import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime } from '../../lib/format';
 import { useBarangayName, useMyCenters, useStaffSession } from '../hooks';
-import { LoadProblem, PageTitle, card, primaryButton, useServerData } from '../ui';
+import { LoadState, PageTitle, card, primaryButton, useServerData } from '../ui';
 import { Figures, PerHour, AckTimes } from './charts';
 import { ByBarangay, ByNeed, Centers } from './tables';
 
@@ -81,8 +81,7 @@ export default function StaffReport() {
           {t('staff.needsInternet')}
         </Alert>
       )}
-      {online && summary.error != null && <LoadProblem error={summary.error} onRetry={loadAll} />}
-      {!data && summary.loading && <p className="text-base text-ink-2">{t('dashboard.loading')}</p>}
+      {online && <LoadState from={summary} onRetry={loadAll} />}
 
       {data && (
         <article

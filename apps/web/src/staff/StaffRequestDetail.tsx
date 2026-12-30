@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,6 +28,7 @@ import {
   formatRelativeTime,
   telHref,
 } from '../lib/format';
+import { ApiError } from '../lib/api';
 import { fetchDetail, sendStaffEvent } from '../lib/staff';
 import {
   useBarangayName,
@@ -44,9 +45,17 @@ import { Timeline } from './request/Timeline';
 import { StaffPhoto } from './StaffPhoto';
 import { effectiveStatus } from './StatusBadge';
 import { TextThread } from './TextThread';
-import { primaryButton, secondaryButton, usePause, useSaveOnPhone } from './ui';
+import {
+  LoadProblem,
+  Loading,
+  primaryButton,
+  secondaryButton,
+  usePause,
+  useSaveOnPhone,
+} from './ui';
 
 const POLL_MS = 30_000;
+const SIGNED_OUT = new ApiError(401, 'unauthorized', 'Session ended', null);
 
 const STEP =
   'flex min-h-16 items-center justify-center gap-3 rounded-full px-6 text-xl leading-tight font-semibold transition-colors duration-150 aria-disabled:opacity-60';
@@ -80,33 +89,38 @@ export function StaffRequestDetail() {
   const online = useConnectivity();
   useNow(30_000);
 
-  const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState<{ id: string; error: unknown } | null>(null);
   const [paused, pause] = usePause();
   const { save, notSaved } = useSaveOnPhone(id);
 
+  const load = useCallback(() => {
+    if (!id || document.visibilityState !== 'visible') return;
+    fetchDetail(id).then(
+      () => setFailed(null),
+      (error: unknown) => setFailed({ id, error }),
+    );
+  }, [id]);
   const canFetch = online && Boolean(session && !session.expired) && Boolean(id);
   useEffect(() => {
-    if (!canFetch || !id) return;
-    const load = () => {
-      if (document.visibilityState !== 'visible') return;
-      fetchDetail(id).then(
-        () => setNotFound(false),
-        (error: unknown) => {
-          if ((error as { status?: number }).status === 404) setNotFound(true);
-        },
-      );
-    };
+    if (!canFetch) return;
     load();
     const timer = window.setInterval(load, POLL_MS);
     return () => window.clearInterval(timer);
-  }, [canFetch, id]);
+  }, [canFetch, load]);
+  const problem = session?.expired ? SIGNED_OUT : failed?.id === id ? failed?.error : null;
 
   if (!loaded) return null;
   if (!request) {
     return (
       <div className="flex flex-col gap-4 px-4 py-6 lg:px-8 lg:py-8">
         <BackLink />
-        <p className="text-base">{notFound || !online ? t('help.notFound') : '…'}</p>
+        {!online || (problem instanceof ApiError && problem.status === 404) ? (
+          <p className="text-base">{t('help.notFound')}</p>
+        ) : problem == null ? (
+          <Loading />
+        ) : (
+          <LoadProblem error={problem} onRetry={load} />
+        )}
       </div>
     );
   }
@@ -368,7 +382,7 @@ export function StaffRequestDetail() {
             </section>
           )}
 
-          <Timeline timeline={timeline} online={online} time={time} />
+          <Timeline timeline={timeline} online={online} problem={problem} time={time} />
         </div>
       </div>
     </div>

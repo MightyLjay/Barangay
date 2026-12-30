@@ -20,7 +20,7 @@ import { ApiError, NetworkError } from '../../lib/api';
 import { formatCount, formatRelativeTime } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import {
-  LoadProblem,
+  LoadState,
   PageTitle,
   card,
   choice,
@@ -82,9 +82,7 @@ export default function StaffCenters() {
           {t('staff.needsInternet')}
         </Alert>
       )}
-      {online && list.error != null && (
-        <LoadProblem error={list.error} onRetry={() => void list.reload()} />
-      )}
+      {online && <LoadState from={list} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" className={`${choices} bg-white max-sm:w-full`}>

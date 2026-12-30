@@ -32,7 +32,7 @@ import { formatCount, formatDateTime, formatPeso } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import {
   Field,
-  LoadProblem,
+  LoadState,
   PageTitle,
   card,
   focusFirstError,
@@ -107,9 +107,7 @@ export default function StaffAlerts() {
           <h3 id="sent-heading" className="text-heading">
             {t('alertsAdmin.sentTitle')}
           </h3>
-          {list.error != null && (
-            <LoadProblem error={list.error} onRetry={() => void list.reload()} />
-          )}
+          <LoadState from={list} />
           {list.data && items.length === 0 && (
             <p className="text-base text-ink-2">{t('alertsAdmin.none')}</p>
           )}

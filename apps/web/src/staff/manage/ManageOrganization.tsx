@@ -5,10 +5,19 @@ import { CircleCheck, Save } from 'lucide-react';
 import { normalizePhMobile } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
+import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
 import { onlyChanges, updateOrganization } from '../../lib/admin';
 import { refreshReference } from '../../lib/sync';
-import { Field, PageTitle, card, focusFirstError, primaryButton, useErrorMessage } from '../ui';
+import {
+  Field,
+  Loading,
+  PageTitle,
+  card,
+  focusFirstError,
+  primaryButton,
+  useErrorMessage,
+} from '../ui';
 import { useEdits } from './useEdits';
 
 /**
@@ -19,6 +28,7 @@ export default function ManageOrganization() {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
   const { meta } = useReference();
+  const online = useConnectivity();
   const org = meta?.org;
   const { form, edit, clear } = useEdits({
     name: org?.name ?? '',
@@ -72,7 +82,15 @@ export default function ManageOrganization() {
           {t('manage.saved')}
         </Alert>
       )}
-      <form onSubmit={submit} noValidate className={`${card} flex max-w-4xl flex-col gap-5`}>
+      {/* Empty fields would read as details nobody has filled in. */}
+      {!org &&
+        (online ? <Loading /> : <p className="text-base text-ink-2">{t('staff.needsInternet')}</p>)}
+      <form
+        onSubmit={submit}
+        noValidate
+        hidden={!org}
+        className={`${card} flex max-w-4xl flex-col gap-5`}
+      >
         <Field label={t('manage.orgName')} hint={t('manage.orgNameHint')} error={errors.name}>
           <input
             value={form.name}

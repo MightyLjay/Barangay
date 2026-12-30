@@ -16,7 +16,7 @@ import { ApiError } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import {
   Field,
-  LoadProblem,
+  LoadState,
   PageTitle,
   card,
   focusFirstError,
@@ -58,7 +58,7 @@ export default function ManageIncident() {
           {t('manage.incidentTaken')}
         </Alert>
       )}
-      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
+      <LoadState from={list} />
       {list.data &&
         (active ? (
           <ActiveIncident

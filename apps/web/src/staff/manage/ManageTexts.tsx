@@ -24,7 +24,7 @@ import { useReference } from '../../hooks/useReference';
 import { fetchSmsLog, simulateSms } from '../../lib/admin';
 import { formatDateTime, formatPhone } from '../../lib/format';
 import {
-  LoadProblem,
+  LoadState,
   Field,
   PageTitle,
   card,
@@ -108,7 +108,7 @@ export default function ManageTexts() {
             }}
           />
 
-          {log.error != null && <LoadProblem error={log.error} onRetry={() => void log.reload()} />}
+          <LoadState from={log} />
           {log.data && items.length === 0 && (
             <p className="text-base text-ink-2">{t('texts.noneYet')}</p>
           )}

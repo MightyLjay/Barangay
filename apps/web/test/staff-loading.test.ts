@@ -6,8 +6,16 @@ import StaffAlerts from '../src/staff/alerts/StaffAlerts';
 import StaffCenters from '../src/staff/centers/StaffCenters';
 import StaffDashboard from '../src/staff/dashboard/StaffDashboard';
 import StaffReport from '../src/staff/report/StaffReport';
+import ManageAudit from '../src/staff/manage/ManageAudit';
+import ManageBarangays from '../src/staff/manage/ManageBarangays';
+import ManageHotlines from '../src/staff/manage/ManageHotlines';
+import ManageIncident from '../src/staff/manage/ManageIncident';
+import ManageOrganization from '../src/staff/manage/ManageOrganization';
+import ManageTexts from '../src/staff/manage/ManageTexts';
+import ManageUsers from '../src/staff/manage/ManageUsers';
+import { StaffRequestDetail } from '../src/staff/StaffRequestDetail';
 import StaffTexts from '../src/staff/texts/StaffTexts';
-import { all, button, openScreens, pageText, signedIn, until } from './screen';
+import { all, button, openScreens, pageText, request, signedIn, until } from './screen';
 import { noSignal, stubServer } from './server';
 
 beforeEach(async () => {
@@ -55,6 +63,54 @@ describe('a staff screen that could not load', () => {
     openScreens({ '/': createElement(Screen) }, '/');
     await until(() => expect(button('Sign in again').getAttribute('href')).toBe('/staff/login'));
     expect((await db.staffSession.get('me'))!.expired).toBe(true);
+  });
+});
+
+// The free server sleeps, and takes up to a minute to wake: an empty screen would say "there are none".
+describe('while the server has not answered yet', () => {
+  it.each([
+    ['centers', StaffCenters],
+    ['texts to read', StaffTexts],
+    ['sent alerts', StaffAlerts],
+    ['dashboard', StaffDashboard],
+    ['report', StaffReport],
+    ['hotlines', ManageHotlines],
+    ['accounts', ManageUsers],
+    ['barangays', ManageBarangays],
+    ['emergencies', ManageIncident],
+    ['activity log', ManageAudit],
+    ['all texts', ManageTexts],
+    ['organization', ManageOrganization],
+  ])('says it is loading: %s', async (_name, Screen) => {
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    openScreens({ '/': createElement(Screen) }, '/');
+    await until(() => expect(all('[role=status]', 'Loading…')).toHaveLength(1));
+  });
+
+  it('a request says so about its texts and its history, and when that fails', async () => {
+    const help = request();
+    await db.staffRequests.put(help);
+    const answers: ((reply: Response) => void)[] = [];
+    vi.stubGlobal('fetch', (url: string) =>
+      url.includes(help.id)
+        ? new Promise<Response>((resolve) => void answers.push(resolve))
+        : Promise.resolve(new Response('{}')),
+    );
+    openScreens({ '/:id': createElement(StaffRequestDetail) }, `/${help.id}`);
+    await until(() => expect(all('[role=status]', 'Loading…')).toHaveLength(2));
+    expect(pageText()).not.toContain('History is shown when you are online.');
+
+    await until(() => expect(answers).toHaveLength(2));
+    for (const reply of answers) reply(new Response('{}', { status: 500 }));
+    await until(() => expect(all('p', 'Could not load this.')).toHaveLength(2));
+    expect(pageText()).not.toContain('Loading…');
+  });
+
+  it('a request that is not on this phone yet is loading, not missing', async () => {
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    openScreens({ '/:id': createElement(StaffRequestDetail) }, `/${request().id}`);
+    await until(() => expect(all('[role=status]', 'Loading…')).toHaveLength(1));
+    expect(pageText()).not.toContain('not on this phone');
   });
 });
 

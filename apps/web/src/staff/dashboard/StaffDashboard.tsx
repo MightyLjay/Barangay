@@ -12,14 +12,7 @@ import { fetchFacilities, fetchIncidents, fetchSummary } from '../../lib/admin';
 import { formatDateTime, formatElapsed, formatRelativeTime } from '../../lib/format';
 import { refreshStaffList } from '../../lib/staff';
 import { useBarangayName, useMyCenters, useStaffRequests } from '../hooks';
-import {
-  LoadProblem,
-  card,
-  primaryButton,
-  secondaryButton,
-  usePolling,
-  useServerData,
-} from '../ui';
+import { LoadState, card, primaryButton, secondaryButton, usePolling, useServerData } from '../ui';
 import type { MapPin } from './DashboardMap';
 import { SectionHead, KpiRow, Attention } from './figures';
 import { StatusSplit, ByNeed, MapLegend, BarangayTable, CenterList } from './tables';
@@ -182,12 +175,7 @@ export default function StaffDashboard() {
             {data ? t('dashboard.offlineStale') : t('staff.needsInternet')}
           </Alert>
         )}
-        {online && summary.error != null && (
-          <LoadProblem error={summary.error} onRetry={refreshAll} />
-        )}
-        {!data && summary.loading && (
-          <p className="text-base text-ink-2">{t('dashboard.loading')}</p>
-        )}
+        {online && <LoadState from={summary} onRetry={refreshAll} />}
 
         {data && (
           <>

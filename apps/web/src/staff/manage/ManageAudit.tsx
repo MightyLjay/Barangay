@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { AuditLogEntry } from '@barangay/shared';
 import { AUDIT_PAGE_SIZE, fetchAuditLog } from '../../lib/admin';
 import { formatDateTime } from '../../lib/format';
-import { LoadProblem, PageTitle, secondaryButton, useServerData } from '../ui';
+import { LoadProblem, LoadState, PageTitle, secondaryButton, useServerData } from '../ui';
 
 /**
  * Who changed what, newest first (Data Privacy Act: accountability). Read-only — nobody, admins
@@ -34,7 +34,6 @@ export default function ManageAudit() {
     }
   }
 
-  const failure = first.error ?? error;
   const more = !done && (first.data?.length ?? 0) >= AUDIT_PAGE_SIZE;
   return (
     <div className="flex flex-col gap-5">
@@ -43,13 +42,9 @@ export default function ManageAudit() {
         title={t('manage.auditTitle')}
         hint={t('manage.auditLongHint')}
       />
-      {failure != null && (
-        <LoadProblem
-          error={failure}
-          onRetry={() => void (first.error == null ? loadOlder() : first.reload())}
-        />
-      )}
-      <div className="overflow-x-auto rounded-md bg-white px-1">
+      <LoadState from={first} />
+      {error != null && <LoadProblem error={error} onRetry={() => void loadOlder()} />}
+      <div hidden={!first.data} className="overflow-x-auto rounded-md bg-white px-1">
         <table className="w-full min-w-[44rem] border-collapse text-base">
           <thead>
             <tr className="border-b-2 border-ink text-left">

@@ -176,6 +176,39 @@ export function LoadProblem({ error, onRetry }: { error: unknown; onRetry: () =>
   );
 }
 
+/**
+ * What stands in for a screen's data until there is some: "Loading…", also while trying again, or
+ * why it could not load. Without it an empty screen reads as "there are none", for up to a minute
+ * when the server was asleep.
+ */
+export function LoadState({
+  from,
+  onRetry,
+}: {
+  from: { data: unknown; error: unknown; loading: boolean; reload: () => Promise<void> };
+  onRetry?: () => void;
+}) {
+  if (from.data === undefined && from.loading) return <Loading />;
+  if (from.error == null) return null;
+  return <LoadProblem error={from.error} onRetry={onRetry ?? (() => void from.reload())} />;
+}
+
+/** The same for one part of a screen that asks again by itself: only why. */
+export function LoadFailed({ error }: { error: unknown }) {
+  const { t } = useTranslation();
+  const errorMessage = useErrorMessage(t('staff.loadFailed'));
+  return <p className="text-base text-ink-2">{errorMessage(error)}</p>;
+}
+
+export function Loading() {
+  const { t } = useTranslation();
+  return (
+    <p role="status" className="text-base text-ink-2">
+      {t('dashboard.loading')}
+    </p>
+  );
+}
+
 const REFUSALS = [
   'unknown_barangay',
   'out_of_scope',

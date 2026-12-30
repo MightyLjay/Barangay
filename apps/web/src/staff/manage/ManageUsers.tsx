@@ -10,7 +10,7 @@ import { createUser, fetchUsers, onlyChanges, updateUser } from '../../lib/admin
 import { useStaffSession } from '../hooks';
 import {
   Field,
-  LoadProblem,
+  LoadState,
   PageTitle,
   card,
   focusFirstError,
@@ -60,7 +60,7 @@ export default function ManageUsers() {
           {notice}
         </Alert>
       )}
-      {list.error != null && <LoadProblem error={list.error} onRetry={() => void list.reload()} />}
+      <LoadState from={list} />
 
       {editing !== null && (
         <UserForm
