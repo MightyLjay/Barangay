@@ -119,7 +119,7 @@ export function AlertList() {
     <section
       id={ALERTS_ID}
       aria-labelledby="alerts-title"
-      className="grid scroll-mt-0 gap-7 px-5 py-10 sm:px-6 lg:scroll-mt-18 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-14 lg:px-14 lg:py-16"
+      className="grid -scroll-mt-12 gap-7 px-5 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-14 lg:px-14 lg:py-16"
     >
       <div className="flex items-start justify-between gap-4 lg:flex-col lg:justify-start lg:gap-6">
         <div className="flex min-w-0 flex-col gap-2.5">

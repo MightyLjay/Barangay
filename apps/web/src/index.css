@@ -66,6 +66,17 @@ body {
   h3 {
     text-wrap: balance;
   }
+  /*
+   * What the page scrolls to (a field with a mistake, the next control with the keyboard) stops
+   * clear of the bars that stay in view, with its label in sight: the menu at the bottom on phones,
+   * the header at the top on laptops.
+   */
+  html {
+    scroll-padding-block: 3rem 6.5rem;
+    @media (width >= 64rem) {
+      scroll-padding-block: 7.5rem 1rem;
+    }
+  }
 }
 
 /*

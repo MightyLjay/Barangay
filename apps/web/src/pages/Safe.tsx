@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -25,6 +25,7 @@ import { markSafe, type SafePerson } from '../lib/resident';
 import { formatDateTime, formatRelativeTime } from '../lib/format';
 
 type Where = 'home' | 'center';
+type Problem = 'people' | 'center' | 'notSaved';
 const WHERE_ICONS: Record<Where, LucideIcon> = { home: House, center: School };
 
 /** The latest "I'm Safe" sent from this phone (all people ticked in that one tap). */
@@ -52,12 +53,14 @@ export function Safe() {
   const { meta, facilities, barangays } = useReference();
   const online = useConnectivity();
   const latest = useLatestGroup();
+  const ids = useId();
+  const centerList = useRef<HTMLSelectElement>(null);
   useNow();
 
   const [where, setWhere] = useState<Where>('home');
   const [facilityId, setFacilityId] = useState<number | ''>('');
   const [unticked, setUnticked] = useState<Set<string>>(new Set());
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [justSent, setJustSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -102,9 +105,15 @@ export function Safe() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (selected.length === 0) return setError(t('safe.noneSelected'));
-    if (where === 'center' && facilityId === '') return setError(t('safe.centerRequired'));
-    setError(null);
+    if (selected.length === 0) return setProblem('people');
+    // With no list on this phone there is nothing to choose: that must never block the update.
+    if (where === 'center' && facilityId === '' && centers.length > 0) {
+      setProblem('center');
+      // It is further up than Send, often out of sight.
+      centerList.current?.focus();
+      return;
+    }
+    setProblem(null);
     setBusy(true);
     try {
       await markSafe({
@@ -116,7 +125,7 @@ export function Safe() {
       window.scrollTo({ top: 0 });
     } catch (error) {
       console.error('Check-in not saved', error);
-      setError(t('common.notSaved'));
+      setProblem('notSaved');
     } finally {
       setBusy(false);
     }
@@ -124,11 +133,13 @@ export function Safe() {
 
   const facilityName = (id: number | null) => facilities.find((f) => f.id === id)?.name;
   const latestFirst = latest?.[0];
-  const latestPlace = latestFirst
-    ? latestFirst.status === 'evacuated'
-      ? t('safe.shareCenter', { center: facilityName(latestFirst.facilityId) ?? '—' })
-      : t('safe.shareHome')
-    : '';
+  const latestCenter = facilityName(latestFirst?.facilityId ?? null);
+  const latestPlace =
+    latestFirst?.status !== 'evacuated'
+      ? t('safe.shareHome')
+      : latestCenter
+        ? t('safe.shareCenter', { center: latestCenter })
+        : t('safe.atCenter');
   const latestDelivery = latest?.length ? combinedDelivery(latest.map((c) => c.delivery)) : null;
 
   const shareText = latestFirst
@@ -216,7 +227,10 @@ export function Safe() {
                       type="radio"
                       name="where"
                       checked={chosen}
-                      onChange={() => setWhere(option)}
+                      onChange={() => {
+                        setWhere(option);
+                        setProblem(null);
+                      }}
                       className="sr-only"
                     />
                     <Icon aria-hidden="true" className="size-9 shrink-0" strokeWidth={1.9} />
@@ -225,13 +239,22 @@ export function Safe() {
                 );
               })}
             </div>
-            {where === 'center' && (
-              <label className={`mt-2 flex flex-col gap-1 ${labelClass}`}>
-                {t('safe.chooseCenter')}
+            {where === 'center' && centers.length > 0 && (
+              <div className="mt-2 flex flex-col gap-1.5">
+                <label htmlFor={`${ids}-center`} className={labelClass}>
+                  {t('safe.chooseCenter')}
+                </label>
                 <select
+                  ref={centerList}
+                  id={`${ids}-center`}
                   value={facilityId}
-                  onChange={(e) => setFacilityId(e.target.value ? Number(e.target.value) : '')}
-                  className={`${inputClass} font-normal`}
+                  onChange={(e) => {
+                    setFacilityId(e.target.value ? Number(e.target.value) : '');
+                    setProblem(null);
+                  }}
+                  aria-invalid={problem === 'center'}
+                  aria-describedby={problem === 'center' ? `${ids}-center-error` : undefined}
+                  className={inputClass}
                 >
                   <option value="">—</option>
                   {centers.map((c) => (
@@ -240,7 +263,10 @@ export function Safe() {
                     </option>
                   ))}
                 </select>
-              </label>
+                {problem === 'center' && (
+                  <FieldError id={`${ids}-center-error`}>{t('safe.centerRequired')}</FieldError>
+                )}
+              </div>
             )}
           </fieldset>
 
@@ -253,14 +279,13 @@ export function Safe() {
                     <input
                       type="checkbox"
                       checked={!unticked.has(person.key)}
-                      onChange={(e) =>
-                        setUnticked((current) => {
-                          const next = new Set(current);
-                          if (e.target.checked) next.delete(person.key);
-                          else next.add(person.key);
-                          return next;
-                        })
-                      }
+                      onChange={(e) => {
+                        const next = new Set(unticked);
+                        if (e.target.checked) next.delete(person.key);
+                        else next.add(person.key);
+                        setUnticked(next);
+                        setProblem(null);
+                      }}
                       className="size-7 shrink-0"
                     />
                     <span className="min-w-0 break-words">{person.label}</span>
@@ -275,9 +300,11 @@ export function Safe() {
           </fieldset>
 
           <div className="flex flex-col gap-3">
-            {error && (
+            {(problem === 'people' || problem === 'notSaved') && (
               <div role="alert">
-                <FieldError>{error}</FieldError>
+                <FieldError>
+                  {t(problem === 'people' ? 'safe.noneSelected' : 'common.notSaved')}
+                </FieldError>
               </div>
             )}
             <button type="submit" disabled={busy} className={`${BUTTON_MAIN} min-h-17 text-xl`}>

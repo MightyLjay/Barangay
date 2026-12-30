@@ -1,12 +1,15 @@
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Facility } from '@barangay/shared';
 import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
 import { createHelpRequest, type HelpForm } from '../src/lib/help';
 import { flushOutbox } from '../src/lib/outbox';
+import { saveProfile } from '../src/lib/resident';
 import { HelpStatus } from '../src/pages/HelpStatus';
 import { MyInfo } from '../src/pages/MyInfo';
-import { button, openScreens, pageText, until } from './screen';
+import { Safe } from '../src/pages/Safe';
+import { button, field, fill, openScreens, pageText, until } from './screen';
 import { phoneServer } from './server';
 
 const FORM: HelpForm = {
@@ -99,5 +102,68 @@ describe('the screen of a request for help', () => {
     await cancel();
     await until(() => expect(server.requests.get(id)).toMatchObject({ status: 'cancelled' }));
     await until(() => expect(document.querySelector('[role="alert"]')).toBeNull());
+  });
+});
+
+describe('I’m safe, at an evacuation center', () => {
+  const gym: Facility = {
+    id: 7,
+    kind: 'evacuation_center',
+    name: 'Mabini Gym',
+    barangayId: 1,
+    landmark: null,
+    lat: null,
+    lng: null,
+    capacity: null,
+    headcount: null,
+    status: 'open',
+    scheduleText: null,
+    availableItemsText: null,
+    supplies: [],
+    contactPhone: null,
+    version: 1,
+    updatedAt: '2026-11-01T00:00:00.000Z',
+    archived: false,
+  };
+  const sent = async () =>
+    (await db.checkIns.toArray()).map((c) => [c.status, c.facilityId, c.personName]);
+
+  async function atCenter(facilities: Facility[]) {
+    phoneServer().connect();
+    await db.facilities.bulkPut(facilities);
+    await saveProfile({
+      displayName: 'Maria',
+      barangayId: 1,
+      phone: null,
+      smsAlerts: false,
+      household: [],
+      language: 'en',
+    });
+    openScreens({ '/safe': createElement(Safe) }, '/safe');
+    await until(() => field('At an evacuation center').click());
+  }
+
+  it('takes you to the list when no center is chosen, until one is', async () => {
+    await atCenter([gym]);
+    const list = await vi.waitFor(() => field(/^Which evacuation center/));
+    button('Send: we are safe').click();
+    await until(() => expect(list.getAttribute('aria-invalid')).toBe('true'));
+    expect(document.activeElement).toBe(list);
+    const said = document.getElementById(list.getAttribute('aria-describedby')!)!;
+    expect(said.textContent).toBe('Choose the evacuation center.');
+    expect(await sent()).toEqual([]);
+
+    fill(list, '7');
+    await until(() => expect(pageText()).not.toContain('Choose the evacuation center.'));
+    button('Send: we are safe').click();
+    await until(async () => expect(await sent()).toEqual([['evacuated', 7, 'Maria']]));
+    await until(() => expect(pageText()).toContain('At Mabini Gym'));
+  });
+
+  it('can be sent when this phone has no list of centers', async () => {
+    await atCenter([]);
+    button('Send: we are safe').click();
+    await until(async () => expect(await sent()).toEqual([['evacuated', null, 'Maria']]));
+    await until(() => expect(pageText()).toMatch(/MariaAt an evacuation center · /));
   });
 });

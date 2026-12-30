@@ -57,7 +57,7 @@ export default defineConfig({
       cwd: 'apps/api',
       port: API_PORT,
       reuseExistingServer: !CI,
-      timeout: 60_000,
+      timeout: 180_000,
       env: {
         NODE_ENV: 'development',
         PORT: String(API_PORT),
@@ -88,7 +88,7 @@ export default defineConfig({
       cwd: 'apps/api',
       port: DEMO_API_PORT,
       reuseExistingServer: !CI,
-      timeout: 60_000,
+      timeout: 180_000,
       env: {
         NODE_ENV: 'development',
         DEMO_MODE: 'true',

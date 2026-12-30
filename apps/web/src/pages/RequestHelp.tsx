@@ -482,8 +482,8 @@ export function RequestHelp() {
   );
 }
 
-/** Scrolled to, something stops above the button that stays in view and the 911 bar. */
-const CLEAR_OF_ACTION = 'scroll-mb-44';
+/** Scrolled to, something stops above the button that stays in view, not only above the 911 bar. */
+const CLEAR_OF_ACTION = 'scroll-mb-18 lg:scroll-mb-40';
 
 /** The questions with fields: on white, where typing is easiest to read. */
 function Answers({
@@ -510,7 +510,7 @@ function Answers({
               event.target.scrollIntoView({ block: 'nearest' });
             }
           }}
-          className="flex flex-col gap-6 [&_:is(input,select,textarea,button,a)]:scroll-mt-20 [&_:is(input,select,textarea,button,a)]:scroll-mb-44"
+          className="flex flex-col gap-6 [&_:is(input,select,textarea,button,a)]:scroll-mt-8 [&_:is(input,select,textarea,button,a)]:scroll-mb-18 lg:[&_:is(input,select,textarea,button,a)]:scroll-mb-40"
         >
           {children}
         </div>

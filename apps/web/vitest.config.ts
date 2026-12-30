@@ -15,5 +15,7 @@ export default defineConfig({
     include: ['test/**/*.test.ts'],
     environment: 'happy-dom',
     setupFiles: ['test/setup.ts'],
+    // The longest lists take 3 seconds to draw here, and several times that on a busy computer.
+    testTimeout: 30_000,
   },
 });

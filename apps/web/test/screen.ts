@@ -44,7 +44,7 @@ export function openScreens(screens: Record<string, ReactElement>, at: string | 
 }
 
 /** Waits for the screen to get there; storage and the server answer a moment later. */
-export const until = (check: () => void) => vi.waitFor(check, { timeout: 3000, interval: 10 });
+export const until = (check: () => void) => vi.waitFor(check, { timeout: 10_000, interval: 10 });
 
 /**
  * Lets everything that has started finish: the server's answers, storage, the screen. It counts
