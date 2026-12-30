@@ -7,6 +7,9 @@
 /* A phone held sideways: wide enough for two halves beside each other, too low for anything tall. */
 @custom-variant low (@media (height < 28rem) and (34rem <= width < 64rem));
 
+/* A laptop's window that is too low for everything in a painted half (1366 x 768 has about 650). */
+@custom-variant short (@media (height < 48rem) and (width >= 64rem));
+
 /*
  * The "Covered court" look (apps/web/DESIGN.md): a barangay's painted basketball court, where
  * people go in a flood. Flat zones of court paint, white lines, one yellow center circle.

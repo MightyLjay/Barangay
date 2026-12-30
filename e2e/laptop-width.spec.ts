@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import {
+  answerHelp,
   drawLettersWider,
+  expectInSight,
   expectNoSidewaysScroll,
   expectWordsInside,
   signInStaff,
@@ -44,5 +46,29 @@ test('the main screens fit on tablets and laptops beside the scroll bar, in both
       const bar = await page.evaluate(() => innerWidth - document.documentElement.clientWidth);
       expect(bar, `${path} has a scroll bar`).toBeGreaterThan(0);
     }
+  }
+});
+
+test('in a low window the next step of a request is in sight, and the end of its progress soon', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 650 }); // the most common small laptop
+  await page.goto('/help');
+  await answerHelp(page, 'Medical', { barangay: 'Poblacion' });
+  await page.getByRole('button', { name: 'Send request for help' }).click();
+  await expect(page.getByText(/Ref\. #\d+/).first()).toBeVisible({ timeout: 20_000 });
+  const request = page.url().split('/').at(-1)!;
+  // The painted half is taller than the window: it moves along until its end is in sight.
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await expectInSight(page.locator('main ol li').last());
+
+  await signInStaff(page, 'admin');
+  await page.goto(`/staff/requests/${request}`);
+  for (const [width, height] of [
+    [1366, 650],
+    [1093, 520],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expectInSight(page.getByRole('button', { name: 'Acknowledge' }));
   }
 });

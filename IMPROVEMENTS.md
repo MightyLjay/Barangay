@@ -156,6 +156,12 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   text caught it. The same run showed that made-up codes from one test could fail another; they are shorter now.
   _Tested:_ the test of every question also runs at 1,024 and 1,920 px; every other screen checked by hand-written script
   at four laptop widths, in both languages, with nothing else cut.
+- **On small laptops the main button and the question are in sight** (31 Dec, also on the live site): on a 1366 x 768
+  laptop a responder had to scroll almost to the end of a request before "Acknowledge" showed, and a family to the end of
+  theirs for its last steps, because the painted half was held by its top. In Request Help the question moved down with
+  every step and partly left the screen. Now the button shows at once, the steps after a short scroll, and the question
+  keeps its place. _Tested:_ 1 new browser test and two more window sizes in another, which fail on the old layout; every
+  main screen also swept at tablet sizes and at laptops set to 125% and 150%, where nothing is cut or overlaps.
 
 ## For you to decide
 

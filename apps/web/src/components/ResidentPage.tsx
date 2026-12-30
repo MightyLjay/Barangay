@@ -58,9 +58,13 @@ export function ResidentPage({
     <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(24rem,5fr)_minmax(0,7fr)]">
       <section
         aria-labelledby="page-title"
-        {...paintProps(paint, `relative lg:overflow-clip ${transition}`)}
+        {...paintProps(
+          paint,
+          `relative lg:flex lg:flex-col lg:justify-end lg:overflow-clip ${transition}`,
+        )}
       >
-        <div className="relative flex flex-col gap-5 overflow-hidden px-5 pt-16 pb-6 sm:px-6 lg:sticky lg:top-18 lg:min-h-[calc(100dvh-4.5rem)] lg:gap-8 lg:px-12 lg:pt-6 lg:pb-12">
+        {/* Held by its bottom edge: when it is taller than the window, its end still comes into sight. */}
+        <div className="relative flex flex-col gap-5 overflow-hidden px-5 pt-16 pb-6 sm:px-6 lg:sticky lg:bottom-0 lg:min-h-[calc(100dvh-4.5rem)] lg:gap-8 lg:px-12 lg:pt-6 lg:pb-12">
           <CourtLines side="top" faint={!onPaint} className="lg:hidden" />
           {/* On laptops the lines keep to the lower part, clear of the title and what is read. */}
           <CourtLines

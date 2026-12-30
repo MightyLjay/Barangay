@@ -52,7 +52,7 @@ export function HelpScreen({
         aria-labelledby="question"
         {...paintProps(
           'help',
-          'court-help relative flex flex-col gap-4 overflow-hidden px-5 pt-3 pb-6 low:sticky low:top-0 low:self-start sm:px-6 lg:gap-0 lg:px-12 lg:pt-6 lg:pb-12',
+          'court-help relative flex flex-col gap-4 overflow-hidden px-5 pt-3 pb-6 low:sticky low:top-0 low:self-start sm:px-6 lg:sticky lg:top-18 lg:max-h-[max(100dvh-4.5rem,22rem)] lg:gap-0 lg:px-12 lg:pt-6 lg:pb-12',
         )}
       >
         <CourtLines side="top" className="lg:hidden" />

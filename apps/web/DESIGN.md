@@ -137,7 +137,9 @@ large words, and the painted zone itself is the button.
 - **The smallest phones at the largest text** lay a page out as 240 px wide (`max-tiny:`): smaller labels, no name in
   the header, numbers under each other.
 - **Other resident screens** are half a court: the title on its paint, the content on white. On a phone the paint is on
-  top, from 1,024 px it stands on the left and stays there.
+  top, from 1,024 px it stands on the left and stays there. It is held by its bottom edge, so a half that is taller than
+  the window moves along until its end is in sight. In a low laptop window (the `short:` variant) the button for a
+  request's next step comes before its progress.
 - **Registering** from "I'm safe" keeps that title: who the person is, the privacy notice in three sentences with the
   whole of it one tap away, and nothing about the rest of the household yet.
 - **Request help** is one question per screen, on red until there is something to type. The need is five rows that fill

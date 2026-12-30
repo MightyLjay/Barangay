@@ -295,6 +295,7 @@ test.describe('resident', () => {
         [375, 812],
         [320, 568],
         [1024, 768],
+        [1093, 520], // a laptop with everything shown at 125%
         [1280, 720],
         [1920, 1080],
       ] as const) {
@@ -305,6 +306,7 @@ test.describe('resident', () => {
         for (const step of [2, 3, 4]) {
           await expect(page).toHaveURL(`/help?step=${step}`);
           // Arriving is enough: nothing has been scrolled.
+          await expectInSight(page.locator('#question'));
           await expectInSight(goOn);
           await expectInSight(page.locator('a[href="tel:911"]').filter({ visible: true }).last());
           await expectNoSidewaysScroll(page);

@@ -234,9 +234,12 @@ export function StaffRequestDetail() {
     <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(21rem,5fr)_minmax(0,8fr)]">
       <section
         aria-labelledby="request-title"
-        {...paintProps(paint, 'relative lg:overflow-clip lg:border-l-[6px] lg:border-white')}
+        {...paintProps(
+          paint,
+          'relative lg:flex lg:flex-col lg:justify-end lg:overflow-clip lg:border-l-[6px] lg:border-white',
+        )}
       >
-        <div className="relative flex flex-col gap-6 overflow-hidden px-4 pt-3 pb-6 lg:sticky lg:top-18 lg:min-h-[calc(100dvh-7rem)] lg:px-9 lg:pt-5 lg:pb-9">
+        <div className="relative flex flex-col gap-6 overflow-hidden px-4 pt-3 pb-6 lg:sticky lg:bottom-0 lg:min-h-[calc(100dvh-4.5rem)] lg:px-9 lg:pt-5 lg:pb-14">
           <CourtLines side="top" faint={paint !== 'safe'} />
           <div className="relative flex flex-col gap-3">
             <BackLink />
@@ -260,7 +263,8 @@ export function StaffRequestDetail() {
               </span>
             </p>
           </div>
-          <div className="relative">
+          {/* The next step is what a responder comes for: in a low window it goes before the track. */}
+          <div className="relative short:order-last">
             <RequestTrack
               paint={paint}
               steps={staffSteps(request, status, leftAt, clock, {
@@ -277,7 +281,7 @@ export function StaffRequestDetail() {
             />
           </div>
           {!request.duplicateOf && open && next.length > 0 && (
-            <div className="relative flex flex-col gap-3 sm:flex-row lg:mt-auto lg:flex-col">
+            <div className="relative flex flex-col gap-3 sm:flex-row lg:mt-auto lg:flex-col short:mt-0">
               {next.map((step, index) => (
                 <button
                   key={step.to}
