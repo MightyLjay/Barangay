@@ -207,7 +207,7 @@
     "loading": "Loading…",
     "since": "since {{time}}",
     "closedIncident": "{{from}} to {{to}} (closed)",
-    "noIncident": "No emergency declared. Showing the last 7 days and every request still open.",
+    "noIncident": "The last 7 days, and every request still open",
     "showIncident": "Show",
     "currentIncident": "Current emergency",
     "offlineStale": "These numbers are from the last update and may be out of date.",

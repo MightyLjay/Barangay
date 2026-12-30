@@ -135,6 +135,10 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
 - **The front page counts its tests right** (31 Dec): it still said 48 browser tests; there are 79. _Tested:_ 1 new
   test in `i18n.test.ts` compares the front page, in both languages, with the README. The same round found nothing
   wrong with two people or two tabs doing things at the same time, and the first download grew by only 2 KB.
+- **The Dashboard without an emergency says so once** (31 Dec): the line under the title repeated it, and ended in ". ·".
+  It now says only what the numbers cover. _Tested:_ 1 new test in `staff-loading.test.ts`. The same round found nothing
+  wrong with a barangay that has no data yet (every main screen), the links in the docs, unused texts, or the packages
+  the live app uses (0 known holes; 8 moderate ones in development tools, the same as before).
 
 ## For you to decide
 

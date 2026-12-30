@@ -1,3 +1,4 @@
+import type { DashboardSummary } from '@barangay/shared';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportReachable } from '../src/lib/connectivity';
@@ -143,5 +144,32 @@ describe('the dashboard', () => {
     await until(() => expect(pageText()).toContain('The server is not answering yet.'));
     expect(document.querySelector('h2')!.textContent).toBe('Dashboard');
     expect(pageText()).not.toContain('No emergency declared');
+  });
+
+  it('says once that there is no emergency, and then what the numbers cover', async () => {
+    const summary: Omit<DashboardSummary, 'report'> = {
+      incident: null,
+      from: '2026-12-24T00:00:00.000Z',
+      helpRequests: {
+        total: 0,
+        byStatus: { new: 0, acknowledged: 0, en_route: 0, resolved: 0, cancelled: 0 },
+        byType: [],
+        peopleWaiting: 0,
+        oldestWaitingAt: null,
+        medianAckMinutes: null,
+        possibleDuplicates: 0,
+        unverified: 0,
+      },
+      checkIns: { safe: 0, evacuated: 0 },
+      evacuationCenters: { open: 0, full: 0, closed: 0, capacity: 0, headcount: 0 },
+      barangays: [],
+      generatedAt: '2026-12-31T00:00:00.000Z',
+    };
+    stubServer((path) => (path === '/dashboard/summary' ? { body: summary } : { body: [] }));
+    openScreens({ '/': createElement(StaffDashboard) }, '/');
+    await until(() =>
+      expect(pageText()).toContain('The last 7 days, and every request still open ·'),
+    );
+    expect(pageText().match(/No emergency declared/g)).toHaveLength(1);
   });
 });

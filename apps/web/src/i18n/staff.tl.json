@@ -207,7 +207,7 @@
     "loading": "Naglo-load…",
     "since": "mula {{time}}",
     "closedIncident": "{{from}} hanggang {{to}} (sarado na)",
-    "noIncident": "Walang idineklarang emergency. Ipinapakita ang huling 7 araw at lahat ng bukas pang request.",
+    "noIncident": "Ang huling 7 araw, at lahat ng bukas pang request",
     "showIncident": "Ipakita",
     "currentIncident": "Kasalukuyang emergency",
     "offlineStale": "Galing sa huling update ang mga bilang na ito at maaaring luma na.",
