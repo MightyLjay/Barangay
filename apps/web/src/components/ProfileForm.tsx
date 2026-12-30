@@ -109,7 +109,10 @@ export function ProfileForm({
           <input
             id={`${ids}-name`}
             value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
+            onChange={(e) => {
+              setDisplayName(e.target.value);
+              setErrors({ ...errors, displayName: undefined });
+            }}
             autoComplete="name"
             maxLength={80}
             aria-invalid={Boolean(errors.displayName)}
@@ -128,7 +131,10 @@ export function ProfileForm({
           <select
             id={`${ids}-brgy`}
             value={barangayId}
-            onChange={(e) => setChosen(e.target.value ? Number(e.target.value) : '')}
+            onChange={(e) => {
+              setChosen(e.target.value ? Number(e.target.value) : '');
+              setErrors({ ...errors, barangayId: undefined });
+            }}
             aria-invalid={Boolean(errors.barangayId)}
             aria-describedby={`${ids}-brgy-error`}
             className={inputClass}
@@ -158,7 +164,10 @@ export function ProfileForm({
             inputMode="tel"
             autoComplete="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setErrors({ ...errors, phone: undefined });
+            }}
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={`${ids}-phone-hint ${ids}-phone-error`}
             className={inputClass}

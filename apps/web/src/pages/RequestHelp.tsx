@@ -324,6 +324,7 @@ export function RequestHelp() {
                 setErrors({});
               }}
               aria-invalid={Boolean(errors.barangayId)}
+              aria-describedby={errors.barangayId ? `${ids}-brgy-error` : undefined}
               className={inputClass}
             >
               <option value="">{t('profile.chooseBarangay')}</option>
@@ -333,7 +334,9 @@ export function RequestHelp() {
                 </option>
               ))}
             </select>
-            {errors.barangayId && <FieldError>{errors.barangayId}</FieldError>}
+            {errors.barangayId && (
+              <FieldError id={`${ids}-brgy-error`}>{errors.barangayId}</FieldError>
+            )}
             {activeBarangays.length === 0 && <FieldError>{t('profile.noBarangays')}</FieldError>}
           </div>
 
@@ -414,11 +417,15 @@ export function RequestHelp() {
               inputMode="tel"
               autoComplete="tel"
               value={reporterPhone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                setErrors({});
+              }}
               aria-invalid={Boolean(errors.phone)}
+              aria-describedby={errors.phone ? `${ids}-phone-error` : undefined}
               className={inputClass}
             />
-            {errors.phone && <FieldError>{errors.phone}</FieldError>}
+            {errors.phone && <FieldError id={`${ids}-phone-error`}>{errors.phone}</FieldError>}
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -510,7 +517,7 @@ function Answers({
               event.target.scrollIntoView({ block: 'nearest' });
             }
           }}
-          className="flex flex-col gap-6 [&_:is(input,select,textarea,button,a)]:scroll-mt-8 [&_:is(input,select,textarea,button,a)]:scroll-mb-18 lg:[&_:is(input,select,textarea,button,a)]:scroll-mb-40"
+          className="flex flex-col gap-6 [&_:is(input,select,textarea,button,a)]:scroll-mt-8 [&_:is(input,select,textarea,button,a)]:scroll-mb-18 lg:[&_:is(input,select,textarea,button,a)]:scroll-mb-40 max-lg:[&_[aria-invalid=true]]:scroll-mb-36"
         >
           {children}
         </div>

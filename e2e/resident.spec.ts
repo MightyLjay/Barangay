@@ -43,6 +43,25 @@ test.describe('resident', () => {
     await page.getByLabel('Barangay').selectOption({ label: 'Poblacion' });
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByLabel('Mobile number')).toBeFocused();
+    // What was wrong goes away while it is being put right, not only when it is sent again.
+    await expect(page.getByText('Enter a Philippine mobile number')).toBeInViewport();
+    await page.getByLabel('Mobile number').fill('0917 123 4567');
+    await expect(page.getByText('Enter a Philippine mobile number')).toBeHidden();
+  });
+
+  test('a wrong number stops the request where it can be corrected, with the reason in sight', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/help');
+    await answerHelp(page, 'Rescue', { barangay: 'Poblacion' });
+    await page.getByLabel('Mobile number').fill('12345');
+    await page.getByRole('button', { name: 'Send request for help' }).click();
+    await expect(page.getByLabel('Mobile number')).toBeFocused();
+    const reason = page.getByText('Enter a Philippine mobile number');
+    await expectInSight(reason);
+    await page.getByLabel('Mobile number').fill('0917 123 4567');
+    await expect(reason).toBeHidden();
   });
 
   test('registers once, then marks the household safe', async ({ page }) => {
@@ -114,7 +133,8 @@ test.describe('resident', () => {
     await expect(page.getByText('Received — waiting for a responder')).toBeVisible();
     await page.getByRole('button', { name: 'We no longer need help' }).click();
     await page.getByRole('button', { name: 'Yes, cancel the request' }).click();
-    await expect(page.getByText('Cancelled').first()).toBeVisible();
+    // Said where the person is looking: the button was at the bottom of a long page.
+    await expect(page.getByRole('heading', { name: 'Cancelled' })).toBeInViewport();
 
     const staffContext = await browser.newContext();
     const staff = await staffContext.newPage();

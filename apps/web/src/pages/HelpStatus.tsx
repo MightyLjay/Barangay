@@ -114,6 +114,8 @@ export function HelpStatus() {
     setConfirming(false);
     try {
       await cancelHelpRequest(requestId);
+      // The answer is the heading, far above this button.
+      window.scrollTo({ top: 0 });
     } catch (error) {
       console.error('Cancellation not saved', error);
       setNotSaved(true);
