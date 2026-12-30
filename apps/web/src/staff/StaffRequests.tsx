@@ -32,25 +32,11 @@ import { RefusedLog } from './request/RefusedLog';
 import { RefusedUpdate } from './request/RefusedUpdate';
 import { RequestRow } from './request/RequestRow';
 import { HearAboutNew } from './request/HearAboutNew';
+import { PAGE, useListView } from './listView';
 import { byLastChange, byUrgency } from './order';
 import { useNameScreen } from './screenName';
 import { STATUS_PAINT, effectiveStatus } from './StatusBadge';
 import { card, choice, choices, primaryButton, secondaryButton } from './ui';
-
-/** Rows drawn at a time: hundreds of them freeze a cheap phone. */
-const PAGE = 100;
-
-/** Kept while someone looks at a request and comes back; another sign-in starts over. */
-let lastLimit = { token: '', limit: PAGE };
-
-function useLimit(token = ''): [number, (limit: number) => void] {
-  const [current, setCurrent] = useState(lastLimit);
-  function setLimit(limit: number) {
-    lastLimit = { token, limit };
-    setCurrent(lastLimit);
-  }
-  return [current.token === token ? current.limit : PAGE, setLimit];
-}
 
 const LANES = OPEN_HELP_STATUSES;
 
@@ -89,10 +75,7 @@ export function StaffRequests() {
     if (arrival) navigate('.', { replace: true, state: null });
   }, [arrival, navigate]);
 
-  const [tab, setTab] = useState<'open' | 'closed'>('open');
-  const [type, setType] = useState<HelpRequestType | ''>('');
-  const [barangayId, setBarangayId] = useState<number | ''>('');
-  const [limit, setLimit] = useLimit(session?.token);
+  const [{ tab, type, barangayId, limit }, show] = useListView(session?.token);
   const [refreshing, setRefreshing] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -232,10 +215,7 @@ export function StaffRequests() {
         <span className="sr-only">{t('staff.filterType')}</span>
         <select
           value={type}
-          onChange={(e) => {
-            setType(e.target.value as HelpRequestType | '');
-            setLimit(PAGE);
-          }}
+          onChange={(e) => show({ type: e.target.value as HelpRequestType | '' })}
           className={`${inputClass} min-h-12 font-normal`}
         >
           <option value="">{t('staff.allTypes')}</option>
@@ -251,10 +231,7 @@ export function StaffRequests() {
           <span className="sr-only">{t('staff.filterBarangay')}</span>
           <select
             value={barangayId}
-            onChange={(e) => {
-              setBarangayId(e.target.value ? Number(e.target.value) : '');
-              setLimit(PAGE);
-            }}
+            onChange={(e) => show({ barangayId: e.target.value ? Number(e.target.value) : '' })}
             className={`${inputClass} min-h-12 font-normal`}
           >
             <option value="">{t('staff.allBarangays')}</option>
@@ -389,10 +366,7 @@ export function StaffRequests() {
               role="tab"
               type="button"
               aria-selected={tab === value}
-              onClick={() => {
-                setTab(value);
-                setLimit(PAGE);
-              }}
+              onClick={() => show({ tab: value })}
               className={`${choice(tab === value)} max-sm:px-2.5 sm:px-7`}
             >
               {value === 'open'
@@ -497,7 +471,7 @@ export function StaffRequests() {
       {hidden.size > 0 && (
         <button
           type="button"
-          onClick={() => setLimit(limit + PAGE)}
+          onClick={() => show({ limit: limit + PAGE })}
           className={`${secondaryButton} self-center`}
         >
           {t('staff.showMore', { count: Math.min(PAGE, hidden.size) })}

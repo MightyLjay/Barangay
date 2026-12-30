@@ -90,6 +90,9 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   centers that were archived since, and keeps the number of a resident who removed their information; a screen reader
   says the name of a screen that loads slowly; "Try again" on a request shows that it is trying. _Tested:_ 4 new tests
   (`staff-log.test.ts`, `staff-loading.test.ts`, `screen-name.test.ts`).
+- **The request list keeps its filter while a responder looks at a request** (31 Dec): going back used to show
+  everything again, so "Medical" had to be picked once per request. Any other screen clears it, so a forgotten filter
+  can't hide a new request. _Tested:_ 1 new test in `staff-list.test.ts`; walked it on a phone and a laptop.
 
 ## For you to decide
 

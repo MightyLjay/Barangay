@@ -5,6 +5,7 @@ import { reportReachable } from '../src/lib/connectivity';
 import { db } from '../src/lib/db';
 import { flushOutbox } from '../src/lib/outbox';
 import { refreshStaffList, sendStaffEvent } from '../src/lib/staff';
+import StaffApp from '../src/staff/StaffApp';
 import { StaffNewRequest } from '../src/staff/StaffNewRequest';
 import { StaffRequestDetail } from '../src/staff/StaffRequestDetail';
 import { StaffRequests } from '../src/staff/StaffRequests';
@@ -477,5 +478,34 @@ describe('a phoned-in request that goes through', () => {
     // What a reload would start from.
     await until(() => expect(router.state.location.state).toBeNull());
     expect(pageText()).toContain('Request saved.');
+  });
+});
+
+describe('the filters of the request list', () => {
+  it('stay while someone looks at a request, and are gone after any other screen', async () => {
+    await db.staffRequests.bulkPut([
+      request({ type: 'medical', refCode: 1042 }),
+      request({ type: 'rescue', refCode: 1043 }),
+    ]);
+    stubServer(noSignal);
+    const { router } = openScreens({ '/staff/*': createElement(StaffApp) }, '/staff');
+    const need = () => document.querySelector('select')!;
+    const rows = () => all('main a, li a', /#\d+/).map((row) => row.textContent!.match(/#\d+/)![0]);
+    await until(() => expect(rows()).toHaveLength(2));
+    fill(need(), 'medical');
+    await until(() => expect(rows()).toEqual(['#1042']));
+
+    all('li a', /#1042/)[0]!.click();
+    await until(() => expect(router.state.location.pathname).toMatch(/^\/staff\/requests\//));
+    await until(() => button('All requests').click());
+    await until(() => expect(rows()).toEqual(['#1042']));
+    expect(need().value).toBe('medical');
+
+    // A filter forgotten since then must not hide a request.
+    await router.navigate('/staff/new');
+    await until(() => field('Landmark or address'));
+    await router.navigate('/staff');
+    await until(() => expect(rows()).toHaveLength(2));
+    expect(need().value).toBe('');
   });
 });

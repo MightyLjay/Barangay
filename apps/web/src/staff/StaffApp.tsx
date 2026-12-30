@@ -1,4 +1,5 @@
 import './i18n'; // first: registers the staff screens' text
+import { useEffect } from 'react';
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Building2, LayoutDashboard, ListChecks, Megaphone, Settings } from 'lucide-react';
@@ -10,6 +11,7 @@ import { StaffRequestDetail } from './StaffRequestDetail';
 import { StaffNewRequest } from './StaffNewRequest';
 import { NewRequestAlert } from './request/NewRequestAlert';
 import { useStaffSession } from './hooks';
+import { forgetListView } from './listView';
 
 /**
  * Screens that only work online (dashboard, centers, management) are separate downloads, so a
@@ -73,6 +75,10 @@ export default function StaffApp() {
 function RequireStaff() {
   const { loaded, session } = useStaffSession();
   const { pathname } = useLocation();
+  const listOrRequest = pathname === '/staff' || pathname.startsWith('/staff/requests/');
+  useEffect(() => {
+    if (!listOrRequest) forgetListView();
+  }, [listOrRequest]);
   if (!loaded) return null;
   if (!session) return <Navigate to="/staff/login" replace />;
   // Texts nobody could read become requests: they are read from the same place in the menu.
