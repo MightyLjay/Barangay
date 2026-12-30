@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { checkPush, pushStatus, subscribePush } from '../../lib/push';
 import { refreshAfterChange } from '../../lib/staff';
+import { forgetListView } from '../listView';
 
 export const usePush = () => useSyncExternalStore(subscribePush, pushStatus);
 
@@ -20,7 +21,10 @@ export function usePushMessages(token: string | undefined) {
     const onMessage = ({ data, ports }: MessageEvent) => {
       if (data?.type === 'is-staff-screen') ports[0]?.postMessage(true);
       if (data?.type === 'refresh-requests') void refreshAfterChange().catch(() => {});
-      if (data?.type === 'open') navigate(data.path);
+      if (data?.type === 'open') {
+        forgetListView(); // several new requests open the list: a filter would hide some of them
+        navigate(data.path);
+      }
     };
     worker.addEventListener('message', onMessage);
     return () => worker.removeEventListener('message', onMessage);

@@ -112,6 +112,9 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   fills in by itself." Without internet the old words stay. _Tested:_ 1 new test and 3 updated ones in
   `staff-loading.test.ts` and `staff-list.test.ts`; opened every staff screen with a server that hangs, answers with
   an error page, or answers with a Wi-Fi sign-in page.
+- **A notification about several new requests shows them all** (31 Dec): found on a second look at the changes above. The
+  list it opens could still have a filter on, and that would hide the new ones. _Tested:_ 1 new test in
+  `push.test.ts`.
 
 ## For you to decide
 

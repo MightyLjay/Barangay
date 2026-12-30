@@ -10,6 +10,7 @@ import {
   ADMIN_USER,
   all,
   button,
+  fill,
   openScreens,
   pageText,
   RESPONDER_USER,
@@ -271,6 +272,18 @@ describe('a message from the service worker', () => {
     });
     tell({ type: 'open', path: '/staff/requests/abc' });
     await until(() => expect(router.state.location.pathname).toBe('/staff/requests/abc'));
+  });
+
+  it('that opens the list shows every request, also those a filter had left out', async () => {
+    const { router } = open();
+    const need = () => document.querySelector('select')!;
+    await until(() => fill(need(), 'medical'));
+    await until(() => expect(need().value).toBe('medical'));
+    await until(() => {
+      tell({ type: 'open', path: '/staff' });
+      expect(need().value).toBe('');
+    });
+    expect(router.state.location.pathname).toBe('/staff');
   });
 
   it('asks again when it arrives while an older answer is still on its way', async () => {
