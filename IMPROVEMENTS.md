@@ -132,6 +132,9 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   found nothing wrong with: the language switched halfway through every form, the printed report, asking for help with
   the keyboard alone, about 3,000 random taps (some with the signal coming and going) and 2,000 odd requests to the
   server.
+- **The front page counts its tests right** (31 Dec): it still said 48 browser tests; there are 79. _Tested:_ 1 new
+  test in `i18n.test.ts` compares the front page, in both languages, with the README. The same round found nothing
+  wrong with two people or two tabs doing things at the same time, and the first download grew by only 2 KB.
 
 ## For you to decide
 

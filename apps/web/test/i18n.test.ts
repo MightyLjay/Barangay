@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import en from '../src/i18n/en.json';
 import tl from '../src/i18n/tl.json';
@@ -45,4 +47,18 @@ describe.each([
     );
     expect(different).toEqual([]);
   });
+});
+
+it('the front page quotes the same test counts as the README, in both languages', () => {
+  const readme = readFileSync(resolve(import.meta.dirname, '../../../README.md'), 'utf8');
+  const [, api] = /\*\*(\d+) API tests\*\*/.exec(readme)!;
+  const [, browser, runs] = /\*\*(\d+) end-to-end tests, (\d+) runs\*\*/.exec(readme)!;
+  for (const copy of [showcaseEn, showcaseTl]) {
+    const page = flatten(copy);
+    const quoted = (name: string) =>
+      Object.entries(page).find(([key]) => key.split('.').at(-1) === name)![1];
+    expect(quoted('reading2Value')).toMatch(new RegExp(`^${api} `));
+    expect(quoted('reading3Value')).toMatch(new RegExp(`^${browser} `));
+    expect(quoted('reading3Conditions')).toContain(`(${runs} `);
+  }
 });
