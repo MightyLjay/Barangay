@@ -4,7 +4,7 @@ import { House, MapPin, Phone, PhoneCall, UserRound, type LucideIcon } from 'luc
 import { HOME_PATH } from '../lib/showcase';
 
 const itemClass =
-  'flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-md text-xs font-semibold max-[18.7rem]:text-[0.67rem] max-tiny:text-[0.58rem]';
+  'flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-md text-xs font-semibold low:flex-row low:gap-2 max-[18.7rem]:text-[0.67rem] max-tiny:text-[0.58rem]';
 
 /**
  * Is this place where the person is? Someone new who opens "Me" registers first (/setup), and that
@@ -29,16 +29,16 @@ export function BottomNav() {
       aria-label={t('nav.main')}
       className="sticky bottom-0 z-30 border-t border-rule bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <ul className="mx-auto grid h-18 max-w-xl grid-cols-5 px-1">
+      <ul className="mx-auto grid h-18 max-w-xl grid-cols-5 low:h-13 px-1">
         <Item to={HOME_PATH} end icon={House} label={t('nav.home')} />
         <Item to="/centers" icon={MapPin} label={t('nav.centers')} />
         <li>
           <a
             href="tel:911"
             aria-label={t('emergency.callAria')}
-            className={`${itemClass} justify-end pb-2.5 text-help`}
+            className={`${itemClass} justify-end pb-2.5 text-help low:justify-center low:pb-0`}
           >
-            <span className="-mt-8 flex size-14 items-center justify-center rounded-full bg-help text-white ring-[5px] ring-white">
+            <span className="-mt-8 flex size-14 items-center justify-center rounded-full bg-help text-white ring-[5px] ring-white low:mt-0 low:size-10 low:ring-0">
               <PhoneCall aria-hidden="true" className="size-6" strokeWidth={2.25} />
             </span>
             911
@@ -85,7 +85,7 @@ export function DangerBar() {
   return (
     <a
       href="tel:911"
-      className="flex min-h-14 items-center justify-center gap-2.5 rounded-md px-4 text-base font-semibold text-help"
+      className="flex min-h-14 items-center justify-center gap-2.5 low:min-h-11 rounded-md px-4 text-base font-semibold text-help"
     >
       <Phone aria-hidden="true" className="size-6 shrink-0" strokeWidth={2.25} />
       {t('help.dangerCall')}

@@ -4,6 +4,9 @@
 /* The demo's portfolio page (src/showcase) has its own stylesheet; keep its words out of this one. */
 @source not './showcase';
 
+/* A phone held sideways: wide enough for two halves beside each other, too low for anything tall. */
+@custom-variant low (@media (height < 28rem) and (34rem <= width < 64rem));
+
 /*
  * The "Covered court" look (apps/web/DESIGN.md): a barangay's painted basketball court, where
  * people go in a flood. Flat zones of court paint, white lines, one yellow center circle.
@@ -202,6 +205,10 @@ select {
   background-size: 1.375rem;
   padding-right: 2.75rem;
   text-overflow: ellipsis;
+  @variant low {
+    padding-right: 2.25rem;
+    font-size: 0.9375rem;
+  }
   @media (width < 18.75rem) {
     background-position: right 0.5rem center;
     padding-right: 2rem;

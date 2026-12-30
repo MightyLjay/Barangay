@@ -118,9 +118,14 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
 - **The app holds together at "Largest" text** (31 Dec): with the phone's letters half as large again, the header, the
   staff menu and the numbers ran into each other, and the front page lost the ends of its lines past the edge. The small
   phone's layout now follows the size of the letters and no longer only the screen, and every screen fits down to 240 px.
-  On an ordinary small phone, "Ilang tao ang nangangailangan ng tulong?" no longer touches the edge. Tested: every
+  On an ordinary small phone, "Ilang tao ang nangangailangan ng tulong?" no longer touches the edge. _Tested:_ every
   screen at 240 px and with the browser's letters at 24 and 32 px, in English and Tagalog; the width test now includes
   240 px and fails on words over other words or cut at the edge.
+- **A phone held sideways shows what to tap** (31 Dec): the strips, the title and the menu filled nearly the whole
+  height, and the first question of Request Help showed not one answer. Sideways, a question now stands beside its
+  answers, Home shows both halves of the court next to each other, and the bars are lower. _Tested:_ 3 new tests in
+  `phone-width.spec.ts` (three phone sizes, in Tagalog); looked at every main screen sideways. The width tests now also
+  catch words cut by the part they stand in.
 
 ## For you to decide
 

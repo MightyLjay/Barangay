@@ -55,3 +55,38 @@ for (const lang of ['en', 'tl']) {
     });
   }
 }
+
+/** Held sideways a phone has very little height, and the bars and the title could fill all of it. */
+for (const [width, height] of [
+  [568, 320],
+  [740, 360],
+  [915, 412],
+] as const) {
+  test(`a phone held sideways shows what to tap: ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.evaluate(() => localStorage.setItem('lang', 'tl'));
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Humingi ng tulong' })).toBeInViewport();
+    await expect(page.getByRole('link', { name: 'Ligtas ako' })).toBeInViewport();
+    await fits('Home');
+
+    await page.goto('/help');
+    const need = page.getByRole('button', { name: /^Rescue/ });
+    await expect(need).toBeInViewport({ ratio: 1 });
+    await fits('the first question');
+    await need.click();
+    await expect(page.getByRole('button', { name: 'Dagdagan' })).toBeInViewport({ ratio: 1 });
+    await fits('the second question');
+    await page.getByRole('button', { name: 'Susunod' }).click();
+    await expect(page.getByRole('button', { name: /GPS/ })).toBeInViewport({ ratio: 1 });
+    await fits('the third question');
+
+    async function fits(where: string) {
+      await drawLettersWider(page);
+      await expectNoSidewaysScroll(page, where);
+      await expectWordsInside(page, where);
+      await expectWordsApart(page, where);
+    }
+  });
+}

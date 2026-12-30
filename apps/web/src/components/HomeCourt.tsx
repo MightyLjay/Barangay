@@ -28,10 +28,10 @@ export function HomeCourt({ incident }: { incident: Incident | null }) {
   return (
     <div
       id={COURT_ID}
-      className="grid flex-1 grid-rows-[minmax(max-content,1.25fr)_minmax(max-content,1fr)] lg:grid-cols-2 lg:grid-rows-1"
+      className="grid flex-1 grid-rows-[minmax(max-content,1.25fr)_minmax(max-content,1fr)] lg:grid-cols-2 lg:grid-rows-1 low:grid-cols-2 low:grid-rows-1"
     >
       <h2 className="sr-only">{t('home.needHeading')}</h2>
-      <div className="relative z-10 grid border-white max-lg:border-b-[5px] lg:border-r-[6px]">
+      <div className="relative z-10 grid border-white max-lg:border-b-[5px] lg:border-r-[6px] low:border-r-[5px] low:border-b-0">
         <Half
           to="/help"
           paint="help"
@@ -70,14 +70,14 @@ function Half({
         paint,
         `group relative flex flex-col overflow-hidden px-5 -outline-offset-8 transition-colors duration-150 focus-visible:shadow-none sm:px-6 lg:justify-center lg:px-10 lg:py-[3.5dvh] xl:px-14 ${
           help
-            ? 'court-help pt-17 pb-[max(3.25rem,8.6dvh)] hover:bg-help-dark active:bg-help-dark'
-            : 'court-safe pt-[max(3.5rem,9.2dvh)] pb-5 hover:bg-safe-dark active:bg-safe-dark lg:pl-[max(8.5rem,14vw)] xl:pl-[max(13rem,16vw)]'
+            ? 'court-help pt-17 pb-[max(3.25rem,8.6dvh)] hover:bg-help-dark active:bg-help-dark low:pt-15 low:pr-16 low:pb-5'
+            : 'court-safe pt-[max(3.5rem,9.2dvh)] pb-5 hover:bg-safe-dark active:bg-safe-dark lg:pl-[max(8.5rem,14vw)] xl:pl-[max(13rem,16vw)] low:pt-15 low:pl-20'
         }`,
       )}
     >
       <CourtLines side={help ? 'top' : 'bottom'} className="lg:hidden" />
       <CourtLines side={help ? 'left' : 'right'} className="max-lg:hidden" />
-      <span className="relative text-paint lg:w-min">{title}</span>{' '}
+      <span className="relative text-paint lg:w-min low:w-min">{title}</span>{' '}
       <span className="relative mt-2.5 max-w-[min(16rem,calc(100%-3.75rem))] text-base leading-snug sm:max-w-md sm:text-lg lg:mt-[3dvh] lg:max-w-[18rem] xl:max-w-[21rem] xl:text-xl">
         {hint}
         {more && <span className="max-lg:hidden">. {more}</span>}
@@ -110,7 +110,7 @@ const TYPE_ICONS: Record<Incident['type'], LucideIcon> = {
 function CenterCircle({ incident }: { incident: Incident | null }) {
   const { t } = useTranslation();
   const place =
-    'absolute z-10 flex size-[clamp(5.75rem,16.4dvh,7.75rem)] items-center justify-center rounded-full border-[5px] border-white max-lg:bottom-0 max-lg:left-1/2 max-lg:-translate-x-1/2 max-lg:translate-y-[calc(50%+2.5px)] lg:top-1/2 lg:right-0 lg:size-[clamp(10.5rem,min(19vw,37dvh),17rem)] lg:translate-x-[calc(50%+3px)] lg:-translate-y-1/2 lg:border-[7px]';
+    'absolute z-10 flex size-[clamp(5.75rem,16.4dvh,7.75rem)] items-center justify-center rounded-full border-[5px] border-white max-lg:bottom-0 max-lg:left-1/2 max-lg:-translate-x-1/2 max-lg:translate-y-[calc(50%+2.5px)] lg:top-1/2 lg:right-0 lg:size-[clamp(10.5rem,min(19vw,37dvh),17rem)] lg:translate-x-[calc(50%+3px)] lg:-translate-y-1/2 lg:border-[7px] low:top-1/2 low:right-0 low:bottom-auto low:left-auto low:translate-x-[calc(50%+2.5px)] low:-translate-y-1/2';
   if (!incident) {
     return (
       <span aria-hidden="true" className={`${place} bg-safe text-white`}>

@@ -255,7 +255,7 @@ export function RequestHelp() {
           noValidate
           {...paintProps(
             'help',
-            'flex flex-1 flex-col gap-6 px-5 sm:px-6 lg:border-l-[6px] lg:border-white lg:px-14 lg:py-14',
+            'flex flex-1 flex-col gap-6 px-5 sm:px-6 lg:border-l-[6px] lg:border-white low:border-l-[5px] low:border-white low:py-5 lg:px-14 lg:py-14',
           )}
         >
           {sameType && (

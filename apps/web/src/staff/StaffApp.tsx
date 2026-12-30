@@ -154,14 +154,14 @@ function StaffNav({ isAdmin, requestScreen }: { isAdmin: boolean; requestScreen:
       className="z-20 bg-white pb-[env(safe-area-inset-bottom)] max-lg:sticky max-lg:bottom-0 max-lg:order-last max-lg:border-t max-lg:border-rule lg:sticky lg:top-18 lg:h-[calc(100dvh-4.5rem)] lg:w-56 lg:shrink-0 lg:overflow-hidden lg:bg-safe lg:text-white xl:w-60 print:hidden"
     >
       <CourtLines side="bottom" className="max-lg:hidden" />
-      <ul className="relative flex h-18 px-1 lg:h-auto lg:flex-col lg:gap-1 lg:p-3 lg:pt-6">
+      <ul className="relative flex h-18 px-1 low:h-13 lg:h-auto lg:flex-col lg:gap-1 lg:p-3 lg:pt-6">
         {/* On phones each word gets the room it needs: in equal parts "Dashboard" doesn't fit. */}
         {items.map(({ to, icon: Icon, label, active }) => (
           <li key={to} className="min-w-0 flex-auto">
             <Link
               to={to}
               aria-current={active ? 'page' : undefined}
-              className={`flex h-full min-h-13 flex-col items-center justify-center gap-1 rounded-md text-center text-xs leading-tight transition-colors duration-150 max-[22.4rem]:text-[0.6875rem] max-tiny:text-[0.56rem] lg:flex-row lg:justify-start lg:gap-3.5 lg:rounded-full lg:px-5 lg:text-lg ${
+              className={`flex h-full min-h-13 flex-col items-center justify-center gap-1 rounded-md text-center text-xs leading-tight transition-colors duration-150 max-[22.4rem]:text-[0.6875rem] max-tiny:text-[0.56rem] low:flex-row low:gap-2 lg:flex-row lg:justify-start lg:gap-3.5 lg:rounded-full lg:px-5 lg:text-lg ${
                 active
                   ? 'font-bold text-safe max-lg:underline max-lg:decoration-2 max-lg:underline-offset-4 lg:bg-white'
                   : 'font-semibold lg:hover:bg-white/15'

@@ -16,7 +16,7 @@ export function NeedList({
     <ul
       {...paintProps(
         'help',
-        'grid flex-1 auto-rows-fr grid-cols-1 lg:border-l-[6px] lg:border-white',
+        'grid flex-1 auto-rows-fr grid-cols-1 lg:border-l-[6px] lg:border-white low:border-l-[5px] low:border-white',
       )}
     >
       {HELP_REQUEST_TYPES.map((type) => {

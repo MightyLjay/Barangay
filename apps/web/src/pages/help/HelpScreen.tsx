@@ -47,12 +47,12 @@ export function HelpScreen({
     '-ml-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full font-semibold lg:px-2';
 
   return (
-    <div className="flex flex-1 flex-col bg-help lg:grid lg:grid-cols-[minmax(24rem,5fr)_minmax(0,7fr)]">
+    <div className="flex flex-1 flex-col bg-help lg:grid lg:grid-cols-[minmax(24rem,5fr)_minmax(0,7fr)] low:grid low:grid-cols-2">
       <section
         aria-labelledby="question"
         {...paintProps(
           'help',
-          'court-help relative flex flex-col gap-4 overflow-hidden px-5 pt-3 pb-6 sm:px-6 lg:gap-0 lg:px-12 lg:pt-6 lg:pb-12',
+          'court-help relative flex flex-col gap-4 overflow-hidden px-5 pt-3 pb-6 low:sticky low:top-0 low:self-start sm:px-6 lg:gap-0 lg:px-12 lg:pt-6 lg:pb-12',
         )}
       >
         <CourtLines side="top" className="lg:hidden" />
@@ -85,7 +85,7 @@ export function HelpScreen({
             ref={heading}
             tabIndex={-1}
             // "nangangailangan" fits on one line of a small phone.
-            className="max-w-[9em] text-title outline-none max-sm:text-[clamp(1.25rem,9vw,2.5rem)] focus-visible:shadow-none lg:text-[clamp(3rem,5.4vw,5rem)]"
+            className="max-w-[9em] text-title outline-none max-sm:text-[clamp(1.25rem,9vw,2.5rem)] low:text-[4.4vw] focus-visible:shadow-none lg:text-[clamp(3rem,5.4vw,5rem)]"
           >
             {question}
           </h2>

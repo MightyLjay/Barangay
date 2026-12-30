@@ -133,6 +133,9 @@ large words, and the painted zone itself is the button.
 - Zones meet at a white line of 6 px. No shadows, gradients, glass or colored side stripes.
 - **Home:** the red half and the green half are each one link. The circle on the line shows the wind signal, or the open
   court's house when there is none.
+- **A phone held sideways** (the `low:` variant) has no height to spare: two halves beside each other, and lower bars.
+- **The smallest phones at the largest text** lay a page out as 240 px wide (`max-tiny:`): smaller labels, no name in
+  the header, numbers under each other.
 - **Other resident screens** are half a court: the title on its paint, the content on white. On a phone the paint is on
   top, from 1,024 px it stands on the left and stays there.
 - **Registering** from "I'm safe" keeps that title: who the person is, the privacy notice in three sentences with the

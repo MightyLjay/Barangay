@@ -96,7 +96,7 @@ function ResidentFrame() {
   return (
     <div className="group/frame flex min-h-dvh flex-col">
       {/* One screenful at least, whatever is in it: Home's court fills what the strips leave. */}
-      <div className="flex min-h-[calc(100dvh-4.5rem)] flex-1 flex-col lg:min-h-dvh">
+      <div className="flex min-h-[calc(100dvh-4.5rem)] flex-1 flex-col lg:min-h-dvh low:min-h-[calc(100dvh-3.25rem)]">
         <DemoBanner />
         <Notices />
         {/* The questions of Request Help bring their own way back on phones. */}
@@ -118,7 +118,7 @@ function ResidentFrame() {
       {asking ? (
         <aside
           aria-label={t('emergency.hotlineLabel')}
-          className="sticky bottom-0 z-30 border-t border-rule bg-white py-1.5 lg:hidden"
+          className="sticky bottom-0 z-30 border-t border-rule bg-white py-1.5 lg:hidden low:py-0"
         >
           <DangerBar />
         </aside>

@@ -24,8 +24,8 @@ export function DemoBanner() {
           {' '}
           ·{' '}
         </span>
-        <span className="max-[22.4rem]:sr-only sm:hidden">{t('demo.bannerShort')}</span>
-        <span className="hidden sm:inline">{t('demo.banner')}</span>
+        <span className="max-[22.4rem]:sr-only sm:hidden low:inline">{t('demo.bannerShort')}</span>
+        <span className="hidden sm:inline low:hidden">{t('demo.banner')}</span>
       </p>
       <SignalSwitch />
     </aside>

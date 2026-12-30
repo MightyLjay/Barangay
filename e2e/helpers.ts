@@ -74,7 +74,7 @@ export async function drawLettersWider(page: Page) {
 export async function expectNoSidewaysScroll(page: Page, where = 'the page') {
   const over = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
   expect(await page.evaluate(over), `${where} is too wide`).toBeLessThanOrEqual(0);
-  // A part that hides what is too wide leaves the page narrow, with its words cut at the edge.
+  // A part that hides what is too wide leaves the page narrow, with its words cut at its edge.
   const cut = await page.evaluate(() => {
     const found: string[] = [];
     const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -84,16 +84,22 @@ export async function expectNoSidewaysScroll(page: Page, where = 'the page') {
       if (!parent.checkVisibility() || parent.closest('.leaflet-container')) continue;
       range.selectNodeContents(words.currentNode);
       const { right, width } = range.getBoundingClientRect();
-      if (width === 0 || right <= document.documentElement.clientWidth + 1) continue;
-      let around: HTMLElement | null = parent;
-      const reached = (box: HTMLElement) =>
-        box.offsetWidth === 1 || /auto|scroll/.test(getComputedStyle(box).overflowX);
-      while (around && !reached(around)) around = around.parentElement;
-      if (!around) found.push(words.currentNode.textContent!);
+      if (width === 0) continue;
+      let edge = document.documentElement.clientWidth;
+      for (let around: HTMLElement | null = parent; around; around = around.parentElement) {
+        const { overflowX, textOverflow } = getComputedStyle(around);
+        // Words for screen readers only, words that can be scrolled to, words that end in "…".
+        const fine = /auto|scroll/.test(overflowX) || textOverflow === 'ellipsis';
+        if (around.offsetWidth === 1 || fine) edge = Infinity;
+        else if (overflowX !== 'visible') {
+          edge = Math.min(edge, around.getBoundingClientRect().right);
+        }
+      }
+      if (right > edge + 1) found.push(words.currentNode.textContent!);
     }
     return found;
   });
-  expect(cut, `words past the edge of ${where}`).toEqual([]);
+  expect(cut, `words cut at an edge on ${where}`).toEqual([]);
 }
 
 /**
