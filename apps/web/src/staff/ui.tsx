@@ -28,14 +28,14 @@ export const secondaryButton = `${button} border-2 border-ink bg-white text-ink 
 export const linkButton =
   'flex min-h-11 items-center gap-2 rounded-md px-2 text-base font-semibold text-safe underline-offset-4 hover:underline disabled:opacity-60';
 /** A white panel on the pale floor. */
-export const card = 'rounded-md bg-white p-5 max-[359px]:p-4 lg:p-6';
+export const card = 'rounded-md bg-white p-5 max-[359px]:p-4 max-[299px]:p-3 lg:p-6';
 /** Data labels and stamps. */
 export const label = `${LABEL} text-ink-2`;
 
 /** Two or three choices side by side in one pill: the chosen one is ink. */
 export const choices = 'grid auto-cols-fr grid-flow-col rounded-full p-1';
 export const choice = (chosen: boolean) =>
-  `flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-base leading-tight font-semibold transition-colors duration-150 disabled:opacity-60 ${
+  `flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-base leading-tight font-semibold transition-colors duration-150 disabled:opacity-60 max-[299px]:px-2 ${
     chosen ? 'bg-ink text-white' : 'hover:bg-wash'
   }`;
 

@@ -4,7 +4,7 @@ import { House, MapPin, Phone, PhoneCall, UserRound, type LucideIcon } from 'luc
 import { HOME_PATH } from '../lib/showcase';
 
 const itemClass =
-  'flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-md text-xs font-semibold';
+  'flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-md text-xs font-semibold max-[299px]:text-[0.67rem]';
 
 /**
  * Is this place where the person is? Someone new who opens "Me" registers first (/setup), and that

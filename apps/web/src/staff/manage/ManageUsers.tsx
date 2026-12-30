@@ -75,9 +75,10 @@ export default function ManageUsers() {
         {(list.data ?? []).map((user) => (
           <li
             key={user.id}
-            className="flex min-h-20 items-center gap-3 rounded-md bg-white px-5 py-3"
+            className="flex min-h-20 flex-wrap items-center gap-x-3 rounded-md bg-white px-5 py-3"
           >
-            <div className="min-w-0 flex-1">
+            {/* Room for "Administrator"; without it, Edit goes below. */}
+            <div className="min-w-28 flex-1">
               <p
                 className={`text-lg leading-snug font-semibold ${user.isActive ? 'text-ink' : 'text-ink-2'}`}
               >

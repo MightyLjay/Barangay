@@ -86,13 +86,16 @@ export function PerHour({ periods }: { periods: DashboardReport['periods'] }) {
   const x = (column: number) => `${(column / count) * 100}%`;
   const y = (v: number) => `${100 - (v / max) * 100}%`;
   const line = items.map((b, i) => `${i === 0 ? 'M' : 'L'}${i + 0.5},${max - b.open}`).join(' ');
-  // Eight times fit under a wide chart and four under a narrow one, or two when each has its day.
+  // Eight times fit under a wide chart and four under a narrow one, or two when each has its day
+  // and on the smallest phones.
   const labelEvery = Math.ceil(count / 8);
   const shownFrom = (label: number) =>
     label % 2 === 1
       ? 'hidden @min-[560px]:block'
-      : hours > 1 && label % 4 === 2
-        ? 'hidden @min-[220px]:block'
+      : label % 4 === 2
+        ? hours > 1
+          ? 'hidden @min-[220px]:block'
+          : 'hidden @min-[190px]:block'
         : '';
 
   return (

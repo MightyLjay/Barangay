@@ -161,7 +161,7 @@ function PhoneFilter({
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-2">
-      <div className="min-w-60 flex-1">
+      <div className="min-w-[min(15rem,100%)] flex-1">
         <Field label={t('texts.filterPhone')} error={error}>
           <input
             type="tel"

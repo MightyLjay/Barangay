@@ -72,6 +72,11 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   updated 45 min ago"); before, that was missing just when it matters, and on a phone the note was a strip six lines
   tall. _Tested:_ 2 new tests (`staff-manage.test.ts`, `staff-list.test.ts`); walked the demo with the signal off, as a
   resident and as an admin, on a phone in Tagalog and on a desktop in English: nothing sent was lost, no errors.
+- **The app fits a small phone set to large text** (31 Dec): a 360 px phone with bigger letters lays a page out as if it
+  were about 280 px wide, and only 320 was ever checked. There the last letter of "nangangailangan" was cut off, the
+  name in the header ran into the EN/TL switch, "Edit" covered "Administrator", two staff screens slid sideways, and
+  words were cut in the barangay list. _Tested:_ measured overlapping words on 26 screens in both languages at 277 px;
+  `phone-width.spec.ts` now starts at 280 px and also covers the staff accounts.
 
 ## For you to decide
 
@@ -81,6 +86,8 @@ Ideas that are bigger, change what the product promises, or need a setting. Noth
   draft of the help form when the phone closes the browser (13), and "Undo" for a wrong status (5).
 - **"Another center, not in this list"** under I'm safe: someone in a church or school that is not on the list yet has to
   pick a wrong center or "another safe place". The server already takes it; it needs one new line of Tagalog from you.
+- **Open a pasted map link**: people paste Google Maps links as their landmark. It is plain text today; a responder could
+  tap it if the app made a link of map addresses only (a link to anywhere else, typed by a stranger, should stay text).
 - **An accessibility check in the tests** (`axe-core`, free): this round's scan used a copy from another project. Adding
   it to this one is one more development tool to download.
 

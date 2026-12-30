@@ -27,13 +27,14 @@ export function Masthead({
     >
       <Link
         to={home}
-        className="flex min-h-11 min-w-0 items-center gap-2 rounded-md sm:gap-2.5 text-base font-semibold lg:shrink-0"
+        className="flex min-h-11 min-w-0 items-center gap-2 rounded-md text-base font-semibold max-[299px]:text-sm sm:gap-2.5 lg:shrink-0"
       >
-        {/* On the narrowest phones the staff's title needs the room: 911 is up here as well. */}
+        {/* On the narrowest phones the staff's title needs the room: 911 is up here as well. Below
+            300 px (a small phone set to large text) neither fits beside the buttons but the logo. */}
         <img
           src="/logo.svg"
           alt=""
-          className={`size-9 shrink-0 lg:size-10 ${children ? '' : 'max-[374px]:size-8 max-[359px]:hidden'}`}
+          className={`size-9 shrink-0 lg:size-10 ${children ? '' : 'max-[374px]:size-8 max-[359px]:hidden max-[299px]:block'}`}
         />
         <span
           className={`flex min-w-0 flex-col leading-tight ${children ? 'lg:max-xl:sr-only' : ''}`}
@@ -43,7 +44,7 @@ export function Masthead({
           </h1>
           {subtitle && (
             // On two lines when it has to ("Mga responder"): never cut short.
-            <span className="text-sm leading-tight sm:text-xs sm:font-normal sm:opacity-80">
+            <span className="text-sm leading-tight max-[299px]:sr-only sm:text-xs sm:font-normal sm:opacity-80">
               {subtitle}
             </span>
           )}

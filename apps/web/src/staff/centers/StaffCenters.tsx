@@ -176,8 +176,9 @@ function CenterCard({
 
   return (
     <article className={`${card} flex h-full flex-col gap-4`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        {/* Room for "Elementary"; without it, Edit goes below. */}
+        <div className="min-w-30 flex-1">
           <h3 className="text-heading">{facility.name}</h3>
           <p className="text-base text-ink-2">
             {barangayName}

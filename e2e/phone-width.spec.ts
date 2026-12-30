@@ -9,7 +9,8 @@ import {
   signInStaff,
 } from './helpers';
 
-const WIDTHS = [320, 344, 360, 375, 393, 412, 430];
+/** 280: a phone of 360 set to large text, which the browser lays out as a narrower one. */
+const WIDTHS = [280, 320, 344, 360, 375, 393, 412, 430];
 
 const SCREENS = {
   resident: ['/', '/centers', '/hotlines', '/me', '/about'],
@@ -21,6 +22,7 @@ const SCREENS = {
     '/staff/centers/new',
     '/staff/alerts',
     '/staff/manage',
+    '/staff/manage/users',
     '/staff/manage/texts',
     '/staff/manage/audit',
   ],
