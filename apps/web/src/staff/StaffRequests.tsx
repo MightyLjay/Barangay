@@ -26,7 +26,7 @@ import { useConnectivity } from '../hooks/useConnectivity';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { useNow, useReference } from '../hooks/useReference';
 import { formatElapsed, formatRelativeTime } from '../lib/format';
-import { refreshStaffList, signOut } from '../lib/staff';
+import { refreshAfterChange, refreshStaffList, signOut } from '../lib/staff';
 import { useBarangayName, useStaffOutbox, useStaffRequests, useStaffSession } from './hooks';
 import { RefusedLog } from './request/RefusedLog';
 import { RefusedUpdate } from './request/RefusedUpdate';
@@ -150,7 +150,7 @@ export function StaffRequests() {
   async function refresh() {
     setRefreshing(true);
     try {
-      await refreshStaffList();
+      await refreshAfterChange();
     } catch {
       // The banner already says we're offline; nothing else to do.
     } finally {

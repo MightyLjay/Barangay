@@ -6,15 +6,15 @@ type Answer = { status?: number; body?: unknown };
 
 /**
  * Stands in for the network: `answer` gets each request and returns what the server says, or throws
- * for "no signal". Returns every request made, in order.
+ * for "no signal"; a promise is an answer that takes its time. Returns every request made, in order.
  */
-export function stubServer(answer: (path: string, body: unknown) => Answer) {
+export function stubServer(answer: (path: string, body: unknown) => Answer | Promise<Answer>) {
   const calls: { path: string; body: unknown; headers: Record<string, string> }[] = [];
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const path = url.replace(/^.*\/api\/v1/, '');
     const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
     calls.push({ path, body, headers: (init.headers ?? {}) as Record<string, string> });
-    const { status = 200, body: reply = {} } = answer(path, body);
+    const { status = 200, body: reply = {} } = await answer(path, body);
     return new Response(JSON.stringify(reply), { status });
   });
   return calls;

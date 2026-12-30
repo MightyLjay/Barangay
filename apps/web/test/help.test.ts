@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResidentHelpRequest } from '@barangay/shared';
 import { db } from '../src/lib/db';
 import {
+  askForUpdates,
   cancelHelpRequest,
   createHelpRequest,
   pullUpdates,
@@ -211,6 +212,24 @@ describe('hearing back', () => {
     await pullUpdates();
     expect(await get(id)).toMatchObject({ status: 'acknowledged' });
     expect((await db.device.get('me'))!.pullCursor).toBe('c1');
+  });
+
+  it('asks again when someone presses the button while an older answer is still on its way', async () => {
+    const id = await sentRequest();
+    let arrive = () => {};
+    const late = new Promise<void>((resolve) => (arrive = resolve));
+    const calls = stubServer(async () => {
+      if (calls.length > 1) return news({ id });
+      await late;
+      return news({ id, status: 'new', updatedAt: '2026-12-22T08:00:00.000Z' });
+    });
+    const older = pullUpdates();
+    const pressed = askForUpdates();
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    arrive();
+    await Promise.all([older, pressed]);
+    expect(calls).toHaveLength(2);
+    expect((await get(id)).status).toBe('acknowledged');
   });
 
   it('never goes backwards when an older answer arrives late', async () => {

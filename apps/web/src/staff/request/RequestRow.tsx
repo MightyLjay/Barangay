@@ -55,7 +55,8 @@ export const RequestRow = memo(function RequestRow({
               <StatusBadge status={status} />
             </span>
           </span>
-          <span className="text-base leading-snug">
+          {/* Some paste a link to a map: it breaks where it must instead of leaving the card. */}
+          <span className="text-base leading-snug break-words">
             {t('staff.people', { count: request.peopleCount })} · {barangay}
             {request.landmark ? ` — ${request.landmark}` : ''}
           </span>

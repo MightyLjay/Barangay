@@ -13,7 +13,7 @@ import {
 import type { SmsMessage } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { fetchSmsInbox, markSmsHandled } from '../../lib/admin';
-import { refreshStaffList } from '../../lib/staff';
+import { refreshAfterChange } from '../../lib/staff';
 import { formatDateTime, formatPhone, formatRelativeTime, telHref } from '../../lib/format';
 import { useStaffSession } from '../hooks';
 import {
@@ -50,7 +50,7 @@ export default function StaffTexts() {
     );
     setDone(t('texts.done'));
     // The banner on the request list counts these.
-    void refreshStaffList().catch(() => {});
+    void refreshAfterChange().catch(() => {});
   }
 
   const items = inbox.data?.items ?? [];

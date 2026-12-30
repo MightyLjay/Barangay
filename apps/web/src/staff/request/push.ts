@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { checkPush, pushStatus, subscribePush } from '../../lib/push';
-import { refreshStaffList } from '../../lib/staff';
+import { refreshAfterChange } from '../../lib/staff';
 
 export const usePush = () => useSyncExternalStore(subscribePush, pushStatus);
 
@@ -19,7 +19,7 @@ export function usePushMessages(token: string | undefined) {
     if (!token || !worker) return;
     const onMessage = ({ data, ports }: MessageEvent) => {
       if (data?.type === 'is-staff-screen') ports[0]?.postMessage(true);
-      if (data?.type === 'refresh-requests') void refreshStaffList().catch(() => {});
+      if (data?.type === 'refresh-requests') void refreshAfterChange().catch(() => {});
       if (data?.type === 'open') navigate(data.path);
     };
     worker.addEventListener('message', onMessage);

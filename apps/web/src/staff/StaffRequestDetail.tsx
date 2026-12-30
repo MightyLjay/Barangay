@@ -196,7 +196,7 @@ export function StaffRequestDetail() {
     [
       t('staff.detailReporter'),
       <span key="r" className="flex flex-col items-start gap-2">
-        <span>{request.reporterName ?? '—'}</span>
+        <span className="max-w-full">{request.reporterName ?? '—'}</span>
         {request.reporterPhone ? (
           <a href={telHref(request.reporterPhone)} className={`${primaryButton} min-h-11 px-4`}>
             <Phone aria-hidden="true" className="size-5" />
@@ -286,7 +286,8 @@ export function StaffRequestDetail() {
         </div>
       </section>
 
-      <div className="grid content-start gap-10 bg-white px-4 py-7 lg:px-10 lg:py-9 2xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] 2xl:gap-14 [&>*]:min-w-0">
+      {/* What people typed can hold a pasted map link: every column may shrink, so it breaks. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-10 bg-white px-4 py-7 lg:px-10 lg:py-9 2xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] 2xl:gap-14 [&>*]:min-w-0">
         <div className="flex flex-col gap-8">
           {notSaved}
           {pending.length > 0 && (
@@ -341,7 +342,7 @@ export function StaffRequestDetail() {
               {details.map(([term, value]) => (
                 <div
                   key={term}
-                  className="grid gap-1 border-b border-rule py-4 sm:max-lg:grid-cols-[9rem_minmax(0,1fr)] sm:max-lg:gap-4 xl:grid-cols-[9rem_minmax(0,1fr)] xl:gap-4"
+                  className="grid grid-cols-[minmax(0,1fr)] gap-1 border-b border-rule py-4 sm:max-lg:grid-cols-[9rem_minmax(0,1fr)] sm:max-lg:gap-4 xl:grid-cols-[9rem_minmax(0,1fr)] xl:gap-4"
                 >
                   <dt className={`${LABEL} pt-0.5 text-ink-2`}>{term}</dt>
                   <dd className="text-base break-words">{value}</dd>

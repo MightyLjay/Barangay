@@ -30,7 +30,7 @@ import { useHelpRequest } from '../hooks/useHelpRequests';
 import { useNow, useReference } from '../hooks/useReference';
 import { usePhotoUrl } from '../components/Photo';
 import { db, type LocalHelpRequest, type LocalPhoto } from '../lib/db';
-import { cancelHelpRequest, isActive, pullUpdates } from '../lib/help';
+import { askForUpdates, cancelHelpRequest, isActive, pullUpdates } from '../lib/help';
 import { formatClock, formatRelativeTime } from '../lib/format';
 
 const WAIT = [
@@ -125,7 +125,7 @@ export function HelpStatus() {
   async function checkNow() {
     setChecking(true);
     try {
-      await pullUpdates();
+      await askForUpdates();
     } finally {
       setChecking(false);
     }

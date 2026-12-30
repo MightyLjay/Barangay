@@ -37,7 +37,7 @@ export function Timeline({
                   <EventLabel event={event} />
                 </span>
                 {event.note && event.kind !== 'merged' && event.kind !== 'merged_in' && (
-                  <span className="text-base">“{event.note}”</span>
+                  <span className="text-base break-words">“{event.note}”</span>
                 )}
                 <span className="text-sm text-ink-2 tabular-nums">
                   {time(event.at)} ·{' '}

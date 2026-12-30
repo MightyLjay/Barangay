@@ -40,6 +40,8 @@ let worker: EventTarget & { ready?: unknown; getRegistration?: unknown };
 let signal: boolean;
 /** What the server says when a phone is saved. */
 let saving: number;
+/** The list's answer takes until this is done. */
+let listArrives: Promise<void>;
 let calls: ReturnType<typeof stubServer>;
 
 const subscribed = (key = RAW_KEY) => ({
@@ -64,6 +66,7 @@ beforeEach(async () => {
   made = 0;
   signal = true;
   saving = 204;
+  listArrives = Promise.resolve();
   const pushManager = {
     getSubscription: async () => subscription,
     subscribe: async () => (subscription = subscribed()),
@@ -80,7 +83,7 @@ beforeEach(async () => {
     requestPermission: async () => (permission = answer),
   });
   Object.defineProperty(navigator, 'serviceWorker', { value: worker, configurable: true });
-  calls = stubServer((path) => {
+  calls = stubServer(async (path) => {
     if (!signal) noSignal();
     if (path === '/push/key') return { body: { publicKey: KEY } };
     if (path === '/push/subscription') return { status: saving === 204 ? 200 : saving };
@@ -94,6 +97,7 @@ beforeEach(async () => {
       return { body };
     }
     if (path.startsWith('/help-requests')) {
+      await listArrives;
       const serverTime = new Date().toISOString();
       return { body: { items: [], cursor: 'next', textsWaiting: 0, serverTime } };
     }
@@ -267,6 +271,17 @@ describe('a message from the service worker', () => {
     });
     tell({ type: 'open', path: '/staff/requests/abc' });
     await until(() => expect(router.state.location.pathname).toBe('/staff/requests/abc'));
+  });
+
+  it('asks again when it arrives while an older answer is still on its way', async () => {
+    let arrive = () => {};
+    listArrives = new Promise<void>((resolve) => (arrive = resolve));
+    open();
+    const asked = () => calls.filter((c) => c.path.startsWith('/help-requests')).length;
+    await until(() => expect(asked()).toBe(1));
+    tell({ type: 'refresh-requests' });
+    arrive();
+    await until(() => expect(asked()).toBe(2));
   });
 
   it('is answered by a staff screen, so the notification opens in that tab', async () => {

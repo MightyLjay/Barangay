@@ -6,6 +6,7 @@ import {
   editBootstrap,
   expectInSight,
   expectNoSidewaysScroll,
+  expectWordsInside,
   fillStorage,
   nextQuestion,
   refuseOps,
@@ -555,6 +556,27 @@ test.describe('resident', () => {
     await page.getByRole('button', { name: 'Send request for help' }).click();
     await expect(page.getByText('What you sent')).toBeVisible();
     expect(await width()).toBeLessThanOrEqual(screen);
+    const ref = await page
+      .getByText(/Ref\. #\d+/)
+      .first()
+      .textContent({ timeout: 20_000 });
+
+    // The responder who has to read it, in the list and on its own screen.
+    await signInStaff(page, 'admin');
+    const row = page.getByRole('link', { name: ref!.match(/#\d+/)![0] });
+    await expect(row).toBeVisible();
+    for (const size of [320, 640, 1024, screen]) {
+      await page.setViewportSize({ width: size, height: 800 });
+      await expectWordsInside(page, `the list at ${size}`);
+    }
+    await row.click();
+    await page.getByRole('textbox', { name: 'Add a note' }).fill('N'.repeat(80));
+    await page.getByRole('button', { name: 'Save note' }).click();
+    await expect(page.getByText('“NNN')).toBeVisible();
+    for (const size of [320, 640, 1024, screen]) {
+      await page.setViewportSize({ width: size, height: 800 });
+      expect(await width(), `one request at ${size}`).toBeLessThanOrEqual(size);
+    }
   });
 
   test('every screen names itself in the browser tab', async ({ page }) => {

@@ -56,6 +56,17 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   broke in the middle at 320 px. _Tested:_ 1 new test in `staff-request.test.ts`; `phone-width.spec.ts` now also looks for
   words broken in the middle, on 14 screens at 7 widths in both languages. A test that failed on a busy computer because
   it waited a fixed second now waits for the button itself.
+- **Easier to hear, say and tap** (31 Dec): the EN and TL buttons were called "English" and "Tagalog", so saying "EN" to
+  the phone pressed nothing; a center on the dashboard's map was an 18 px square to tap, now 32; the stamp on a withdrawn
+  alert was a little too pale; asking for help on a phone had no main heading, and two strips had no name of their own.
+  _Tested:_ an accessibility scan of every screen in both languages; `phone-width.spec.ts` now also compares names with
+  the words in sight (it fails on the live version); 1 new test in `staff-map.test.ts`.
+- **An answer from before the news no longer counts as the latest** (31 Dec): when a notification came in, or someone
+  pressed "Refresh" or "Check for updates", while the app was already asking the server, it took that older answer and
+  the news waited up to 30 seconds. It now asks once more.
+  A map link pasted as the landmark, or a very long name or note, also pushed the whole page of a request off the side of
+  a phone; it now wraps. _Tested:_ 2 new tests (`push.test.ts`, `help.test.ts`) that fail on the old way; the pasted
+  link test in `resident.spec.ts` now also opens the request as a responder, at four widths.
 
 ## For you to decide
 

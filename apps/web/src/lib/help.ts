@@ -187,7 +187,7 @@ onSettled('help_request.cancel', async (op, result) => {
     // Someone is probably on the way, or the server no longer has it: fetch the real status now
     // rather than in five minutes.
     askedAllAt = 0;
-    void pullUpdates();
+    void askForUpdates();
   } else {
     const local = await db.helpRequests.get(helpRequestId);
     await db.helpRequests.update(helpRequestId, {
@@ -279,4 +279,13 @@ export function pullUpdates(): Promise<void> {
     }
   })();
   return pulling;
+}
+
+/**
+ * For someone who asks now: a question that leaves after any other is answered, because that answer
+ * may be from before the news.
+ */
+export async function askForUpdates(): Promise<void> {
+  await pulling;
+  return pullUpdates();
 }

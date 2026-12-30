@@ -159,8 +159,11 @@ export function refreshStaffList(): Promise<void> {
   return current;
 }
 
-/** A refresh that starts after any running one, so it sees a change the server just accepted. */
-async function refreshAfterChange(): Promise<void> {
+/**
+ * A refresh that starts after any running one: for a change the server just made or told us about,
+ * and for someone who asks. The answer still on its way may be from before it.
+ */
+export async function refreshAfterChange(): Promise<void> {
   await refreshing?.catch(() => {});
   return refreshStaffList();
 }
@@ -340,7 +343,7 @@ export async function mergeInto(id: string, intoId: string): Promise<void> {
     }),
   );
   if (session) await saveDetail(detail, session.token);
-  await refreshStaffList();
+  await refreshAfterChange();
 }
 
 export async function markNotDuplicate(id: string): Promise<void> {
