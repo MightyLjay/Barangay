@@ -35,6 +35,7 @@
     "unreachableWaiting_other": "Hindi pa maabot ang server · {{count}} ang hindi pa naipapadala"
   },
   "pwa": {
+    "loading": "Naglo-load…",
     "offlineReady": "Naka-save na sa teleponong ito. Gumagana na ang app kahit walang internet.",
     "updateAvailable": "May bagong bersyon.",
     "update": "I-update",

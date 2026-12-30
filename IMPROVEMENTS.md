@@ -93,6 +93,11 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
 - **The request list keeps its filter while a responder looks at a request** (31 Dec): going back used to show
   everything again, so "Medical" had to be picked once per request. Any other screen clears it, so a forgotten filter
   can't hide a new request. _Tested:_ 1 new test in `staff-list.test.ts`; walked it on a phone and a laptop.
+- **A first visit on a slow connection is no longer a blank page** (31 Dec): at 30 KB a second it stayed white for 9
+  seconds, until the app's script arrived. Now the logo, "Loading…" and a 911 link in both languages are there after 3
+  seconds; a phone that loads fast never sees them. Staff screens say "Loading…" too while they are downloaded.
+  _Tested:_ 1 new browser test in `first-files.spec.ts`, 1 new web test (`lazy-screen.test.ts`); timed on a slowed
+  connection at three sizes.
 
 ## For you to decide
 

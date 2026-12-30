@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import en from '../apps/web/src/i18n/en.json' with { type: 'json' };
+import tl from '../apps/web/src/i18n/tl.json' with { type: 'json' };
+import { expectNoSidewaysScroll } from './helpers';
 
 // In the seconds after a release the page can reach a phone before the files it asks for: the host
 // answers "not found" (apps/web/hosting.ts). `public/first-files.js` asks again.
@@ -51,4 +54,30 @@ test('it stops asking for a script that never comes', async ({ page }) => {
   }
   // The first visit and five more.
   expect(asked()).toBe(6);
+});
+
+test('while the script is still on its way, the page says so and 911 can be called', async ({
+  page,
+}) => {
+  let arrive = () => {};
+  const arrived = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route(SCRIPT, async (route) => {
+    await arrived;
+    await route.continue();
+  });
+  await page.goto('/centers', { waitUntil: 'commit' });
+  const call = page.locator('a[href="tel:911"]');
+  await expect(call).toHaveCount(1);
+  for (const lang of [en, tl]) {
+    await expect(call).toContainText(lang.help.dangerCall);
+    await expect(page.locator('#root')).toContainText(lang.pwa.loading);
+  }
+  for (const width of [280, 375, 1366]) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect(call).toBeInViewport({ ratio: 1 });
+    await expectNoSidewaysScroll(page, `the start page at ${width}`);
+  }
+  arrive();
+  await expect(page.getByRole('heading', { name: 'Evacuation centers' })).toBeVisible();
+  await expect(page.getByText(tl.pwa.loading)).toHaveCount(0);
 });

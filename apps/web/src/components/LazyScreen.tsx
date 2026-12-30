@@ -25,12 +25,21 @@ export function lazyScreen(load: () => Promise<Module>): ComponentType {
     const [Screen, setScreen] = useState(attempt);
     return (
       <RetryContext value={() => setScreen(attempt)}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<ScreenLoading />}>
           <Screen />
         </Suspense>
       </RetryContext>
     );
   };
+}
+
+function ScreenLoading() {
+  const { t } = useTranslation();
+  return (
+    <p role="status" className="late p-6 text-center text-base text-ink-2">
+      {t('pwa.loading')}
+    </p>
+  );
 }
 
 function ScreenUnavailable() {

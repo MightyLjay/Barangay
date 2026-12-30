@@ -35,6 +35,7 @@
     "unreachableWaiting_other": "Can't reach the server yet · {{count}} not sent yet"
   },
   "pwa": {
+    "loading": "Loading…",
     "offlineReady": "Saved on this phone. The app now works without internet.",
     "updateAvailable": "A new version is available.",
     "update": "Update",

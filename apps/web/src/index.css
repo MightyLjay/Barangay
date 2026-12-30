@@ -42,6 +42,22 @@ body {
   @apply bg-white text-ink antialiased;
 }
 
+/* What stands in for a screen that is still on its way: only when that takes more than a moment. */
+.late {
+  visibility: hidden;
+  animation: late 0s 0.7s forwards;
+}
+@keyframes late {
+  to {
+    visibility: visible;
+  }
+}
+@media (scripting: none) {
+  .without-app {
+    display: none; /* the app will never come: <noscript> says why */
+  }
+}
+
 /* In the base layer, so a component's own utilities win. */
 @layer base {
   ::selection {

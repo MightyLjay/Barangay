@@ -17,7 +17,27 @@
     <script src="/first-files.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      The app draws over this. On a slow connection its script takes seconds to arrive the first
+      time: until then the page is not blank, and 911 can be called. In both languages, because the
+      choice is not known yet. The words are those of help.dangerCall and pwa.loading.
+    -->
+    <div id="root">
+      <div class="late without-app flex min-h-dvh flex-col">
+        <div class="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <img src="/logo.svg" alt="" width="72" height="72" />
+          <p class="text-2xl font-bold">Project Barangay</p>
+          <p class="text-base text-ink-2">Loading… · <span lang="tl">Naglo-load…</span></p>
+        </div>
+        <a
+          href="tel:911"
+          class="flex min-h-18 flex-col items-center justify-center border-t border-rule px-4 py-3 text-center text-base font-semibold text-help"
+        >
+          <span class="text-balance">In danger now? Call 911</span>
+          <span class="text-balance" lang="tl">Nasa panganib ngayon? Tumawag sa 911</span>
+        </a>
+      </div>
+    </div>
     <noscript>
       Please enable JavaScript to use this app. / Paki-enable ang JavaScript para magamit ang app.
     </noscript>
