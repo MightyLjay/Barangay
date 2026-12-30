@@ -47,6 +47,10 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   200 → 250"), under its day; the full record is one tap away. Nothing about what is recorded changed. _Tested:_ 5 new
   tests in `staff-log.test.ts`, one of which fails when the server records something the log has no words for; real
   changes made in the local demo and read back at 320, 375, 768 and 1,366 wide, in both languages.
+- **"Alert sent" where the admin can see it** (31 Dec): after Send on a phone the page stood in the middle of older alerts,
+  with the message out of sight at the top; it was easy to send twice. "Saved." did the same under the emergency and the
+  organization. Six screens now share one notice that the page goes to, and a withdrawn alert shows its stamp. _Tested:_
+  1 new test in `staff-work.spec.ts` on a small phone; the alert, emergency and hotline forms used by hand at 375 px.
 
 ## For you to decide
 

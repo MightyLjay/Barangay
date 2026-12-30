@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '../../components/Field';
-import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
+import { Pencil, Plus, Save } from 'lucide-react';
 import { STAFF_ROLES, type StaffRole, type StaffUser } from '@barangay/shared';
-import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
 import { createUser, fetchUsers, onlyChanges, updateUser } from '../../lib/admin';
@@ -20,6 +19,7 @@ import {
   useErrorMessage,
   useFocusOnOpen,
   useServerData,
+  useNotice,
 } from '../ui';
 
 const MIN_PASSWORD = 10;
@@ -30,7 +30,7 @@ export default function ManageUsers() {
   const { barangays } = useReference();
   const list = useServerData(fetchUsers, []);
   const [editing, setEditing] = useState<StaffUser | 'new' | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { notice, say, clear } = useNotice();
 
   const scopeText = (user: StaffUser) =>
     user.role === 'admin'
@@ -55,11 +55,7 @@ export default function ManageUsers() {
           )
         }
       />
-      {notice && (
-        <Alert tone="success" icon={CircleCheck}>
-          {notice}
-        </Alert>
-      )}
+      {notice}
       <LoadState from={list} />
 
       {editing !== null && (
@@ -69,7 +65,7 @@ export default function ManageUsers() {
           onCancel={() => setEditing(null)}
           onSaved={(message) => {
             setEditing(null);
-            setNotice(message);
+            say(message);
             void list.reload();
           }}
         />
@@ -95,7 +91,7 @@ export default function ManageUsers() {
             <button
               type="button"
               onClick={() => {
-                setNotice(null);
+                clear();
                 setEditing(user);
               }}
               className={linkButton}

@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '../../components/Field';
-import { CircleCheck, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { normalizePhMobile } from '@barangay/shared';
-import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import { useReference } from '../../hooks/useReference';
@@ -17,6 +16,7 @@ import {
   focusFirstError,
   primaryButton,
   useErrorMessage,
+  useNotice,
 } from '../ui';
 import { useEdits } from './useEdits';
 
@@ -37,7 +37,7 @@ export default function ManageOrganization() {
   });
   const [errors, setErrors] = useState<Partial<Record<'name' | 'sms', string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const { notice, say, clear: clearNotice } = useNotice();
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -51,7 +51,7 @@ export default function ManageOrganization() {
     if (Object.keys(next).length > 0) return focusFirstError(event.currentTarget);
     setBusy(true);
     setFailure(null);
-    setSaved(false);
+    clearNotice();
     try {
       const input = {
         name: form.name.trim(),
@@ -63,7 +63,7 @@ export default function ManageOrganization() {
       // Nothing to send, but another admin may have changed it since this copy was downloaded.
       else void refreshReference({ force: true });
       clear();
-      setSaved(true);
+      say(t('manage.saved'));
     } catch (err) {
       setFailure(errorMessage(err));
     } finally {
@@ -77,11 +77,7 @@ export default function ManageOrganization() {
         back={{ to: '/staff/manage', label: t('manage.title') }}
         title={t('manage.orgTitle')}
       />
-      {saved && (
-        <Alert tone="success" icon={CircleCheck}>
-          {t('manage.saved')}
-        </Alert>
-      )}
+      {notice}
       {/* Empty fields would read as details nobody has filled in. */}
       {!org &&
         (online ? <Loading /> : <p className="text-base text-ink-2">{t('staff.needsInternet')}</p>)}

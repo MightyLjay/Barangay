@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '../../components/Field';
-import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
+import { Pencil, Plus, Save } from 'lucide-react';
 import type { Barangay } from '@barangay/shared';
-import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { createBarangay, fetchBarangays, onlyChanges, updateBarangay } from '../../lib/admin';
 import {
@@ -18,6 +17,7 @@ import {
   useErrorMessage,
   useFocusOnOpen,
   useServerData,
+  useNotice,
 } from '../ui';
 
 /** Barangays covered by this LGU. Archived ones disappear from residents' lists but keep history. */
@@ -25,7 +25,7 @@ export default function ManageBarangays() {
   const { t } = useTranslation();
   const list = useServerData(fetchBarangays, []);
   const [editing, setEditing] = useState<Barangay | 'new' | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { notice, say, clear } = useNotice();
 
   return (
     <div className="flex flex-col gap-5">
@@ -42,11 +42,7 @@ export default function ManageBarangays() {
           )
         }
       />
-      {notice && (
-        <Alert tone="success" icon={CircleCheck}>
-          {notice}
-        </Alert>
-      )}
+      {notice}
       <LoadState from={list} />
 
       {editing !== null && (
@@ -56,7 +52,7 @@ export default function ManageBarangays() {
           onCancel={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            setNotice(t('manage.saved'));
+            say(t('manage.saved'));
             void list.reload();
           }}
         />
@@ -80,7 +76,7 @@ export default function ManageBarangays() {
             <button
               type="button"
               onClick={() => {
-                setNotice(null);
+                clear();
                 setEditing(b);
               }}
               className={linkButton}

@@ -55,6 +55,23 @@ test('a call logged without saying what is needed: the page goes there and says 
   await expect(reason).toBeHidden();
 });
 
+test('on a phone, an alert that was sent or withdrawn says so in sight', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await signInStaff(page, 'admin');
+  await page.goto('/staff/alerts');
+  const message = uniqueTag('Boil your drinking water today.');
+  await page.getByLabel('Message in English').fill(message);
+  await page.getByLabel('Also send as a text message').uncheck();
+  await page.getByRole('button', { name: 'Check before sending' }).click();
+  await page.getByRole('button', { name: 'Send alert' }).click();
+  await expectInSight(page.getByText('Alert sent.'));
+
+  const alert = page.getByRole('listitem').filter({ hasText: message });
+  await alert.getByRole('button', { name: 'Withdraw' }).click();
+  await alert.getByRole('button', { name: 'Withdraw alert' }).click();
+  await expectInSight(alert.getByText('Withdrawn'));
+});
+
 test('two reports of one emergency are merged into one', async ({ page }) => {
   await signInStaff(page, 'admin');
   const first = uniqueTag('Bridge, first call');

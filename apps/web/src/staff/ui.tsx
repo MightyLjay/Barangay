@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, CircleCheck, TriangleAlert } from 'lucide-react';
 import { ApiError, NetworkError } from '../lib/api';
 import { Alert } from '../components/Alert';
 import { FieldError } from '../components/Field';
@@ -99,6 +99,29 @@ export function Field({
       {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   );
+}
+
+/**
+ * "Saved." at the top of a screen. The button that was pressed can be far below it, so the page goes
+ * there; `stay` is for a change that shows where it was made.
+ */
+export function useNotice() {
+  const [said, setSaid] = useState<{ text: string; stay: boolean } | null>(null);
+  const place = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (said && !said.stay) place.current?.scrollIntoView({ block: 'nearest' });
+  }, [said]);
+  return {
+    say: (text: string, { stay = false } = {}) => setSaid({ text, stay }),
+    clear: () => setSaid(null),
+    notice: said && (
+      <div ref={place}>
+        <Alert tone="success" icon={CircleCheck}>
+          {said.text}
+        </Alert>
+      </div>
+    ),
+  };
 }
 
 /** After a failed check: to the first field with a message, once the messages are on screen. */

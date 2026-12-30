@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '../../components/Field';
-import { CircleCheck, Info, Save } from 'lucide-react';
+import { Info, Save } from 'lucide-react';
 import { INCIDENT_TYPES, WIND_SIGNALS, type Incident, type IncidentType } from '@barangay/shared';
 import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
@@ -25,6 +25,7 @@ import {
   useErrorMessage,
   usePause,
   useServerData,
+  useNotice,
 } from '../ui';
 import { useEdits } from './useEdits';
 
@@ -36,7 +37,7 @@ export default function ManageIncident() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const list = useServerData(fetchIncidents, []);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { notice, say } = useNotice();
   const [taken, setTaken] = useState(false);
   const active = list.data?.find((i) => i.status === 'active') ?? null;
   const past = (list.data ?? []).filter((i) => i.status === 'closed');
@@ -48,11 +49,7 @@ export default function ManageIncident() {
         title={t('manage.incidentTitle')}
         hint={t('manage.incidentLongHint')}
       />
-      {notice && (
-        <Alert tone="success" icon={CircleCheck}>
-          {notice}
-        </Alert>
-      )}
+      {notice}
       {taken && active && (
         <Alert tone="info" icon={Info}>
           {t('manage.incidentTaken')}
@@ -66,7 +63,7 @@ export default function ManageIncident() {
             incident={active}
             onSaved={(message, saved) => {
               setTaken(false);
-              setNotice(message);
+              say(message);
               if (saved) list.setData((all) => all?.map((i) => (i.id === saved.id ? saved : i)));
               void list.reload();
             }}
@@ -74,7 +71,7 @@ export default function ManageIncident() {
         ) : (
           <NewIncident
             onSaved={(message) => {
-              setNotice(message);
+              say(message);
               void list.reload();
             }}
             onTaken={() => {

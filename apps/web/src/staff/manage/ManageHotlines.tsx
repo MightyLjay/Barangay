@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '../../components/Field';
-import { CircleCheck, Pencil, Plus, Save } from 'lucide-react';
+import { Pencil, Plus, Save } from 'lucide-react';
 import { HotlineNumberSchema, type Hotline } from '@barangay/shared';
-import { Alert } from '../../components/Alert';
 import { inputClass } from '../../components/formStyles';
 import { useReference } from '../../hooks/useReference';
 import { createHotline, fetchHotlines, onlyChanges, updateHotline } from '../../lib/admin';
@@ -19,6 +18,7 @@ import {
   useErrorMessage,
   useFocusOnOpen,
   useServerData,
+  useNotice,
 } from '../ui';
 
 /** Numbers shown on the residents' Hotlines screen (saved on their phones for offline calling). */
@@ -27,7 +27,7 @@ export default function ManageHotlines() {
   const { barangays } = useReference();
   const list = useServerData(fetchHotlines, []);
   const [editing, setEditing] = useState<Hotline | 'new' | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { notice, say, clear } = useNotice();
   const barangayName = (id: number | null) =>
     id === null ? t('manage.wholeLgu') : (barangays.find((b) => b.id === id)?.name ?? '—');
 
@@ -46,11 +46,7 @@ export default function ManageHotlines() {
           )
         }
       />
-      {notice && (
-        <Alert tone="success" icon={CircleCheck}>
-          {notice}
-        </Alert>
-      )}
+      {notice}
       <LoadState from={list} />
 
       {editing !== null && (
@@ -60,7 +56,7 @@ export default function ManageHotlines() {
           onCancel={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            setNotice(t('manage.saved'));
+            say(t('manage.saved'));
             void list.reload();
           }}
         />
@@ -81,7 +77,7 @@ export default function ManageHotlines() {
             <button
               type="button"
               onClick={() => {
-                setNotice(null);
+                clear();
                 setEditing(h);
               }}
               className={linkButton}

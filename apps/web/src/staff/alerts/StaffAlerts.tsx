@@ -2,7 +2,6 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldError } from '../../components/Field';
 import {
-  CircleCheck,
   MessageSquareText,
   PencilLine,
   Send,
@@ -42,6 +41,7 @@ import {
   useErrorMessage,
   usePolling,
   useServerData,
+  useNotice,
 } from '../ui';
 
 /**
@@ -61,7 +61,7 @@ export default function StaffAlerts() {
     10_000,
     items.some((b) => b.delivery.queued > 0),
   );
-  const [notice, setNotice] = useState<string | null>(null);
+  const { notice, say } = useNotice();
 
   function replace(next: Broadcast) {
     list.setData((current) =>
@@ -81,11 +81,7 @@ export default function StaffAlerts() {
         title={t('alertsAdmin.title')}
         hint={isAdmin ? t('alertsAdmin.hintAdmin') : t('alertsAdmin.hint')}
       />
-      {notice && (
-        <Alert tone="success" icon={CircleCheck}>
-          {notice}
-        </Alert>
-      )}
+      {notice}
       <div
         className={`grid items-start gap-6 [&>*]:min-w-0 ${isAdmin ? 'xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]' : ''}`}
       >
@@ -94,7 +90,7 @@ export default function StaffAlerts() {
             onNoAnswer={() => void list.reload()}
             onSent={(sent) => {
               replace(sent);
-              setNotice(
+              say(
                 sent.recipientCount > 0
                   ? t('alertsAdmin.sentNoticeSms', { count: sent.recipientCount })
                   : t('alertsAdmin.sentNotice'),
@@ -119,7 +115,7 @@ export default function StaffAlerts() {
                 canWithdraw={isAdmin}
                 onWithdrawn={(next) => {
                   replace(next);
-                  setNotice(t('alertsAdmin.withdrawDone'));
+                  say(t('alertsAdmin.withdrawDone'), { stay: true });
                 }}
               />
             ))}
@@ -499,6 +495,7 @@ function SentAlert({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const withdrawn = alert.withdrawnAt !== null;
+  const top = useRef<HTMLDivElement>(null);
   const { queued, sent, failed } = alert.delivery;
 
   async function withdraw() {
@@ -507,6 +504,8 @@ function SentAlert({
     try {
       onWithdrawn(await withdrawBroadcast(alert.id));
       setConfirming(false);
+      // "Withdrawn" stands at the top of the alert, above a long text.
+      requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'nearest' }));
     } catch (err) {
       setFailure(errorMessage(err));
     } finally {
@@ -516,7 +515,7 @@ function SentAlert({
 
   return (
     <li className={`${card} flex flex-col gap-2 ${withdrawn ? 'opacity-80' : ''}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <div ref={top} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-sm text-ink-2">
           {formatDateTime(alert.createdAt, lang)}
           {alert.createdByName && ` · ${t('alertsAdmin.by', { name: alert.createdByName })}`}
