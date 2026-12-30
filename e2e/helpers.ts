@@ -74,6 +74,26 @@ export async function drawLettersWider(page: Page) {
 export async function expectNoSidewaysScroll(page: Page, where = 'the page') {
   const over = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
   expect(await page.evaluate(over), `${where} is too wide`).toBeLessThanOrEqual(0);
+  // A part that hides what is too wide leaves the page narrow, with its words cut at the edge.
+  const cut = await page.evaluate(() => {
+    const found: string[] = [];
+    const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (words.nextNode()) {
+      const parent = words.currentNode.parentElement!;
+      if (!parent.checkVisibility() || parent.closest('.leaflet-container')) continue;
+      range.selectNodeContents(words.currentNode);
+      const { right, width } = range.getBoundingClientRect();
+      if (width === 0 || right <= document.documentElement.clientWidth + 1) continue;
+      let around: HTMLElement | null = parent;
+      const reached = (box: HTMLElement) =>
+        box.offsetWidth === 1 || /auto|scroll/.test(getComputedStyle(box).overflowX);
+      while (around && !reached(around)) around = around.parentElement;
+      if (!around) found.push(words.currentNode.textContent!);
+    }
+    return found;
+  });
+  expect(cut, `words past the edge of ${where}`).toEqual([]);
 }
 
 /**
@@ -164,6 +184,53 @@ export async function expectWordsUnbroken(page: Page, where = 'the page') {
     return [...found];
   });
   expect(broken, `words broken in the middle on ${where}`).toEqual([]);
+}
+
+/** No words lie over other words: what doesn't fit beside its neighbour runs into it. */
+export async function expectWordsApart(page: Page, where = 'the page') {
+  const over = await page.evaluate(() => {
+    const found = new Set<string>();
+    // Each part by itself: the menu at the bottom lies over the screen that scrolls under it.
+    for (const part of document.querySelectorAll('header, nav, aside, main')) {
+      const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+      const lines: { text: string; box: DOMRect }[] = [];
+      while (texts.nextNode()) {
+        const node = texts.currentNode as Text;
+        const parent = node.parentElement!;
+        if (!node.data.trim() || parent.closest('select, .leaflet-container, table')) continue;
+        if (parent.closest('header, nav, aside, main') !== part || !parent.checkVisibility()) {
+          continue;
+        }
+        // Not words only for screen readers (a box of one pixel), nor buttons that stay in place
+        // while the screen scrolls under them.
+        let around: HTMLElement | null = parent;
+        const apart = (box: HTMLElement) =>
+          box.offsetWidth === 1 || getComputedStyle(box).position === 'sticky';
+        while (around && around !== part && !apart(around)) around = around.parentElement;
+        if (around !== part) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const line of range.getClientRects()) {
+          // Without the empty room above and below the letters: it is large on a large number.
+          const room = line.height / 5;
+          const box = new DOMRect(line.x, line.y + room, line.width, line.height - 2 * room);
+          if (box.width > 1) lines.push({ text: node.data.trim(), box });
+        }
+      }
+      for (const [i, one] of lines.entries()) {
+        for (const other of lines.slice(i + 1)) {
+          if (one.text === other.text) continue;
+          const wide =
+            Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left);
+          const high =
+            Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top);
+          if (wide > 1 && high > 1) found.add(`${one.text} / ${other.text}`);
+        }
+      }
+    }
+    return [...found];
+  });
+  expect(over, `words over other words on ${where}`).toEqual([]);
 }
 
 /** No icon is squeezed narrower than it is high to make room for the words beside it. */

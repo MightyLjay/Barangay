@@ -69,14 +69,14 @@ function DemoSignIn() {
         </h3>
         <p className="text-base text-ink-2">{t('staff.demoHint')}</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {DEMO_ROLES.map(({ role, icon: Icon }) => (
           <button
             key={role}
             type="button"
             disabled={busy !== null}
             onClick={() => void start(role)}
-            className="flex min-h-20 items-center gap-3.5 rounded-md bg-safe px-5 py-3 text-left text-white transition-colors duration-150 hover:bg-safe-dark disabled:opacity-60"
+            className="flex min-h-20 items-center gap-3.5 rounded-md bg-safe px-5 max-tiny:px-3 py-3 text-left text-white transition-colors duration-150 hover:bg-safe-dark disabled:opacity-60"
           >
             {busy === role ? (
               <LoaderCircle
@@ -84,9 +84,9 @@ function DemoSignIn() {
                 className="size-8 shrink-0 motion-safe:animate-spin"
               />
             ) : (
-              <Icon aria-hidden="true" className="size-8 shrink-0" />
+              <Icon aria-hidden="true" className="size-8 shrink-0 max-tiny:hidden" />
             )}
-            <span className="flex flex-col leading-tight">
+            <span className="flex min-w-0 flex-col leading-tight">
               <span className="text-lg font-bold">
                 {t(role === 'admin' ? 'staff.demoAdmin' : 'staff.demoResponder')}
               </span>

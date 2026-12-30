@@ -56,9 +56,12 @@ function WhatToSay() {
       </h3>
       <ol className="flex flex-col divide-y divide-rule">
         {SAY.map(({ key, icon: Icon }) => (
-          <li key={key} className="flex min-h-18 items-center gap-4 py-3 text-lg leading-snug">
+          <li
+            key={key}
+            className="flex min-h-18 items-center gap-4 py-3 text-lg leading-snug max-tiny:gap-3 max-tiny:text-base"
+          >
             <Icon aria-hidden="true" className="size-8 shrink-0 text-safe" />
-            {t(`hotlines.${key}`)}
+            <span className="min-w-0">{t(`hotlines.${key}`)}</span>
           </li>
         ))}
       </ol>
@@ -97,17 +100,17 @@ export function Hotlines() {
         <a
           href="tel:911"
           aria-label={t('emergency.callAria')}
-          className="group flex items-center justify-between gap-4 rounded-md bg-white px-5 py-3 text-help xl:px-7 xl:py-6"
+          className="group flex items-center justify-between gap-4 rounded-md bg-white px-5 max-tiny:px-3 py-3 text-help xl:px-7 xl:py-6"
         >
           <span className="flex min-w-0 flex-col">
-            <span className="text-[5.5rem] leading-[0.9] font-bold tracking-[-0.04em] max-[359px]:text-[4.25rem] xl:text-[7rem] 2xl:text-[8.5rem]">
+            <span className="text-[5.5rem] leading-[0.9] font-bold tracking-[-0.04em] max-[22.4rem]:text-[4.25rem] max-tiny:text-[3.25rem] xl:text-[7rem] 2xl:text-[8.5rem]">
               911
             </span>
             <span className="text-base leading-tight font-semibold">
               {t('emergency.hotlineLabel')}
             </span>
           </span>
-          <span className="flex size-18 shrink-0 items-center justify-center rounded-full bg-help text-white transition-transform duration-300 ease-court group-hover:scale-105 max-[359px]:size-14 xl:size-20 2xl:size-24">
+          <span className="flex size-18 shrink-0 items-center justify-center rounded-full bg-help text-white transition-transform duration-300 ease-court group-hover:scale-105 max-[22.4rem]:size-14 max-tiny:size-11 xl:size-20 2xl:size-24">
             <PhoneCall aria-hidden="true" className="size-1/2" strokeWidth={2.25} />
           </span>
         </a>

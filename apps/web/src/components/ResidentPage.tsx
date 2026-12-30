@@ -106,8 +106,8 @@ export function ResidentPage({
 /** A figure in the zone: a big number over what it counts. */
 export function ZoneFigure({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-4xl leading-none font-bold tracking-[-0.035em] lg:text-5xl">
+    <div className="flex min-w-0 flex-col gap-1.5 max-tiny:flex-row max-tiny:items-baseline max-tiny:gap-2">
+      <span className="text-4xl leading-none font-bold tracking-[-0.035em] max-tiny:text-2xl lg:text-5xl">
         {value}
       </span>
       <span className="text-sm leading-tight lg:text-base">{label}</span>

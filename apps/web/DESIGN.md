@@ -29,13 +29,13 @@ typography:
     letterSpacing: '-0.035em'
   title:
     fontFamily: "'Lexend', system-ui, sans-serif"
-    fontSize: 'clamp(1.75rem, 10vw, 2.5rem)'
+    fontSize: 'clamp(1.25rem, 10vw, 2.5rem)'
     fontWeight: 700
     lineHeight: 1
     letterSpacing: '-0.035em'
   screen:
     fontFamily: "'Lexend', system-ui, sans-serif"
-    fontSize: 'clamp(1.75rem, 3vw, 2.5rem)'
+    fontSize: 'clamp(1.375rem, 10vw, 1.75rem); from 40rem wide clamp(1.75rem, 3vw, 2.5rem)'
     fontWeight: 700
     lineHeight: 1.05
     letterSpacing: '-0.03em'

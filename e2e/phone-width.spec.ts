@@ -5,15 +5,19 @@ import {
   expectNamesSayWhatIsSeen,
   expectWordsUnbroken,
   expectNoSidewaysScroll,
+  expectWordsApart,
   expectWordsInside,
   signInStaff,
 } from './helpers';
 
-/** 280: a phone of 360 set to large text, which the browser lays out as a narrower one. */
-const WIDTHS = [280, 320, 344, 360, 375, 393, 412, 430];
+/**
+ * 240 and 280: a phone of 360 set to large text (150% and 125%), which the browser lays out as a
+ * narrower one.
+ */
+const WIDTHS = [240, 280, 320, 344, 360, 375, 393, 412, 430];
 
 const SCREENS = {
-  resident: ['/', '/centers', '/hotlines', '/me', '/about'],
+  resident: ['/', '/not-a-page', '/help', '/safe', '/centers', '/hotlines', '/me', '/about'],
   staff: [
     '/staff',
     '/staff/new',
@@ -42,6 +46,7 @@ for (const lang of ['en', 'tl']) {
           await page.setViewportSize({ width, height: 800 });
           await expectNoSidewaysScroll(page, `${path} at ${width}, ${lang},`);
           await expectWordsInside(page, `${path} at ${width}, ${lang}`);
+          await expectWordsApart(page, `${path} at ${width}, ${lang}`);
           await expectIconsWhole(page, `${path} at ${width}, ${lang}`);
           await expectWordsUnbroken(page, `${path} at ${width}, ${lang}`);
         }

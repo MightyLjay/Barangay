@@ -77,14 +77,14 @@ export default function ManageHome() {
           <li key={to}>
             <Link
               to={to}
-              className="flex min-h-20 items-center gap-4 px-5 py-3.5 -outline-offset-4 transition-colors duration-150 hover:bg-safe-wash lg:gap-6 lg:px-8"
+              className="flex min-h-20 items-center gap-4 px-5 max-tiny:gap-2.5 max-tiny:px-3 py-3.5 -outline-offset-4 transition-colors duration-150 hover:bg-safe-wash lg:gap-6 lg:px-8"
             >
               <Icon aria-hidden="true" className="size-8 shrink-0 text-safe" strokeWidth={1.9} />
-              <span className="grid min-w-0 flex-1 items-baseline gap-x-8 gap-y-0.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                <span className="text-lg leading-snug font-bold">{title}</span>
+              <span className="grid min-w-0 flex-1 grid-cols-1 items-baseline gap-x-8 gap-y-0.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <span className="text-lg leading-snug font-bold max-tiny:text-base">{title}</span>
                 <span className="text-base leading-snug text-ink-2">{hint}</span>
               </span>
-              <ChevronRight aria-hidden="true" className="size-6 shrink-0" />
+              <ChevronRight aria-hidden="true" className="size-6 shrink-0 max-tiny:hidden" />
             </Link>
           </li>
         ))}

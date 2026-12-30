@@ -95,4 +95,11 @@
       }
     }
   }
+
+  /* A phone set to large text: one number under the other. */
+  @container (width < 12rem) {
+    :is(.numbers-many, .numbers-few) tbody tr {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 }

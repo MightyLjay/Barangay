@@ -161,7 +161,7 @@ function StaffNav({ isAdmin, requestScreen }: { isAdmin: boolean; requestScreen:
             <Link
               to={to}
               aria-current={active ? 'page' : undefined}
-              className={`flex h-full min-h-13 flex-col items-center justify-center gap-1 rounded-md text-center text-xs leading-tight transition-colors duration-150 max-[359px]:text-[0.6875rem] lg:flex-row lg:justify-start lg:gap-3.5 lg:rounded-full lg:px-5 lg:text-lg ${
+              className={`flex h-full min-h-13 flex-col items-center justify-center gap-1 rounded-md text-center text-xs leading-tight transition-colors duration-150 max-[22.4rem]:text-[0.6875rem] max-tiny:text-[0.56rem] lg:flex-row lg:justify-start lg:gap-3.5 lg:rounded-full lg:px-5 lg:text-lg ${
                 active
                   ? 'font-bold text-safe max-lg:underline max-lg:decoration-2 max-lg:underline-offset-4 lg:bg-white'
                   : 'font-semibold lg:hover:bg-white/15'

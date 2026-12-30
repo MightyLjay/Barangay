@@ -224,8 +224,8 @@ function CenterCard({
           {isCenter && (
             // Side by side where the card has the room; else the number above its two buttons.
             <div className="@container">
-              <div className="grid items-end gap-2 min-[360px]:grid-cols-2 @min-[390px]:flex">
-                <label className="flex flex-col gap-1 min-[360px]:col-span-2 @min-[390px]:w-24">
+              <div className="grid items-end gap-2 min-[22.5rem]:grid-cols-2 @min-[24.3rem]:flex">
+                <label className="flex flex-col gap-1 min-[22.5rem]:col-span-2 @min-[24.3rem]:w-24">
                   <span className="text-sm font-semibold text-ink">
                     {t('centersAdmin.howMany')}
                   </span>
@@ -243,7 +243,7 @@ function CenterCard({
                   type="button"
                   disabled={busy || !validAmount}
                   onClick={() => count(amount)}
-                  className={`${primaryButton} min-h-13 @max-[389px]:px-2`}
+                  className={`${primaryButton} min-h-13 @max-[24.3rem]:px-2`}
                 >
                   <Plus aria-hidden="true" className="size-5" />
                   {t('centersAdmin.arrived')}
@@ -252,7 +252,7 @@ function CenterCard({
                   type="button"
                   disabled={busy || !validAmount}
                   onClick={() => count(-amount)}
-                  className={`${secondaryButton} min-h-13 @max-[389px]:px-2`}
+                  className={`${secondaryButton} min-h-13 @max-[24.3rem]:px-2`}
                 >
                   <Minus aria-hidden="true" className="size-5" />
                   {t('centersAdmin.left')}

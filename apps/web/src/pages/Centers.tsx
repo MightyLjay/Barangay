@@ -93,7 +93,7 @@ export function Centers() {
       aside={button}
       band={
         centers.length > 0 && (
-          <div className="grid grid-cols-3 gap-3 sm:max-w-xl">
+          <div className="grid grid-cols-3 gap-3 max-tiny:grid-cols-1 max-tiny:gap-1.5 sm:max-w-xl">
             <ZoneFigure
               value={t('centers.figOpenValue', {
                 open: formatCount(open.length, lang),
@@ -177,7 +177,7 @@ export function Centers() {
                   {/* On a narrow phone the words need its room; while locating it is all there is. */}
                   <LocateFixed
                     aria-hidden="true"
-                    className={`size-5 shrink-0 ${locating === 'busy' ? '' : 'max-[399px]:hidden'}`}
+                    className={`size-5 shrink-0 ${locating === 'busy' ? '' : 'max-[24.9rem]:hidden'}`}
                   />
                   {locating === 'busy' ? (
                     <span className="max-sm:sr-only">{t('centers.locating')}</span>

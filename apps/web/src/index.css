@@ -23,15 +23,23 @@
   --color-wash: #f0f5f2; /* the floor behind working screens; a pressed row */
   --color-rule: #d3ded8; /* hairlines */
 
+  /* `max-tiny:` a small phone set to large text: 360 px at 150% is laid out as 240 (15rem). */
+  --breakpoint-tiny: 17rem;
+
   --font-sans: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   --radius-md: 0.75rem;
 
   --ease-court: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* 18px base instead of 16px: easier for older eyes. Uses %, so phone font settings still apply. */
+/*
+ * 18px base instead of 16px: easier for older eyes. Uses %, so phone font settings still apply, up to
+ * half as large again on a phone (the vw): beyond that a word is wider than the screen, and pinching
+ * goes further. Widths that change the layout are in rem for the same reason: a phone set to large
+ * text gets the layout of a smaller phone.
+ */
 html {
-  font-size: 112.5%;
+  font-size: min(112.5%, 7.5vw);
   /* The browser's own surfaces wear the paint too: checkboxes and radios, the caret, the scrollbar. */
   accent-color: var(--color-safe);
   caret-color: var(--color-safe);
@@ -60,6 +68,10 @@ body {
 
 /* In the base layer, so a component's own utilities win. */
 @layer base {
+  /* Browsers keep one as wide as its longest word, also when the screen is narrower. */
+  fieldset {
+    min-inline-size: 0;
+  }
   ::selection {
     background-color: var(--color-signal);
     color: var(--color-ink);
@@ -118,7 +130,7 @@ body {
 
 /* The title of every other screen. */
 @utility text-title {
-  font-size: clamp(1.5rem, 10vw, 2.5rem);
+  font-size: clamp(1.25rem, 10vw, 2.5rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.035em;
@@ -129,15 +141,21 @@ body {
 
 /* The title of a staff screen, where the work under it matters more. */
 @utility text-screen {
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-size: clamp(1.375rem, 10vw, 1.75rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
+  @media (width >= 40rem) {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+  }
 }
 
 /* A heading inside a screen. */
 @utility text-heading {
   font-size: 1.375rem;
+  @media (width < 17rem) {
+    font-size: 1.125rem;
+  }
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -184,10 +202,15 @@ select {
   background-size: 1.375rem;
   padding-right: 2.75rem;
   text-overflow: ellipsis;
-  @media (width < 300px) {
+  @media (width < 18.75rem) {
     background-position: right 0.5rem center;
-    padding-right: 2.125rem;
-    font-size: 0.9375rem;
+    padding-right: 2rem;
+    font-size: 0.875rem;
+  }
+  @media (width < 17rem) {
+    background-size: 1.125rem;
+    padding-right: 1.5rem;
+    font-size: 0.75rem;
   }
 }
 

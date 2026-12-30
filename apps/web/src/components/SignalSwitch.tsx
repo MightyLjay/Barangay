@@ -19,11 +19,11 @@ export function SignalSwitch() {
     <button
       type="button"
       onClick={() => setNoSignal(!noSignal)}
-      className={`relative inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors duration-150 after:absolute after:inset-x-0 after:top-0 after:-bottom-2 sm:text-sm ${
+      className={`relative inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-left text-xs leading-tight font-semibold transition-colors duration-150 after:absolute after:inset-x-0 after:top-0 after:-bottom-2 max-tiny:shrink max-tiny:px-2 sm:text-sm ${
         noSignal ? 'bg-signal text-ink' : 'text-white hover:bg-white/15'
       }`}
     >
-      <Icon aria-hidden="true" className="size-4 sm:size-5" strokeWidth={2.25} />
+      <Icon aria-hidden="true" className="size-4 shrink-0 sm:size-5" strokeWidth={2.25} />
       {noSignal ? (
         t('connectivity.signalBack')
       ) : (

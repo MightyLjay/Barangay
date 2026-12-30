@@ -46,18 +46,20 @@ export function StatusSplit({ data }: { data: DashboardSummary }) {
           return (
             <li
               key={status}
-              className="flex min-h-10 items-center gap-3 border-b border-rule last:border-0"
+              className="flex min-h-10 items-center gap-3 border-b border-rule last:border-0 max-[18.7rem]:gap-2"
             >
               <span
                 aria-hidden="true"
                 className="size-3.5 shrink-0 rounded-full"
                 style={{ backgroundColor: STATUS_COLORS[status] }}
               />
-              <span className="flex-1 text-base text-ink">{t(`staff.status.${status}`)}</span>
+              <span className="min-w-0 flex-1 text-base text-ink max-[18.7rem]:text-sm">
+                {t(`staff.status.${status}`)}
+              </span>
               <span className="font-bold text-xl leading-none tabular-nums">
                 {formatCount(value, lang)}
               </span>
-              <span className="w-12 text-right text-sm text-ink-2 tabular-nums">
+              <span className="w-12 text-right text-sm text-ink-2 tabular-nums max-[18.7rem]:w-10 max-tiny:hidden">
                 {total > 0 ? `${Math.round((value / total) * 100)}%` : '—'}
               </span>
             </li>
@@ -80,10 +82,10 @@ export function ByNeed({ data }: { data: DashboardSummary }) {
         {rows.map((row) => (
           <li
             key={row.type}
-            className="grid min-h-10 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3 border-b border-rule last:border-0"
+            className="grid min-h-10 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3 max-tiny:grid-cols-[6rem_minmax(0,1fr)] max-tiny:gap-2 border-b border-rule last:border-0"
             title={t('dashboard.needTooltip', { open: row.open, total: row.total })}
           >
-            <span className="text-base">{t(`help.type.${row.type}`)}</span>
+            <span className="text-base max-tiny:text-sm">{t(`help.type.${row.type}`)}</span>
             <span className="flex min-w-0 items-center gap-2">
               {row.open > 0 && (
                 <svg aria-hidden="true" className="h-4 w-full min-w-0 flex-1">

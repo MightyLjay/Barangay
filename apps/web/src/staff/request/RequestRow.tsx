@@ -37,16 +37,16 @@ export const RequestRow = memo(function RequestRow({
     <li>
       <Link
         to={`/staff/requests/${request.id}`}
-        className="flex h-full items-start gap-3.5 rounded-md bg-white px-4 py-4 -outline-offset-4 transition-colors duration-150 hover:bg-safe-wash focus-visible:shadow-none max-[299px]:gap-2.5 max-[299px]:px-3"
+        className="flex h-full items-start gap-3.5 rounded-md bg-white px-4 py-4 -outline-offset-4 transition-colors duration-150 hover:bg-safe-wash focus-visible:shadow-none max-[18.7rem]:gap-2.5 max-[18.7rem]:px-3"
       >
         <span
-          className={`flex size-12 shrink-0 items-center justify-center rounded-full max-[299px]:size-9 ${STATUS_PAINT[status]}`}
+          className={`flex size-12 shrink-0 items-center justify-center rounded-full max-[18.7rem]:size-9 ${STATUS_PAINT[status]}`}
         >
-          <Icon aria-hidden="true" className="size-7 max-[299px]:size-6" />
+          <Icon aria-hidden="true" className="size-7 max-[18.7rem]:size-6" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="text-xl leading-tight font-bold tracking-[-0.01em]">
+            <span className="text-xl leading-tight font-bold tracking-[-0.01em] max-tiny:text-lg">
               {t(`help.type.${request.type}`)}
             </span>
             <span className="text-base text-ink-2">#{request.refCode}</span>

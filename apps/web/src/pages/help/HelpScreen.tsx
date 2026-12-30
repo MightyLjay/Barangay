@@ -84,7 +84,8 @@ export function HelpScreen({
             id="question"
             ref={heading}
             tabIndex={-1}
-            className="max-w-[9em] text-title outline-none focus-visible:shadow-none lg:text-[clamp(3rem,5.4vw,5rem)]"
+            // "nangangailangan" fits on one line of a small phone.
+            className="max-w-[9em] text-title outline-none max-sm:text-[clamp(1.25rem,9vw,2.5rem)] focus-visible:shadow-none lg:text-[clamp(3rem,5.4vw,5rem)]"
           >
             {question}
           </h2>

@@ -56,7 +56,10 @@ export function AlertStrip() {
     const { lang, text } = textOf(newest, i18n.language);
     return (
       <Strip className="bg-signal" icon={TriangleAlert}>
-        <span lang={lang} className="line-clamp-4 font-semibold lg:line-clamp-6 xl:text-lg">
+        <span
+          lang={lang}
+          className="line-clamp-4 font-semibold break-words lg:line-clamp-6 xl:text-lg"
+        >
           {text}
         </span>
       </Strip>
@@ -88,7 +91,7 @@ function Strip({
   return (
     <a
       href={`#${ALERTS_ID}`}
-      className={`flex min-h-16 items-center gap-3 px-5 pt-3 pb-6 text-base leading-snug -outline-offset-4 focus-visible:shadow-none sm:px-6 lg:items-start lg:gap-3.5 lg:px-8 lg:py-[max(1rem,3dvh)] xl:gap-5 xl:px-14 ${className}`}
+      className={`flex min-h-16 items-center gap-3 px-5 pt-3 pb-6 text-base leading-snug max-tiny:gap-2 max-tiny:px-3 max-tiny:text-sm -outline-offset-4 focus-visible:shadow-none sm:px-6 lg:items-start lg:gap-3.5 lg:px-8 lg:py-[max(1rem,3dvh)] xl:gap-5 xl:px-14 ${className}`}
     >
       <Icon aria-hidden="true" className="size-7 shrink-0 xl:size-9" strokeWidth={2.25} />
       <span className="min-w-0 flex-1">{children}</span>
@@ -119,7 +122,7 @@ export function AlertList() {
     <section
       id={ALERTS_ID}
       aria-labelledby="alerts-title"
-      className="grid -scroll-mt-12 gap-7 px-5 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-14 lg:px-14 lg:py-16"
+      className="grid -scroll-mt-12 grid-cols-1 gap-7 px-5 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-14 lg:px-14 lg:py-16"
     >
       <div className="flex items-start justify-between gap-4 lg:flex-col lg:justify-start lg:gap-6">
         <div className="flex min-w-0 flex-col gap-2.5">
@@ -160,7 +163,7 @@ export function AlertList() {
                 <p
                   lang={said.lang}
                   className={`max-w-[60ch] leading-snug break-words whitespace-pre-wrap ${
-                    i === 0 ? 'text-xl font-semibold lg:text-2xl' : 'text-lg'
+                    i === 0 ? 'text-xl font-semibold max-tiny:text-lg lg:text-2xl' : 'text-lg'
                   }`}
                 >
                   {said.text}

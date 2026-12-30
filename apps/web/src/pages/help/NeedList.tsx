@@ -13,7 +13,12 @@ export function NeedList({
 }) {
   const { t } = useTranslation();
   return (
-    <ul {...paintProps('help', 'grid flex-1 auto-rows-fr lg:border-l-[6px] lg:border-white')}>
+    <ul
+      {...paintProps(
+        'help',
+        'grid flex-1 auto-rows-fr grid-cols-1 lg:border-l-[6px] lg:border-white',
+      )}
+    >
       {HELP_REQUEST_TYPES.map((type) => {
         const Icon = HELP_TYPE_ICONS[type];
         const other = type === 'other';
@@ -24,13 +29,17 @@ export function NeedList({
               type="button"
               aria-pressed={on}
               onClick={() => onChoose(type)}
-              className={`flex size-full min-h-20 items-center gap-4.5 px-5 py-2.5 text-left -outline-offset-4 transition-colors duration-150 focus-visible:shadow-none active:bg-white active:text-help sm:px-6 lg:gap-7 lg:px-12 ${
+              className={`flex size-full min-h-20 items-center gap-4.5 px-5 py-2.5 text-left max-tiny:gap-3 max-tiny:px-4 -outline-offset-4 transition-colors duration-150 focus-visible:shadow-none active:bg-white active:text-help sm:px-6 lg:gap-7 lg:px-12 ${
                 on ? 'bg-white text-help' : 'hover:bg-help-dark'
               }`}
             >
-              <Icon aria-hidden="true" className="size-10 shrink-0 lg:size-14" strokeWidth={1.9} />
+              <Icon
+                aria-hidden="true"
+                className="size-10 shrink-0 max-tiny:size-8 lg:size-14"
+                strokeWidth={1.9}
+              />
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-2xl leading-tight font-semibold tracking-[-0.02em] lg:text-4xl">
+                <span className="text-2xl leading-tight font-semibold tracking-[-0.02em] max-tiny:text-xl lg:text-4xl">
                   {other ? t('help.typeElse') : t(`help.type.${type}`)}
                 </span>{' '}
                 <span className="text-sm leading-snug lg:text-lg">

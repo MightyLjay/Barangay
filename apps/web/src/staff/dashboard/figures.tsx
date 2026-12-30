@@ -42,7 +42,7 @@ function Tile({
 }) {
   return (
     <div
-      className={`relative flex min-w-0 flex-col gap-1.5 px-4 pt-4 pb-6 break-words max-[359px]:px-3 max-[299px]:px-2 lg:px-8 lg:pt-6 lg:pb-7 ${
+      className={`relative flex min-w-0 flex-col gap-1.5 px-4 pt-4 pb-6 break-words max-[22.4rem]:px-3 max-[18.7rem]:px-2 lg:px-8 lg:pt-6 lg:pb-7 ${
         paint === 'signal' ? 'bg-signal' : 'bg-safe text-white'
       }`}
     >
@@ -50,7 +50,9 @@ function Tile({
       <p className="mt-auto text-[clamp(3rem,6vw,5.5rem)] leading-[0.9] font-bold tracking-[-0.04em]">
         {value}
       </p>
-      {sub && <p className="text-sm leading-snug max-[299px]:text-[0.8rem] lg:text-base">{sub}</p>}
+      {sub && (
+        <p className="text-sm leading-snug max-[18.7rem]:text-[0.8rem] lg:text-base">{sub}</p>
+      )}
       {children}
     </div>
   );
@@ -66,7 +68,7 @@ export function KpiRow({ data }: { data: DashboardSummary }) {
   const share = c.capacity > 0 ? Math.min(1, c.headcount / c.capacity) : 0;
 
   return (
-    <div className="grid grid-cols-2 gap-1.5 border-y-[6px] border-white bg-white xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-1.5 max-tiny:grid-cols-1 border-y-[6px] border-white bg-white xl:grid-cols-4">
       <Tile
         paint={h.byStatus.new > 0 ? 'signal' : 'safe'}
         label={t('dashboard.kpiWaiting')}

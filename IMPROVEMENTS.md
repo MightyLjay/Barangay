@@ -115,6 +115,12 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
 - **A notification about several new requests shows them all** (31 Dec): found on a second look at the changes above. The
   list it opens could still have a filter on, and that would hide the new ones. _Tested:_ 1 new test in
   `push.test.ts`.
+- **The app holds together at "Largest" text** (31 Dec): with the phone's letters half as large again, the header, the
+  staff menu and the numbers ran into each other, and the front page lost the ends of its lines past the edge. The small
+  phone's layout now follows the size of the letters and no longer only the screen, and every screen fits down to 240 px.
+  On an ordinary small phone, "Ilang tao ang nangangailangan ng tulong?" no longer touches the edge. Tested: every
+  screen at 240 px and with the browser's letters at 24 and 32 px, in English and Tagalog; the width test now includes
+  240 px and fails on words over other words or cut at the edge.
 
 ## For you to decide
 

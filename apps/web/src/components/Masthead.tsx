@@ -27,24 +27,24 @@ export function Masthead({
     >
       <Link
         to={home}
-        className="flex min-h-11 min-w-0 items-center gap-2 rounded-md text-base font-semibold max-[299px]:text-sm sm:gap-2.5 lg:shrink-0"
+        className="flex min-h-11 min-w-0 items-center gap-2 rounded-md text-base font-semibold max-[18.7rem]:text-sm sm:gap-2.5 lg:shrink-0"
       >
         {/* On the narrowest phones the staff's title needs the room: 911 is up here as well. Below
             300 px (a small phone set to large text) neither fits beside the buttons but the logo. */}
         <img
           src="/logo.svg"
           alt=""
-          className={`size-9 shrink-0 lg:size-10 ${children ? '' : 'max-[374px]:size-8 max-[359px]:hidden max-[299px]:block'}`}
+          className={`size-9 shrink-0 lg:size-10 ${children ? '' : 'max-[23.4rem]:size-8 max-[22.4rem]:hidden max-[18.7rem]:block'}`}
         />
         <span
-          className={`flex min-w-0 flex-col leading-tight ${children ? 'lg:max-xl:sr-only' : ''}`}
+          className={`flex min-w-0 flex-col leading-tight ${children ? 'max-tiny:sr-only lg:max-xl:sr-only' : ''}`}
         >
           <h1 className={`tracking-[-0.01em] ${subtitle ? 'max-sm:sr-only' : ''}`}>
             {t('app.name')}
           </h1>
           {subtitle && (
             // On two lines when it has to ("Mga responder"): never cut short.
-            <span className="text-sm leading-tight max-[299px]:sr-only sm:text-xs sm:font-normal sm:opacity-80">
+            <span className="text-sm leading-tight max-[18.7rem]:sr-only sm:text-xs sm:font-normal sm:opacity-80">
               {subtitle}
             </span>
           )}
@@ -60,7 +60,7 @@ export function Masthead({
             aria-label={t('emergency.callAria')}
             className="flex min-h-11 items-center gap-1.5 rounded-full bg-help px-3 text-base font-semibold text-white ring-2 ring-white sm:px-3.5 lg:hidden"
           >
-            <Phone aria-hidden="true" className="size-5 max-[429px]:hidden" strokeWidth={2.25} />
+            <Phone aria-hidden="true" className="size-5 max-[26.8rem]:hidden" strokeWidth={2.25} />
             911
           </a>
         )}

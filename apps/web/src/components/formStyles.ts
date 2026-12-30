@@ -1,6 +1,6 @@
 /** Shared form styles, on every screen: controls 52 px tall, white, with a clear ink border. */
 export const inputClass =
-  'min-h-13 w-full rounded-md border-2 border-ink/35 bg-white px-3.5 text-base max-[299px]:px-2 text-ink transition-colors duration-150 hover:border-ink/60 focus:border-ink aria-invalid:border-ink aria-invalid:bg-signal-wash';
+  'min-h-13 w-full rounded-md border-2 border-ink/35 bg-white px-3.5 text-base max-[18.7rem]:px-2 max-tiny:px-1.5 text-ink transition-colors duration-150 hover:border-ink/60 focus:border-ink aria-invalid:border-ink aria-invalid:bg-signal-wash';
 
 export const labelClass = 'text-base font-semibold';
 export const hintClass = 'text-sm text-ink-2';

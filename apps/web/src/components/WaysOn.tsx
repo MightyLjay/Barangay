@@ -18,11 +18,11 @@ export function WaysOn() {
         <li key={to}>
           <Link
             to={to}
-            className="flex min-h-18 items-center gap-4 rounded-md text-xl font-semibold transition-colors duration-150 hover:bg-wash"
+            className="flex min-h-18 items-center gap-4 rounded-md text-xl font-semibold transition-colors duration-150 hover:bg-wash max-tiny:gap-3 max-tiny:text-lg"
           >
             <Icon aria-hidden="true" className="size-8 shrink-0" strokeWidth={2} />
-            <span className="flex-1">{t(label)}</span>
-            <ChevronRight aria-hidden="true" className="size-6 shrink-0" />
+            <span className="min-w-0 flex-1">{t(label)}</span>
+            <ChevronRight aria-hidden="true" className="size-6 shrink-0 max-tiny:hidden" />
           </Link>
         </li>
       ))}

@@ -30,9 +30,9 @@
 }
 
 /* The app sets a larger root size for residents (index.css); this page is sized from 16 px, and
-   the app's own size comes back when leaving it. */
+   the app's own size comes back when leaving it. Capped on a narrow screen as well. */
 html:has(.sc) {
-  font-size: 100%;
+  font-size: min(100%, 6.6vw);
 }
 
 .sc ::selection {
@@ -175,6 +175,7 @@ html:has(.sc) {
 .sc-hero {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the screen, whatever the words */
   overflow: hidden; /* the storm's track runs in from beyond the chart's edge */
   padding-block: clamp(1.75rem, 4vw, 3rem) 1rem;
   background: var(--sc-court);
@@ -196,12 +197,13 @@ html:has(.sc) {
 .sc-hero-grid {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
 }
 
 .sc-headline {
   margin: 0;
-  font-size: clamp(2.375rem, 1rem + 6vw, 4.5rem);
+  font-size: min(12vw, clamp(2.375rem, 1rem + 6vw, 4.5rem));
   font-weight: 700;
   line-height: 0.98;
   letter-spacing: -0.035em;
@@ -744,6 +746,7 @@ html:has(.sc) {
 
 .sc-screen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4375rem;
   padding: 0.625rem 0.75rem 0.75rem;
   background: var(--sc-floor);
@@ -1377,7 +1380,7 @@ html:has(.sc) {
 }
 
 /* A small phone set to large text: 360 px laid out as 280. */
-@media (max-width: 299px) {
+@media (max-width: 18.7rem) {
   .sc-masthead-row,
   .sc-brand {
     gap: 0.375rem;
@@ -1399,6 +1402,27 @@ html:has(.sc) {
 
   .sc-brand-name {
     font-size: 0.9375rem;
+  }
+}
+
+/* The same phone at 150%: 360 px laid out as 240. */
+@media (max-width: 16.99rem) {
+  .sc-brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sc-place {
+    font-size: 0.625rem;
+  }
+
+  .sc-screen-button {
+    padding-block: 0.25rem;
+    white-space: normal;
+    line-height: 1.2;
   }
 }
 

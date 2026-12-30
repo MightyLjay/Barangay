@@ -12,7 +12,7 @@ export function FieldError({ children, id }: { children: ReactNode; id?: string 
 }
 
 const BUTTON =
-  'flex min-h-13 items-center justify-center gap-2.5 rounded-full px-6 text-base leading-tight font-semibold transition-colors duration-150 disabled:opacity-50';
+  'flex min-h-13 items-center justify-center gap-2.5 rounded-full px-6 text-base leading-tight font-semibold transition-colors duration-150 max-tiny:px-3 max-tiny:text-sm disabled:opacity-50';
 
 /** Buttons: green goes forward, the outlined one is the other choice, red only asks for help. */
 export const BUTTON_MAIN = `${BUTTON} bg-safe text-white hover:bg-safe-dark active:bg-safe-dark`;

@@ -20,11 +20,11 @@ export function DemoBanner() {
     >
       <p className="min-w-0 text-xs leading-tight sm:text-sm">
         <span className="font-semibold text-signal">{t('demo.label')}</span>
-        <span aria-hidden="true" className="max-[359px]:hidden">
+        <span aria-hidden="true" className="max-[22.4rem]:hidden">
           {' '}
           ·{' '}
         </span>
-        <span className="max-[359px]:sr-only sm:hidden">{t('demo.bannerShort')}</span>
+        <span className="max-[22.4rem]:sr-only sm:hidden">{t('demo.bannerShort')}</span>
         <span className="hidden sm:inline">{t('demo.banner')}</span>
       </p>
       <SignalSwitch />
