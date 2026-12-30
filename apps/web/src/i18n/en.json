@@ -44,6 +44,8 @@
     "tryAgain": "Try again",
     "screenOffline": "This screen needs internet. Try again when you have signal.",
     "screenFailed": "This part of the app did not download. If a new version is offered above, tap Update; otherwise try again.",
+    "crashedTitle": "This screen stopped working",
+    "crashedBody": "Everything already saved is still on this phone. Try again, or open another screen.",
     "offlineReadyShort": "Saved on this phone: it now works offline."
   },
   "language": {

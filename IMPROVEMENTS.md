@@ -98,6 +98,10 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   seconds; a phone that loads fast never sees them. Staff screens say "Loading…" too while they are downloaded.
   _Tested:_ 1 new browser test in `first-files.spec.ts`, 1 new web test (`lazy-screen.test.ts`); timed on a slowed
   connection at three sizes.
+- **A screen that crashes no longer takes the whole app away** (31 Dec): one damaged saved record left a white page,
+  without the 911 button. Now the menu stays, the screen says what happened and offers "Try again" and the other
+  screens; staff get a notice with 911 in it. _Tested:_ 3 new tests in `screen-crash.test.ts`; damaged the saved
+  centers and requests in a real browser and looked at three sizes in both languages.
 
 ## For you to decide
 

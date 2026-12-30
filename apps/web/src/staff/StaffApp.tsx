@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Building2, LayoutDashboard, ListChecks, Megaphone, Settings } from 'lucide-react';
 import { CourtLines } from '../components/Court';
 import { lazyScreen } from '../components/LazyScreen';
+import { ScreenCrash } from '../components/ScreenCrash';
 import { StaffLogin } from './StaffLogin';
 import { StaffRequests } from './StaffRequests';
 import { StaffRequestDetail } from './StaffRequestDetail';
@@ -93,10 +94,14 @@ function RequireStaff() {
       <div className="flex min-w-0 flex-1 flex-col">
         <NewRequestAlert />
         {edgeToEdge ? (
-          <Outlet />
+          <ScreenCrash>
+            <Outlet />
+          </ScreenCrash>
         ) : (
           <div className="px-4 pt-4 pb-6 lg:px-8 lg:py-8 print:p-0">
-            <Outlet />
+            <ScreenCrash>
+              <Outlet />
+            </ScreenCrash>
           </div>
         )}
       </div>

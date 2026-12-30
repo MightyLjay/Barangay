@@ -7,6 +7,7 @@ import { DemoBanner } from './DemoBanner';
 import { Masthead } from './Masthead';
 import { PwaStatus } from './PwaStatus';
 import { PendingBanner } from './PendingBanner';
+import { ScreenCrash } from './ScreenCrash';
 import { SiteFooter } from './SiteFooter';
 import { HOME_PATH } from '../lib/showcase';
 import { HomeBelow } from '../pages/Home';
@@ -108,7 +109,9 @@ function ResidentFrame() {
           <HeaderNav />
         </Masthead>
         <main className="flex flex-1 flex-col">
-          <Outlet />
+          <ScreenCrash resident>
+            <Outlet />
+          </ScreenCrash>
         </main>
       </div>
       {home && <HomeBelow />}
@@ -151,7 +154,9 @@ function StaffFrame() {
       />
       {/* A notice instead of the whole staff area runs from edge to edge, like the strips above. */}
       <main className="flex flex-1 flex-col *:rounded-none">
-        <Outlet />
+        <ScreenCrash>
+          <Outlet />
+        </ScreenCrash>
       </main>
     </div>
   );

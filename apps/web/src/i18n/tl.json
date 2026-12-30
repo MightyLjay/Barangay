@@ -44,6 +44,8 @@
     "tryAgain": "Subukan ulit",
     "screenOffline": "Kailangan ng internet para sa screen na ito. Subukan ulit kapag may signal.",
     "screenFailed": "Hindi na-download ang bahaging ito ng app. Kung may bagong bersyon sa itaas, pindutin ang I-update; kung wala, subukan ulit.",
+    "crashedTitle": "Tumigil sa paggana ang screen na ito",
+    "crashedBody": "Nasa teleponong ito pa rin ang lahat ng na-save na. Subukan ulit, o magbukas ng ibang screen.",
     "offlineReadyShort": "Naka-save na sa telepono: gumagana na offline."
   },
   "language": {
