@@ -1,7 +1,7 @@
 # Improvements
 
 Small rounds of fixes on the branch `improvements`, from 31 December 2026: use the app, pick the one thing that matters
-most, fix it, test it. Nothing here is on the live site until the branch is merged into `main`.
+most, fix it, test it. Released to the live site the same day.
 
 ## Done
 

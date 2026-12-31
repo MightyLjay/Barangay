@@ -24,6 +24,7 @@ the API on Render and the database on Neon, all on free plans. Both hosts deploy
 | 27 December       | Asking for help: the button that goes on is always in view; no screen slides sideways                   |
 | 28 December       | Words stay on their buttons on every phone width, checked by tests in both languages                    |
 | 28 December       | A file missing in the seconds after a release is asked for again: nobody has to reload                  |
+| 31 December       | 40 rounds of using the app and fixing what was found: [IMPROVEMENTS.md](../IMPROVEMENTS.md)             |
 
 **Tests:** 258 API tests, 271 web tests, 80 end-to-end tests (114 runs).
 
