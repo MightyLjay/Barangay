@@ -178,6 +178,10 @@ most, fix it, test it. Released to the live site the same day.
   request without signal, then put this version online. One tap on "Update" brings it; the waiting request is sent, and
   the staff sign-in, the saved lists and a second open tab carry on. Also fine: the printed report in both languages, and
   a request with a very long link, name and notes on a small laptop.
+- **The demo strip has room to spare** (31 Dec): it fitted a 375 px phone in Tagalog, and a 360 px one in English, with
+  nothing left over, so letters drawn a little wider broke it into two lines. It now leaves out "example" on those widths.
+  _Tested:_ found by the full test run on GitHub before the release (its computer draws letters wider); the strip's check
+  now uses letters 3% wider, at one more width, and the width tests wait until the app's own letters are there.
 
 ## For you to decide
 

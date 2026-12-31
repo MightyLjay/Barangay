@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answerHelp, expectInSight, uniqueTag } from './helpers';
+import { answerHelp, drawLettersWider, expectInSight, uniqueTag } from './helpers';
 
 /**
  * The public demo exactly as it is online: its own build (portfolio page at "/", the app at
@@ -74,9 +74,11 @@ for (const lang of ['en', 'tl']) {
       [320, 568],
       [360, 560],
       [375, 667],
+      [390, 667],
     ] as const) {
       await page.setViewportSize({ width, height });
       await page.goto('/help');
+      await drawLettersWider(page);
       const words = page.getByRole('complementary', { name: 'Demo' }).locator('p');
       expect((await words.boundingBox())!.height, 'the demo strip has one line').toBeLessThan(24);
       await page.locator('main button').first().click();

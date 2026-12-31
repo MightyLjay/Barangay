@@ -63,8 +63,14 @@ export async function expectInSight(target: Locator) {
     .toBe(true);
 }
 
-/** Other phones and computers draw the same letters a little wider: nothing may fit only just. */
+/**
+ * Other phones and computers draw the same letters a little wider: nothing may fit only just.
+ * Measured in the app's own letters: until they are there the computer's own stand in for them,
+ * and those are of any width.
+ */
 export async function drawLettersWider(page: Page) {
+  const faces = await page.evaluate(async () => (await document.fonts.load('1rem Lexend')).length);
+  expect(faces, "the app's own letters are there").toBeGreaterThan(0);
   await page.evaluate(() => {
     const wider = new CSSStyleSheet();
     wider.replaceSync('* { letter-spacing: 0.03em !important }');
