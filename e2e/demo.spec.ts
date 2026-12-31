@@ -81,6 +81,7 @@ for (const lang of ['en', 'tl']) {
       await drawLettersWider(page);
       const words = page.getByRole('complementary', { name: 'Demo' }).locator('p');
       expect((await words.boundingBox())!.height, 'the demo strip has one line').toBeLessThan(24);
+      await expect(words.getByText('Demo', { exact: true })).toBeInViewport({ ratio: 1 });
       await page.locator('main button').first().click();
       for (const step of [2, 3, 4]) {
         await expect(page).toHaveURL(`/help?step=${step}`);

@@ -18,17 +18,18 @@ export function DemoBanner() {
       data-dark
       className="flex items-center justify-between gap-3 bg-ink py-0.5 pr-1 pl-4 text-white sm:pr-3 sm:pl-6 lg:pr-5 lg:pl-8 print:hidden"
     >
-      <p className="min-w-0 text-xs leading-tight sm:text-sm">
+      {/* On a phone the strip keeps to one line in every font: "made-up data" goes to a second line when
+          it doesn't fit beside the switch, and that line is out of view, only read aloud. */}
+      <p className="min-w-0 text-xs leading-tight max-sm:flex max-sm:h-[1lh] max-sm:flex-wrap max-sm:overflow-hidden sm:text-sm">
         <span className="font-semibold text-signal">{t('demo.label')}</span>
-        {/* What doesn't fit beside the switch on one line is only read aloud; Tagalog is longer. */}
-        <span aria-hidden="true" className="max-[23.3rem]:hidden [&:lang(tl)]:max-[24.3rem]:hidden">
-          {' '}
-          ·{' '}
-        </span>
-        <span className="max-[23.3rem]:sr-only sm:hidden low:inline [&:lang(tl)]:max-[24.3rem]:sr-only">
+        <span className="whitespace-nowrap sm:hidden low:inline">
+          <span aria-hidden="true">{'\u00a0·\u00a0'}</span>
           {t('demo.bannerShort')}
         </span>
-        <span className="hidden sm:inline low:hidden">{t('demo.banner')}</span>
+        <span className="hidden sm:inline low:hidden">
+          <span aria-hidden="true"> · </span>
+          {t('demo.banner')}
+        </span>
       </p>
       <SignalSwitch />
     </aside>
