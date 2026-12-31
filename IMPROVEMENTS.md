@@ -170,6 +170,8 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   new one "Received in 24 hours", so a responder could not see who had waited longest; and a family's phone four days ahead
   hid the LGU's alerts as too old. The app now takes the time from the server's answers. _Tested:_ 5 new web tests, and
   the real app with three wrong clocks side by side: all show the same.
+- **The longest phone test gets the time it needs** (31 Dec): ten screens at nine widths ran past its minute when a game
+  kept the computer busy (17 seconds otherwise). It checks the same as before. _Tested:_ its file again, 7 of 7.
 - **Looked at and found fine** (31 Dec): every state of a request on a small laptop and a phone, about 1,100 random taps
   with and without signal, the accessibility scan, the order of the keyboard's stops, and what the first download holds.
 

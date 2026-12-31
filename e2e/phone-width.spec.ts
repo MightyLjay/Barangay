@@ -35,6 +35,7 @@ const SCREENS = {
 for (const lang of ['en', 'tl']) {
   for (const [who, paths] of Object.entries(SCREENS)) {
     test(`words fit on their buttons on phones: ${who}, ${lang}`, async ({ page }) => {
+      test.slow(); // up to ten screens at nine widths
       if (who === 'staff') await signInStaff(page, 'admin');
       else await page.goto('/');
       await page.evaluate((chosen) => localStorage.setItem('lang', chosen), lang);
