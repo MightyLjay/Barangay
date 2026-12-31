@@ -174,6 +174,10 @@ most, fix it, test it. Nothing here is on the live site until the branch is merg
   kept the computer busy (17 seconds otherwise). It checks the same as before. _Tested:_ its file again, 7 of 7.
 - **Looked at and found fine** (31 Dec): every state of a request on a small laptop and a phone, about 1,100 random taps
   with and without signal, the accessibility scan, the order of the keyboard's stops, and what the first download holds.
+- **Getting this version on a phone that has the live one** (31 Dec, nothing to fix): built the live version, saved a
+  request without signal, then put this version online. One tap on "Update" brings it; the waiting request is sent, and
+  the staff sign-in, the saved lists and a second open tab carry on. Also fine: the printed report in both languages, and
+  a request with a very long link, name and notes on a small laptop.
 
 ## For you to decide
 
